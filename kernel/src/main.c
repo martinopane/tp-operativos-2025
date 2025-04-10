@@ -11,7 +11,6 @@ int main(void) {
     t_log* loggerKernel;
     t_config* configKernel;
     
-    
     loggerKernel = iniciar_logger();
 	configKernel = iniciar_config();
 	
@@ -24,7 +23,7 @@ int main(void) {
 
 	enviar_mensaje(valorMemoria, conexionMemoria);
     paquete(conexionMemoria);
-	
+
 	terminar_programa(conexionMemoria, loggerKernel, configKernel);
 	
 }
