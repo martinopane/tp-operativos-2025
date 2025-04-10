@@ -16,12 +16,12 @@ int crear_conexion(char *ip, char* puerto)
 
 	// Ahora vamos a crear el socket.
 	// int socket_cliente = 0;
-	int socket_cliente = socket(server_info->ai_family,
-						server_info->ai_socktype,
-						server_info->ai_protocol);
+		int socket_cliente = socket(server_info->ai_family,
+							server_info->ai_socktype,
+							server_info->ai_protocol);
 
 	// Ahora que tenemos el socket, vamos a conectarlo
-	connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
+		connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
 
 	freeaddrinfo(server_info);
 
@@ -114,8 +114,6 @@ t_log* logger;
 
 int iniciar_servidor(void)
 {
-	// Quitar esta línea cuando hayamos terminado de implementar la funcion
-	// assert(!"no implementado!");
 
 	int socket_servidor;
 
@@ -129,28 +127,27 @@ int iniciar_servidor(void)
 	getaddrinfo(NULL, PUERTO, &hints, &servinfo);
 
 	// Creamos el socket de escucha del servidor
-	socket_servidor = socket(servinfo->ai_family,
-                        	servinfo->ai_socktype,
-                        	servinfo->ai_protocol);
+		socket_servidor = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
+
 	// Asociamos el socket a un puerto
-	bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+		bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
+
 	// Escuchamos las conexiones entrantes
-	listen(socket_servidor, SOMAXCONN);
+	l	isten(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(servinfo);
-	log_trace(logger, "Listo para escuchar a mi cliente");
+	log_trace(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
 
 	return socket_servidor;
 }
 
 int esperar_cliente(int socket_servidor)
 {
-	// Quitar esta línea cuando hayamos terminado de implementar la funcion
-	// assert(!"no implementado!");
 
 	// Aceptamos un nuevo cliente
-	int socket_cliente = accept(socket_servidor, NULL, NULL);
-	log_info(logger, "Se conecto un cliente!");
+		int socket_cliente = accept(socket_servidor, NULL, NULL);
+
+	log_info(logger, "Se conecto un cliente!"); //? Conexion con cliente exitosa
 
 	return socket_cliente;
 }

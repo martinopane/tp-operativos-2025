@@ -3,22 +3,25 @@
 
 int main(void) {
 
-    int conexionMemoria;
-    char* ipMemoria;
-	char* puertoMemoria;
-	char* valorMemoria;
+    //Crear datos
+        int conexionMemoria;
+        char* ipMemoria;
+        char* puertoMemoria;
+        char* valorMemoria;
 
-    t_log* loggerKernel;
-    t_config* configKernel;
-    
-    loggerKernel = iniciar_logger();
-	configKernel = iniciar_config();
+        t_log* loggerKernel;
+        t_config* configKernel;
+        
+        loggerKernel = iniciar_logger();
+        configKernel = iniciar_config();
 	
+    //Inicializar datos
+        ipMemoria = config_get_string_value(configKernel, "IP_MEMORIA");
+        puertoMemoria = config_get_string_value(configKernel, "PUERTO_MEMORIA");
+        valorMemoria = config_get_string_value(configKernel, "CLAVE");
 
-    ipMemoria = config_get_string_value(configKernel, "IP_MEMORIA");
-	puertoMemoria = config_get_string_value(configKernel, "PUERTO_MEMORIA");
-	valorMemoria = config_get_string_value(configKernel, "CLAVE");
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
+
 	log_info(loggerKernel, "Valor leido de config: %s", valorMemoria);
 
 	enviar_mensaje(valorMemoria, conexionMemoria);
