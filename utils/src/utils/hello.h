@@ -11,7 +11,7 @@
 #include<commons/log.h>
 #include<commons/collections/list.h>
 #include<assert.h>
-
+extern t_log * logger;
 typedef enum
 {
 	MENSAJE,

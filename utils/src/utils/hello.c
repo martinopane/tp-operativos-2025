@@ -1,8 +1,8 @@
 #include <utils/hello.h>
 #define PUERTO "38960"
+t_log * logger;
 
-
-int crear_conexion(char *ip, int puerto)
+int crear_conexion(char *ip, char* puerto)
 {
 	struct addrinfo hints;
 	struct addrinfo *server_info;

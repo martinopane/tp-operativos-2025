@@ -5,7 +5,7 @@ int main(void) {
 
     int conexionMemoria;
     char* ipMemoria;
-	int puertoMemoria;
+	char* puertoMemoria;
 	char* valorMemoria;
 
     t_log* loggerKernel;
@@ -14,16 +14,17 @@ int main(void) {
     
     loggerKernel = iniciar_logger();
 	configKernel = iniciar_config();
-	conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
+	
 
     ipMemoria = config_get_string_value(configKernel, "IP_MEMORIA");
-	puertoMemoria = config_get_int_value(configKernel, "PUERTO_MEMORIA");
+	puertoMemoria = config_get_string_value(configKernel, "PUERTO_MEMORIA");
 	valorMemoria = config_get_string_value(configKernel, "CLAVE");
-
+    conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
 	log_info(loggerKernel, "Valor leido de config: %s", valorMemoria);
 
-	enviar_mensaje(valorMemoria, puertoMemoria);
-
+	enviar_mensaje(valorMemoria, conexionMemoria);
+    paquete(conexionMemoria);
+	
 	terminar_programa(conexionMemoria, loggerKernel, configKernel);
 	
 }
@@ -41,6 +42,33 @@ t_config* iniciar_config(void)
 	
 	return nuevo_config;
 }
+
+void paquete(int conexion)
+{
+    // Ahora toca lo divertido!
+    char* leido = NULL;
+    t_paquete* paquete = crear_paquete();
+
+
+    // Leemos y esta vez agregamos las lineas al paquete
+    leido = readline("> ");
+    while(strcmp(leido, "") != 0){
+        agregar_a_paquete(paquete, leido, strlen(leido) + 1);
+        free(leido);
+        leido = readline("> ");
+    }
+
+    // ¡No te olvides de liberar las líneas y el paquete antes de regresar!
+    free(leido);
+
+    //ENVIAR PAQUETE
+    enviar_paquete(paquete, conexion);
+
+    //ELIMINAR PAQUETE
+    eliminar_paquete(paquete);
+
+}
+
 
 
 

@@ -1,11 +1,9 @@
 #include <utils/hello.h>
 
-t_log* logger;
 
 int main(void) {
-    t_log* logger;
+   
     logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
-
     void iterator(char* value);
     int memoria_fd = iniciar_servidor();
     log_info(logger, "Memoria lista para recibir al Kernel");
@@ -24,7 +22,7 @@ int main(void) {
 			list_iterate(lista, (void*) iterator);
 			break;
 		case -1:
-			log_error(logger, "el cliente se desconecto. Terminando servidor");
+			log_error(logger, "el kernel se desconecto. Terminando memoria");
 			return EXIT_FAILURE;
 		default:
 			log_warning(logger,"Operacion desconocida. No quieras meter la pata");
