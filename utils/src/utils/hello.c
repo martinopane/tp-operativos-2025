@@ -133,7 +133,7 @@ int iniciar_servidor(void)
 		bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
 
 	// Escuchamos las conexiones entrantes
-	l	isten(socket_servidor, SOMAXCONN);
+		listen(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(servinfo);
 	log_trace(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
@@ -203,4 +203,64 @@ t_list* recibir_paquete(int socket_cliente)
 	}
 	free(buffer);
 	return valores;
+}
+
+void paquete(int conexion)
+{
+    // Ahora toca lo divertido!
+    char* leido = NULL;
+    t_paquete* paquete = crear_paquete();
+
+
+    // Leemos y esta vez agregamos las lineas al paquete
+    leido = readline("> ");
+    while(strcmp(leido, "") != 0){
+        agregar_a_paquete(paquete, leido, strlen(leido) + 1);
+        free(leido);
+        leido = readline("> ");
+    }
+
+    // ¡No te olvides de liberar las líneas y el paquete antes de regresar!
+    free(leido);
+
+    //ENVIAR PAQUETE
+    enviar_paquete(paquete, conexion);
+
+    //ELIMINAR PAQUETE
+    eliminar_paquete(paquete);
+
+}
+
+t_log* iniciar_logger(char* nombreArchivo, char* nombreLogger)
+{
+	t_log* nuevo_logger = log_create(nombreArchivo, nombreLogger, 1, LOG_LEVEL_INFO);
+	if (nuevo_logger == NULL)
+	{
+		perror("Algo raro paso con el Log.");
+		exit(EXIT_FAILURE);
+	}
+	
+	return nuevo_logger;
+}
+
+
+
+void terminar_programa(int conexion, t_log* logger, t_config* config)
+{
+
+    log_destroy(logger);
+	config_destroy(config);
+	liberar_conexion(conexion);
+}
+
+t_config* iniciar_config(char* direccionArchivo)
+{
+	t_config* nuevo_config = config_create(direccionArchivo);
+	if (nuevo_config == NULL)
+	{
+		perror("Algo raro paso con la config.");
+		exit(EXIT_FAILURE);
+	}
+	
+	return nuevo_config;
 }
