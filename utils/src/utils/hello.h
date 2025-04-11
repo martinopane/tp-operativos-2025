@@ -12,6 +12,8 @@
 #include<commons/config.h>
 #include<commons/collections/list.h>
 #include<assert.h>
+#include <readline/readline.h>
+
 extern t_log * logger;
 typedef enum
 {

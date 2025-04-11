@@ -13,7 +13,7 @@ int main(void) {
         t_config* configKernel;
         
         loggerKernel = iniciar_logger("kernel.log", "KL_LOG");
-        configKernel = iniciar_config("/home/utnso/dev/SSOO/tp-2025-1c-Mac-nnifico/kernel/kernel.config");
+        configKernel = iniciar_config("kernel.config");
 	
     //Inicializar datos
         ipMemoria = config_get_string_value(configKernel, "IP_MEMORIA");
