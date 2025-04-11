@@ -264,3 +264,43 @@ t_config* iniciar_config(char* direccionArchivo)
 	
 	return nuevo_config;
 }
+
+void* atender_cliente(void* arg) {
+    int cliente_fd = *(int*) arg;
+    free(arg);
+
+    t_list* lista;
+
+    log_info(logger, "Atendiendo cliente en FD: %d", cliente_fd);
+
+    while (1) {
+        int cod_op = recibir_operacion(cliente_fd);
+
+        switch (cod_op) {
+            case MENSAJE:
+                recibir_mensaje(cliente_fd);
+                break;
+
+            case PAQUETE:
+                lista = recibir_paquete(cliente_fd);
+                log_info(logger, "Me llegaron los siguientes valores:");
+                list_iterate(lista, (void*) iterator);
+                break;
+
+            case -1:
+                log_error(logger, "El cliente (FD: %d) se desconectó. Cerrando hilo.", cliente_fd);
+                close(cliente_fd);
+                return NULL;
+
+            default:
+                log_warning(logger, "Operación desconocida. No quieras meter la pata.");
+                break;
+        }
+    }
+
+    return NULL;
+}
+
+void iterator(char* value) {
+    log_info(logger, "%s", value);
+}

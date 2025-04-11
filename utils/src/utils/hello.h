@@ -53,5 +53,8 @@ void eliminar_paquete(t_paquete* paquete);
 void paquete(int);
 t_log* iniciar_logger(char* nombreArchivo, char* nombreLogger);
 t_config* iniciar_config(char* direccionArchivo);
+void* atender_cliente(void* arg);
+void iterator(char* value);
+void terminar_programa(int conexion, t_log* logger, t_config* config);
 
 #endif

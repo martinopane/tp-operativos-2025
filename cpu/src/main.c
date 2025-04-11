@@ -11,7 +11,7 @@ int main(void) {
     t_config* configCpu;
     
     loggerCpu = iniciar_logger("cpu.log", "CPU_LOG");
-	configCpu = iniciar_config("cpu.config");
+	configCpu = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/cpu/cpu.config");
 	
 
     ipMemoria = config_get_string_value(configCpu, "IP_MEMORIA");
@@ -19,9 +19,8 @@ int main(void) {
 	valorMemoria = config_get_string_value(configCpu, "CLAVE");
 	
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
-	log_info(loggerCpu, "Valor leido de config: %s", valorMemoria);
+	
 
-	enviar_mensaje(valorMemoria, conexionMemoria);
     paquete(conexionMemoria);
 
 	terminar_programa(conexionMemoria, loggerCpu, configCpu);

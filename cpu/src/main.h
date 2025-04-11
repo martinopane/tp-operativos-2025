@@ -11,7 +11,7 @@
 
 
 
-void leer_consola(t_log*);
-void terminar_programa(int, t_log*, t_config*);
+// void leer_consola(t_log*);
+
 
 #endif 
