@@ -8,10 +8,12 @@
 #include<commons/config.h>
 #include<readline/readline.h>
 #include <utils/hello.h>
+#include <pthread.h>
 
 
 
 // void leer_consola(t_log*);
+void *conectar_cliente(void *arg);
 
 
 #endif 
