@@ -13,7 +13,7 @@
 
 
 // void leer_consola(t_log*);
-void *conectar_cliente(void *arg);
+void *conectar_kernel_memoria(void *arg);
 
 
 #endif 
