@@ -3,27 +3,32 @@
 
 int main(void) {
    
+    logger = log_create("memoria.log", "logger", 1, LOG_LEVEL_DEBUG);
+
+   t_config* configMemoria;
+   t_log* loggerMemoria;
     
-	logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
+	loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
+    configMemoria = iniciar_config("memoria.config");
     
-	void iterator(char* value);
-    
-	int memoria_fd = iniciar_servidor();
-    
-	log_info(logger, "Memoria lista para recibir al Kernel");
+    const char * PUERTO = config_get_string_value(configMemoria,"PUERTO_ESCUCHA");
+
+	int memoria_fd = iniciar_servidor(PUERTO, loggerMemoria);
+	log_info(loggerMemoria, "Memoria lista para recibir al Kernel");
     
 	 while (1) {
-        int cliente_fd = esperar_cliente(memoria_fd); 
+        int cliente_fd = esperar_cliente(memoria_fd, loggerMemoria); 
 
         if (cliente_fd == -1) {
             continue; 
         }
 
-        int* fd_cliente_ptr = malloc(sizeof(int));
-        *fd_cliente_ptr = cliente_fd;
+        datos_atender_cliente* cliente = malloc(sizeof(datos_atender_cliente));
+        cliente->cliente_fd = cliente_fd;
+        cliente->logger = loggerMemoria;
 
-        pthread_t thread;
-        pthread_create(&thread, NULL, atender_cliente, fd_cliente_ptr);
+        pthread_t thread; //!Hablarlo, y lo del log de hello
+        pthread_create(&thread, NULL, atender_cliente, cliente);
         pthread_detach(thread);
     }
 		

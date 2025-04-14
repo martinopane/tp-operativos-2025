@@ -1,5 +1,5 @@
 #include <utils/hello.h>
-#define PUERTO "38960"
+//! #define PUERTO "38960"
 t_log * logger;
 
 int crear_conexion(char *ip, char* puerto)
@@ -112,7 +112,7 @@ void liberar_conexion(int socket_cliente)
 
 t_log* logger;
 
-int iniciar_servidor(void)
+int iniciar_servidor(const char *PUERTO, t_log* log)
 {
 
 	int socket_servidor;
@@ -136,18 +136,18 @@ int iniciar_servidor(void)
 		listen(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(servinfo);
-	log_trace(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
+	log_trace(log, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
 
 	return socket_servidor;
 }
 
-int esperar_cliente(int socket_servidor)
+int esperar_cliente(int socket_servidor, t_log* log)
 {
 
 	// Aceptamos un nuevo cliente
 		int socket_cliente = accept(socket_servidor, NULL, NULL);
 
-	log_info(logger, "Se conecto un cliente!"); //? Conexion con cliente exitosa
+	log_info(log, "Se conecto un cliente!"); //? Conexion con cliente exitosa
 
 	return socket_cliente;
 }
@@ -233,7 +233,7 @@ void paquete(int conexion)
 
 t_log* iniciar_logger(char* nombreArchivo, char* nombreLogger)
 {
-	t_log* nuevo_logger = log_create(nombreArchivo, nombreLogger, 1, LOG_LEVEL_INFO);
+	t_log* nuevo_logger = log_create(nombreArchivo, nombreLogger, 1, LOG_LEVEL_TRACE);
 	if (nuevo_logger == NULL)
 	{
 		perror("Algo raro paso con el Log.");
@@ -265,13 +265,17 @@ t_config* iniciar_config(char* direccionArchivo)
 	return nuevo_config;
 }
 
+
 void* atender_cliente(void* arg) {
-    int cliente_fd = *(int*) arg;
+    
+	datos_atender_cliente* args = (datos_atender_cliente*) arg;
+    int cliente_fd = args->cliente_fd;
+    t_log* log = args->logger;
     free(arg);
 
     t_list* lista;
 
-    log_info(logger, "Atendiendo cliente en FD: %d", cliente_fd);
+    log_info(log, "Atendiendo cliente en FD: %d", cliente_fd);
 
     while (1) {
         int cod_op = recibir_operacion(cliente_fd);
@@ -283,17 +287,17 @@ void* atender_cliente(void* arg) {
 
             case PAQUETE:
                 lista = recibir_paquete(cliente_fd);
-                log_info(logger, "Me llegaron los siguientes valores:");
+                log_info(log, "Me llegaron los siguientes valores:");
                 list_iterate(lista, (void*) iterator);
                 break;
 
             case -1:
-                log_error(logger, "El cliente (FD: %d) se desconectó. Cerrando hilo.", cliente_fd);
+                log_error(log, "El cliente (FD: %d) se desconectó. Cerrando hilo.", cliente_fd);
                 close(cliente_fd);
                 return NULL;
 
             default:
-                log_warning(logger, "Operación desconocida. No quieras meter la pata.");
+                log_warning(log, "Operación desconocida. No quieras meter la pata.");
                 break;
         }
     }

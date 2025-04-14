@@ -11,15 +11,15 @@ int main(void) {
     t_config* configCpu;
     
     loggerCpu = iniciar_logger("cpu.log", "CPU_LOG");
-	configCpu = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/cpu/cpu.config");
+	configCpu = iniciar_config("cpu.config"); //! Lo cambie para mi PC
 	
 
     ipMemoria = config_get_string_value(configCpu, "IP_MEMORIA");
-	puertoMemoria = config_get_string_value(configCpu, "PUERTO_MEMORIA");
+	puertoMemoria = config_get_string_value(configCpu, "PUERTO_KERNEL");
 	valorMemoria = config_get_string_value(configCpu, "CLAVE");
-	
+
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
-	
+    log_info(loggerCpu,"Me conecte");
 
     paquete(conexionMemoria);
 

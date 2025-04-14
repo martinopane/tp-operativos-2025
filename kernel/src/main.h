@@ -10,8 +10,6 @@
 #include <utils/hello.h>
 #include <pthread.h>
 
-
-
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
 
