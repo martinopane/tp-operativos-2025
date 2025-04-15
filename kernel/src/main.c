@@ -2,44 +2,79 @@
 
 int main(void) {
 
-    logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG); //es para que el paquete no se rompa
+    logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG); //!es para que el paquete no se rompa
+
     t_log* loggerKernel;
-    t_config* configKernel;
-    char*puerto;
-        
     loggerKernel = iniciar_logger("kernel.log", "KL_LOG");
-    configKernel = iniciar_config("kernel.config"); //! Lo cambie para mi maquina
-    puerto = config_get_string_value(configKernel,"PUERTO_ESCUCHA");
+        t_config* configKernel;
+    configKernel = iniciar_config("kernel.config"); //! Le cambie la direccion para mi maquina
 	
-    pthread_t threadCliente;
-    pthread_create(&threadCliente, NULL, conectar_kernel_memoria, configKernel);
-   
+    //Hilo para que kernel sea cliente
+        pthread_t threadCliente;
+        pthread_create(&threadCliente, NULL, conectar_kernel_memoria, configKernel);
     
 	void iterator(char* value);
-    
-	int kernel_fd = iniciar_servidor(puerto,loggerKernel);
-    
-	log_info(loggerKernel, "Kernel listo para recibir al cliente");
-    
-	 while (1) {
-        int cliente_fd = esperar_cliente(kernel_fd,loggerKernel); 
 
-        if (cliente_fd == -1) {
-            continue; 
+    //Creo el hilo de conexion con IO
+        char* puertoIO = config_get_string_value(configKernel,"PUERTO_ESCUCHA_IO");
+        hilo_servidor* kernelIO = inicializar_hilo_servidor(puertoIO, loggerKernel);
+        pthread_t threadIO;
+        pthread_create(&threadIO, NULL, funcion_servidor, kernelIO);
+
+    //Creo el hilo de conexion con CPU DISPATCH
+        char* puertoCPUDispatch = config_get_string_value(configKernel,"PUERTO_ESCUCHA_DISPATCH");
+        hilo_servidor* kernelCPUDispatch = inicializar_hilo_servidor(puertoCPUDispatch, loggerKernel);
+        pthread_t threadCPUDispatch;
+        pthread_create(&threadCPUDispatch, NULL, funcion_servidor, kernelCPUDispatch);
+
+    //Creo el hilo de conexion con CPU INTERRUPT
+        char* puertoCPUInterrupt = config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
+        hilo_servidor* kernelCPUInterrupt = inicializar_hilo_servidor(puertoCPUInterrupt, loggerKernel);
+        pthread_t threadCPUInterrupt;
+        pthread_create(&threadCPUInterrupt, NULL, funcion_servidor, kernelCPUInterrupt);
+
+    //Espero a que terminen los hilos
+        pthread_join(threadIO, NULL);
+        pthread_join(threadCPUDispatch, NULL);
+        pthread_join(threadCPUInterrupt, NULL);
+
+}
+
+hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
+    hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
+    kernelHilo->PUERTO = puerto;
+    kernelHilo->logger = log;
+    return kernelHilo;
+}
+
+void* funcion_servidor(void* arg){
+
+    //Saco la info de la struct
+        hilo_servidor hiloServidor = *(hilo_servidor*) arg;
+        t_log* log = hiloServidor.logger;
+        char* puerto = hiloServidor.PUERTO;
+        free(arg);
+
+    //Lo mismo que estaba antes, solo qie en una funcion
+        int kernel_fd = iniciar_servidor(puerto,log);
+        log_info(log, "Kernel listo para recibir al cliente");
+        
+        while (1) {
+            int cliente_fd = esperar_cliente(kernel_fd,log); 
+
+            if (cliente_fd == -1) {
+                continue; 
+            }
+
+            datos_atender_cliente* cliente = malloc(sizeof(datos_atender_cliente));
+            cliente->cliente_fd = cliente_fd;
+            cliente->logger = log;
+
+            pthread_t threadServidor;
+            pthread_create(&threadServidor, NULL, atender_cliente, cliente);
+            pthread_detach(threadServidor);
         }
 
-        datos_atender_cliente* cliente = malloc(sizeof(datos_atender_cliente));
-        cliente->cliente_fd = cliente_fd;
-        cliente->logger = loggerKernel;
-
-        pthread_t threadServidor;
-        pthread_create(&threadServidor, NULL, atender_cliente, cliente);
-        pthread_detach(threadServidor);
-    }
-		
- 
-   
-	
 }
 
 void *conectar_kernel_memoria(void *arg){

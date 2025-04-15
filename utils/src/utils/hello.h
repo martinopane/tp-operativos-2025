@@ -38,6 +38,12 @@ typedef struct {
     t_log* logger;
 } datos_atender_cliente;
 
+typedef struct {
+    char* PUERTO;
+    t_log* logger;
+} hilo_servidor;
+
+
 void* recibir_buffer(int*, int);
 
 int iniciar_servidor(char *, t_log*);
@@ -61,4 +67,5 @@ void* atender_cliente(void* arg);
 void iterator(char* value);
 void terminar_programa(int conexion, t_log* logger, t_config* config);
 
+void* funcion_servidor(void* arg);
 #endif

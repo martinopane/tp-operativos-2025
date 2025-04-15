@@ -7,10 +7,9 @@ int main() {
     char* valorKernel;
 
     t_log* loggerIO;
-    t_config* configIO;
-        
     loggerIO = iniciar_logger("io.log", "IO_LOG");
-    configIO = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/io/io.config");
+    t_config* configIO;
+    configIO = iniciar_config("io.config");
 	
     ipKernel = config_get_string_value(configIO, "IP_KERNEL");
     puertoKernel = config_get_string_value(configIO, "PUERTO_KERNEL");

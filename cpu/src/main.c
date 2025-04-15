@@ -4,22 +4,23 @@ int main(void) {
 
     
     t_log* loggerCpu;
-    t_config* configCpu;
-    
     loggerCpu = iniciar_logger("cpu.log", "CPU_LOG");
+    t_config* configCpu;
 	configCpu = iniciar_config("cpu.config"); //! Lo cambie para mi PC
 	
     pthread_t thread;
-   // pthread_t threadKernel;
-    pthread_create(&thread, NULL, conectar_cpu_memoria, configCpu);
-    pthread_join(thread, NULL);
-    pthread_create(&thread, NULL, conectar_cpu_kernel, configCpu);
-    pthread_join(thread, NULL);
-  //  pthread_detach(threadKernel);
-  //  pthread_detach(thread);
 
-    log_destroy(loggerCpu);
-    config_destroy(configCpu);
+    //Creo el hilo para ser cliente con memoria
+        pthread_create(&thread, NULL, conectar_cpu_memoria, configCpu);
+        pthread_join(thread, NULL);
+
+    //Creo el hilo para ser cliente con kernel
+        pthread_create(&thread, NULL, conectar_cpu_kernel, configCpu);
+        pthread_join(thread, NULL);
+
+    //Libero
+        log_destroy(loggerCpu);
+        config_destroy(configCpu);
 	
 }
 
@@ -53,7 +54,7 @@ void *conectar_cpu_kernel(void *arg){
        //TODO: char* valorMemoria;
 
     ipKernel = config_get_string_value(arg, "IP_KERNEL");
-    puertoKernel = config_get_string_value(arg, "PUERTO_KERNEL");
+    puertoKernel = config_get_string_value(arg, "PUERTO_KERNEL_INTERRUPT");
         //TODO: valorMemoria = config_get_string_value(arg, "CLAVE");
 
     conexionKernel = crear_conexion(ipKernel, puertoKernel);
