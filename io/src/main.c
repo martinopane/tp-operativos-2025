@@ -12,8 +12,8 @@ int main() {
     loggerIO = iniciar_logger("io.log", "IO_LOG");
     configIO = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/io/io.config");
 	
-    ipKernel = config_get_string_value(configIO, "IP_MEMORIA");
-    puertoKernel = config_get_string_value(configIO, "PUERTO_MEMORIA");
+    ipKernel = config_get_string_value(configIO, "IP_KERNEL");
+    puertoKernel = config_get_string_value(configIO, "PUERTO_KERNEL");
     valorKernel = config_get_string_value(configIO, "CLAVE");
 
     log_info(loggerIO, "el valor leido de la config es: %s", valorKernel);

@@ -14,7 +14,7 @@ int main(void) {
     const char * PUERTO = config_get_string_value(configMemoria,"PUERTO_ESCUCHA");
 
 	int memoria_fd = iniciar_servidor(PUERTO, loggerMemoria);
-	log_info(loggerMemoria, "Memoria lista para recibir al Kernel");
+	log_info(loggerMemoria, "Memoria lista para recibir a los clientes");
     
 	 while (1) {
         int cliente_fd = esperar_cliente(memoria_fd, loggerMemoria); 

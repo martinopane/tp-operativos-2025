@@ -9,7 +9,8 @@
 #include<readline/readline.h>
 #include <utils/hello.h>
 
-
+void *conectar_cpu_memoria(void *arg);
+void *conectar_cpu_kernel(void *arg);
 
 // void leer_consola(t_log*);
 
