@@ -10,13 +10,18 @@ int main(void) {
 	
     pthread_t thread;
 
-    //Creo el hilo para ser cliente con memoria
-        pthread_create(&thread, NULL, conectar_cpu_memoria, configCpu);
-        pthread_join(thread, NULL);
-
     //Creo el hilo para ser cliente con kernel
         pthread_create(&thread, NULL, conectar_cpu_kernel, configCpu);
         pthread_join(thread, NULL);
+
+        log_info(loggerCpu,"Comienza memoria"); 
+        //! ver porque siempre hay que esperar que termine kernel, para usar memoria,
+        //! deberian correr en simultaneo
+        
+    //Creo el hilo para ser cliente con memoria
+
+        pthread_create(&thread, NULL, conectar_cpu_memoria, configCpu);
+        pthread_join(thread, NULL);        
 
     //Libero
         log_destroy(loggerCpu);
@@ -29,11 +34,12 @@ void *conectar_cpu_memoria(void *arg){
     int conexionMemoria;
     char* ipMemoria;
     char* puertoMemoria;
-       //TODO: char* valorMemoria;
+       //TODO: char* valorMemoria, handshake?¿;
 
     ipMemoria = config_get_string_value(arg, "IP_MEMORIA");
     puertoMemoria = config_get_string_value(arg, "PUERTO_MEMORIA");
-        //TODO: valorMemoria = config_get_string_value(arg, "CLAVE");
+
+        //TODO: valorMemoria = config_get_string_value(arg, "CLAVE")handshake?¡;
 
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
 

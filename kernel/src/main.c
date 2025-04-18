@@ -9,9 +9,9 @@ int main(void) {
         t_config* configKernel;
     configKernel = iniciar_config("kernel.config"); //! Le cambie la direccion para mi maquina
 	
-    //Hilo para que kernel sea cliente
-        pthread_t threadCliente;
-        pthread_create(&threadCliente, NULL, conectar_kernel_memoria, configKernel);
+    //Hilo para que kernel sea cliente de memoria
+        pthread_t threadMemoria;
+        pthread_create(&threadMemoria, NULL, conectar_kernel_memoria, configKernel);
     
 	void iterator(char* value);
 

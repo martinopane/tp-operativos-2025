@@ -1,25 +1,38 @@
-#include <utils/hello.h>
+#include "main.h"
 
-int main() {
-    int conexionKernel;
-    char* ipKernel;
-    char* puertoKernel;
-    char* valorKernel;
 
-    t_log* loggerIO;
+int main()
+{
+    t_log *loggerIO;
     loggerIO = iniciar_logger("io.log", "IO_LOG");
-    t_config* configIO;
+    t_config *configIO;
     configIO = iniciar_config("io.config");
-	
-    ipKernel = config_get_string_value(configIO, "IP_KERNEL");
-    puertoKernel = config_get_string_value(configIO, "PUERTO_KERNEL");
-    valorKernel = config_get_string_value(configIO, "CLAVE");
 
-    log_info(loggerIO, "el valor leido de la config es: %s", valorKernel);
+    //! creamos el hilo para que IO sea cliente de Kernel
+    pthread_t threadKernel;
+    pthread_create(&threadKernel, NULL, conectar_IO_Kernel, configIO);
+    
+    pthread_join(threadKernel,NULL);
+
+    log_destroy(loggerIO);
+    config_destroy(configIO);
+}
+
+void *conectar_IO_Kernel(void *arg)
+{
+
+    int conexionKernel;
+    char *ipKernel;
+    char *puertoKernel;
+
+    ipKernel = config_get_string_value(arg, "IP_KERNEL");
+    puertoKernel = config_get_string_value(arg, "PUERTO_KERNEL");
 
     conexionKernel = crear_conexion(ipKernel, puertoKernel);
 
     paquete(conexionKernel);
 
-	terminar_programa(conexionKernel, loggerIO, configIO);
+    liberar_conexion(conexionKernel);
+
+    return NULL;
 }

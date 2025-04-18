@@ -7,11 +7,9 @@
 #include<commons/string.h>
 #include<commons/config.h>
 #include<readline/readline.h>
-#include <utils/hello.h>
+#include <utils/hello.c>
 
-
-
+void *conectar_IO_Kernel(void*);
 // void leer_consola(t_log*);
-
 
 #endif 

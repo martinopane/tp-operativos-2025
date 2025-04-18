@@ -4,7 +4,7 @@
 int main(void) {
    
     logger = log_create("memoria.log", "logger", 1, LOG_LEVEL_DEBUG);//!Para que no llore el paquete
-
+    
     t_config* configMemoria;
     configMemoria = iniciar_config("memoria.config");
     t_log* loggerMemoria;

@@ -1,6 +1,7 @@
 #ifndef UTILS_HELLO_H_
 #define UTILS_HELLO_H_
 
+#include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include<signal.h>
