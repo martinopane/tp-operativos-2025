@@ -37,6 +37,7 @@ typedef struct
 typedef struct {
     int cliente_fd;
     t_log* logger;
+	char* version;
 } datos_atender_cliente;
 
 typedef struct {
@@ -44,6 +45,15 @@ typedef struct {
     t_log* logger;
 } hilo_servidor;
 
+typedef struct{
+	char identificador [20];
+	char conexionType [20];
+	char version [20];
+	long timestamp;
+} handshake;
+
+int mandarHandshake(char*,char*,char*,int);
+handshake* recibirHandshake(int,char*);
 
 void* recibir_buffer(int*, int);
 

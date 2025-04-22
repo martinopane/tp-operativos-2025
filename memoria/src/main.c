@@ -1,5 +1,5 @@
 #include <utils/hello.h>
-
+#define ver "v1.0"
 
 int main(void) {
    
@@ -11,7 +11,7 @@ int main(void) {
    	loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
     
     //Crear el servidor
-        const char * PUERTO = config_get_string_value(configMemoria,"PUERTO_ESCUCHA");
+        char * PUERTO = config_get_string_value(configMemoria,"PUERTO_ESCUCHA");
         int memoria_fd = iniciar_servidor(PUERTO, loggerMemoria);
         log_info(loggerMemoria, "Memoria lista para recibir a los clientes");
     
@@ -26,6 +26,7 @@ int main(void) {
             datos_atender_cliente* cliente = malloc(sizeof(datos_atender_cliente));
             cliente->cliente_fd = cliente_fd;
             cliente->logger = loggerMemoria;
+            cliente->version = ver;
 
             pthread_t thread; //!Hablarlo, y lo del log de hello
             pthread_create(&thread, NULL, atender_cliente, cliente);

@@ -1,5 +1,5 @@
 #include "main.h"
-
+#define ver "v1.0"
 
 int main()
 {
@@ -30,7 +30,22 @@ void *conectar_IO_Kernel(void *arg)
 
     conexionKernel = crear_conexion(ipKernel, puertoKernel);
 
-    paquete(conexionKernel);
+    //paquete(conexionKernel);
+    int confirmacion = mandarHandshake("IO","maestro-esclavo",ver,conexionKernel);
+    switch (confirmacion) {
+        case 1:
+            printf("Conexion exitosa!!!\n");
+            break;
+        case 0:
+            printf("Esta mal el header\n");
+            break;
+        case -1:
+            printf("Versiones incompatibles\n");
+            break;
+        default:
+            printf("Error exception: Error desconocido a la hora de mandar el handshake\n");
+            break;
+    }
 
     liberar_conexion(conexionKernel);
 

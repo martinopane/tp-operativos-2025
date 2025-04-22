@@ -1,4 +1,5 @@
 #include "main.h"
+#define ver "v1.0"
 
 int main(void) {
 
@@ -69,6 +70,7 @@ void* funcion_servidor(void* arg){
             datos_atender_cliente* cliente = malloc(sizeof(datos_atender_cliente));
             cliente->cliente_fd = cliente_fd;
             cliente->logger = log;
+            cliente->version = ver;
 
             pthread_t threadServidor;
             pthread_create(&threadServidor, NULL, atender_cliente, cliente);
@@ -90,7 +92,22 @@ void *conectar_kernel_memoria(void *arg){
 
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
 
-    paquete(conexionMemoria);
+    //paquete(conexionMemoria);
+    int confirmacion = mandarHandshake("KERNEL","bidireccional",ver,conexionMemoria);
+    switch (confirmacion) {
+        case 1:
+            printf("Conexion exitosa!!!\n");
+            break;
+        case 0:
+            printf("Esta mal el header\n");
+            break;
+        case -1:
+            printf("Versiones incompatibles\n");
+            break;
+        default:
+            printf("Error exception: Error desconocido a la hora de mandar el handshake\n");
+            break;
+    }
 
     liberar_conexion(conexionMemoria);
 

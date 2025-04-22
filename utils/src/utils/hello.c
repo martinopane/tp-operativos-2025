@@ -4,6 +4,7 @@ t_log * logger;
 
 int crear_conexion(char *ip, char* puerto)
 {
+
 	struct addrinfo hints;
 	struct addrinfo *server_info;
 
@@ -22,7 +23,7 @@ int crear_conexion(char *ip, char* puerto)
 
 	// Ahora que tenemos el socket, vamos a conectarlo
 		connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
-
+printf("conecto");
 	freeaddrinfo(server_info);
 
 	return socket_cliente;
@@ -265,37 +266,47 @@ t_config* iniciar_config(char* direccionArchivo)
 }
 
 void* atender_cliente(void* arg) {
-    int cliente_fd = *(int*) arg;
-    free(arg);
+    datos_atender_cliente cliente = *(datos_atender_cliente*) arg;
+    t_log* log = cliente.logger;
+    int cliente_fd = cliente.cliente_fd;
+	char* version = cliente.version;
+    free(arg);;
 
-    t_list* lista;
+    //t_list* lista;
 
     log_info(logger, "Atendiendo cliente en hilo: %d", cliente_fd);
 
-    while (1) {
-        int cod_op = recibir_operacion(cliente_fd);
+	handshake* saludo = recibirHandshake(cliente_fd,version);
+    if(saludo==NULL){
+		log_info(log, "Algo malio sal, revise el mensaje de error en el cliente"); //!Error en lo que pide
+	}
+	log_info(log, "%s\n",saludo->identificador);
+    log_info(log, "%s\n",saludo->conexionType);
 
-        switch (cod_op) {
-            case MENSAJE:
-                recibir_mensaje(cliente_fd);
-                break;
+    // while (1) {
+    //     int cod_op = recibir_operacion(cliente_fd);
 
-            case PAQUETE:
-                lista = recibir_paquete(cliente_fd);
-                log_info(logger, "Me llegaron los siguientes valores:");
-                list_iterate(lista, (void*) iterator);
-                break;
+    //     switch (cod_op) {
+    //         case MENSAJE:
+    //             recibir_mensaje(cliente_fd);
+    //             break;
 
-            case -1:
-                log_error(logger, "El cliente (FD: %d) se desconectó. Cerrando hilo.", cliente_fd);
-                close(cliente_fd);
-                return NULL;
+    //         case PAQUETE:
+    //             lista = recibir_paquete(cliente_fd);
+    //             log_info(logger, "Me llegaron los siguientes valores:");
+    //             list_iterate(lista, (void*) iterator);
+    //             break;
 
-            default:
-                log_warning(logger, "Operación desconocida. No quieras meter la pata.");
-                break;
-        }
-    }
+    //         case -1:
+    //             log_error(logger, "El cliente (FD: %d) se desconectó. Cerrando hilo.", cliente_fd);
+    //             close(cliente_fd);
+    //             return NULL;
+
+    //         default:
+    //             log_warning(logger, "Operación desconocida. No quieras meter la pata.");
+    //             break;
+    //     }
+    // }
 
     return NULL;
 }
@@ -303,3 +314,81 @@ void* atender_cliente(void* arg) {
 void iterator(char* value) {
     log_info(logger, "%s", value);
 }
+
+int mandarHandshake(char* identificador,char* connexionType, char* version,int fd_conexion){
+
+	int confirmacion;
+
+	handshake* saludo = malloc(sizeof(handshake));
+	strncpy(saludo->identificador, identificador, sizeof(saludo->identificador) - 1);
+    strncpy(saludo->conexionType, connexionType, sizeof(saludo->conexionType) - 1);
+    strncpy(saludo->version, version, sizeof(saludo->version) - 1); 
+	saludo->timestamp=0; //?Se usa para test
+
+	size_t size = sizeof(char[20]) * 4 + sizeof(long); //Tamaño de cada cosa de la struct y el header
+	uint8_t* buffer = malloc(size);
+	size_t offset = 0;
+	char header[20] = "handshake";
+
+	memcpy(buffer + offset, header, sizeof(char[20])); offset += sizeof(char[20]);
+	memcpy(buffer + offset, &saludo->identificador, sizeof(char[20]));  offset += sizeof(char[20]);
+	memcpy(buffer + offset, &saludo->conexionType, sizeof(char[20]));  offset += sizeof(char[20]);
+	memcpy(buffer + offset, &saludo->version, sizeof(char[20]));  offset += sizeof(char[20]);
+	memcpy(buffer + offset, &saludo->timestamp, sizeof(long));  offset += sizeof(long);
+
+	send(fd_conexion, buffer, size, 0);
+	recv(fd_conexion, &confirmacion, sizeof(int), MSG_WAITALL);
+
+	free(saludo);
+	free(buffer);
+
+	return(confirmacion);
+}
+
+ handshake* recibirHandshake(int fd_conexion, char* version){;
+
+	size_t size = sizeof(char[20]) * 4 + sizeof(long); //Tamaño de cada cosa de la struct y el header
+	uint8_t* buffer = malloc(size);
+	size_t offset = 0;
+
+	recv(fd_conexion, buffer, (sizeof(char[20])*4+sizeof(long)), MSG_WAITALL);
+
+	char headerEsperado[20] = "handshake";
+	char header[20];
+	memcpy(header, buffer + offset, sizeof(char[20]));
+	offset += sizeof(char[20]);	
+
+	if(strncmp(header, headerEsperado, sizeof(header)) == 0){
+
+		handshake* saludo = malloc(sizeof(handshake));
+
+		memcpy(saludo->identificador, buffer + offset, sizeof(char[20]));
+		offset += sizeof(char[20]);
+
+		memcpy(saludo->conexionType, buffer + offset, sizeof(char[20]));
+		offset += sizeof(char[20]);
+
+		memcpy(saludo->version, buffer + offset, sizeof(char[20]));
+		offset += sizeof(char[20]);
+
+		memcpy(&saludo->timestamp, buffer + offset, sizeof(long));
+		offset += sizeof(long);
+
+		if(strcmp(saludo->version, version) == 0){
+			int valor = 1;
+			send(fd_conexion, &valor, sizeof(int), 0); //* Todo joya
+			return saludo;
+		}
+		else{
+			int valor = -1;
+			send(fd_conexion, &valor, sizeof(int), 0); //!No se esta en la misma version, ERROR:-1
+			return NULL;
+		}
+	}
+
+	else{
+		int valor = 0;
+		send(fd_conexion, &valor, sizeof(int), 0); //!No se mando handshake, ERROR:0
+		return NULL;
+	}
+ }
