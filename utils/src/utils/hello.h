@@ -53,27 +53,27 @@ typedef struct{
 } handshake;
 
 //PCB===================================================================
+typedef enum {
+    READY, EXIT
+} estado;
 
-typedef struct 
-{
-    estado *estado;
-    listaEstado *siguiente;
-}listaEstado;
+typedef struct listaEstado {
+    estado tipo;
+    int cantidad;
+    struct listaEstado* siguiente;
+} listaEstado;
 
-typedef enum 
-{
-    READY,EXIT
-}estado;
-
-typedef struct 
-{
+typedef struct {
     int PID;
     int *PC;
-    listaEstado *ME; //! debe ser una lista de estado
-    int MT[2]; //! ver si agregamos mas estados
-}PCB;
+    int MT[2];
+    listaEstado* ME;
+} PCB;
 //PCB===============================================================================
-
+PCB* deserializar_pcb(void* stream);
+void* serializar_pcb(PCB* pcb, int* bytes);
+void destruir_lista_estado(listaEstado* lista);
+void destruir_pcb(PCB* pcb);
 int mandarHandshake(char*,char*,char*,int);
 handshake* recibirHandshake(int,char*);
 
