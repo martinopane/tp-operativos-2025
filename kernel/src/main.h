@@ -51,7 +51,7 @@ typedef struct
 }ColaNew;
 
 void queue(ColaNew *cola, PCB nuevoPCB);
-
+PCB dequeue(ColaNew *cola);
 
 /*=======================================================================================================*/
 
