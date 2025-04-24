@@ -78,12 +78,11 @@ typedef struct
     //! como deberiamos hacer el proceso?
 }Proceso;
 
-typedef struct
-{
+typedef struct SubColaNew {
     PCB datoPCB;
-    struct SubColaNew *siguiente;
+    struct SubColaNew *siguiente; // ✅ puntero a sí misma
     Proceso proceso;
-}SubColaNew;
+} SubColaNew;
 
 typedef struct 
 {
