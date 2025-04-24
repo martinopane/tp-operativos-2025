@@ -1,5 +1,5 @@
-#ifndef MAIN_H_
-#define MAIN_H_
+#ifndef MAINH
+#define MAINH
 
 #include<stdio.h>
 #include<stdlib.h>
@@ -9,10 +9,11 @@
 #include<readline/readline.h>
 #include <utils/hello.h>
 
-void *conectar_cpu_memoria(void *arg);
-void *conectar_cpu_kernel(void *arg);
+void conectar_cpu_memoria(voidarg);
+void conectar_cpu_kernel_interrupt(voidarg);
+void conectar_cpu_kernel_dispatch(voidarg);
 
 // void leer_consola(t_log*);
 
 
-#endif 
+#endif

@@ -3,7 +3,144 @@
 t_log * logger;
 
 
+<<<<<<< HEAD
+=======
+void* serializar_pcb(PCB* pcb, int* bytes) {
+    int desplazamiento = 0;
+    int cant_estados = 0;
 
+    // Contamos cuántos nodos tiene la lista de estados (ME)
+    listaEstado* cursor = pcb->ME;
+    while (cursor) {
+        cant_estados++;
+        cursor = cursor->siguiente;
+    }
+
+    // Calculamos cuántos bytes necesitamos para serializar todo
+    *bytes = sizeof(int)        // PID
+           + sizeof(int)        // PC (entero al que apunta)
+           + sizeof(int) * 2    // MT (2 métricas de tiempo)
+           + sizeof(int)        // cantidad de estados (entero)
+           + cant_estados * (sizeof(int) * 2); // tipo y cantidad por cada estado
+
+    // Reservamos un buffer para copiar todo ahí
+    void* stream = malloc(*bytes);
+>>>>>>> refs/remotes/origin/main
+
+    // Vamos copiando los datos en el stream (en orden)
+    // 1. PID
+    memcpy(stream + desplazamiento, &pcb->PID, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    // 2. PC (el valor entero, no el puntero)
+    memcpy(stream + desplazamiento, pcb->PC, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    // 3. MT
+    memcpy(stream + desplazamiento, pcb->MT, sizeof(int) * 2);
+    desplazamiento += sizeof(int) * 2;
+
+    // 4. Cantidad de nodos de la lista ME
+    memcpy(stream + desplazamiento, &cant_estados, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    // 5. Serializamos cada nodo: tipo de estado y su cantidad
+    cursor = pcb->ME;
+    while (cursor) {
+        memcpy(stream + desplazamiento, &cursor->tipo, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        memcpy(stream + desplazamiento, &cursor->cantidad, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        cursor = cursor->siguiente;
+    }
+
+    // Retornamos el buffer ya serializado
+    return stream;
+}
+
+PCB* deserializar_pcb(void* stream) {
+    int desplazamiento = 0;
+
+    // Reservamos memoria para el PCB
+    PCB* pcb = malloc(sizeof(PCB));
+    pcb->PC = malloc(sizeof(int)); // También reservamos para el PC
+
+    // 1. Leemos PID
+    memcpy(&pcb->PID, stream + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    // 2. Leemos PC (el valor entero)
+    memcpy(pcb->PC, stream + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    // 3. Leemos MT (dos enteros)
+    memcpy(pcb->MT, stream + desplazamiento, sizeof(int) * 2);
+    desplazamiento += sizeof(int) * 2;
+
+    // 4. Leemos la cantidad de nodos de la lista de estados (ME)
+    int cant_estados = 0;
+    memcpy(&cant_estados, stream + desplazamiento, sizeof(int));
+    desplazamiento += sizeof(int);
+
+    // 5. Reconstruimos la lista ME nodo por nodo
+    listaEstado* primero = NULL;
+    listaEstado* ultimo = NULL;
+
+    for (int i = 0; i < cant_estados; i++) {
+        // Creamos un nuevo nodo
+        listaEstado* nuevo = malloc(sizeof(listaEstado));
+
+        // Leemos el tipo de estado
+        memcpy(&nuevo->tipo, stream + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        // Leemos la cantidad
+        memcpy(&nuevo->cantidad, stream + desplazamiento, sizeof(int));
+        desplazamiento += sizeof(int);
+
+        nuevo->siguiente = NULL; // Inicializamos el puntero al siguiente
+
+        // Lo agregamos a la lista
+        if (primero == NULL) {
+            primero = nuevo;
+            ultimo = nuevo;
+        } else {
+            ultimo->siguiente = nuevo;
+            ultimo = nuevo;
+        }
+    }
+
+    // Asignamos la lista ya armada al PCB
+    pcb->ME = primero;
+
+    return pcb;
+}
+
+void destruir_lista_estado(listaEstado* lista) {
+    listaEstado* actual = lista;
+    while (actual != NULL) {
+        listaEstado* siguiente = actual->siguiente;
+        free(actual);
+        actual = siguiente;
+    }
+}
+
+void destruir_pcb(PCB* pcb) {
+    if (pcb == NULL) return;
+
+    if (pcb->PC != NULL) {
+        free(pcb->PC);
+    }
+
+    if (pcb->ME != NULL) {
+        destruir_lista_estado(pcb->ME);
+    }
+
+    free(pcb);
+}
+///====================================================================================PCB
 int crear_conexion(char *ip, char* puerto)
 {
 
