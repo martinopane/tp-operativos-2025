@@ -70,6 +70,33 @@ typedef struct {
     listaEstado* ME;
 } PCB;
 //PCB===============================================================================
+
+//KERNEL MEMORIA CONEXION===========================================================
+
+typedef struct 
+{
+    //! como deberiamos hacer el proceso?
+}Proceso;
+
+typedef struct
+{
+    PCB datoPCB;
+    struct SubColaNew *siguiente;
+    Proceso proceso;
+}SubColaNew;
+
+typedef struct 
+{
+    SubColaNew *primero;
+    SubColaNew *ultimo;
+}ColaNew;
+
+
+int * preguntarEspacioMemoria(Proceso,int cliente_fd);
+
+
+//KERNEL MEMORIA CONEXION===========================================================
+
 PCB* deserializar_pcb(void* stream);
 void* serializar_pcb(PCB* pcb, int* bytes);
 void destruir_lista_estado(listaEstado* lista);

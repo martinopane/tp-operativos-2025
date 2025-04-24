@@ -1,13 +1,14 @@
 #include "main.h"
 
-void queue(ColaNew *cola, PCB nuevoPCB) {
-    colaNew *nuevoNodo = (colaNew *)malloc(sizeof(colaNew));
+void queue(ColaNew *cola, PCB nuevoPCB,Proceso nuevoProceso) {
+    SubColaNew *nuevoNodo = (SubColaNew *)malloc(sizeof(SubColaNew));
     if (nuevoNodo == NULL) {
         perror("malloc");
         exit(1);
     }
 
     nuevoNodo->datoPCB = nuevoPCB;
+    nuevoNodo->proceso = nuevoProceso;
     nuevoNodo->siguiente = NULL;
 
     if (cola->ultimo != NULL) {
@@ -27,8 +28,9 @@ PCB dequeue(ColaNew *cola) {
         return vacio;
     }
 
-    colaNew *temp = cola->primero;
+    SubColaNew *temp = cola->primero;
     PCB resultado = temp->datoPCB;
+    Proceso process= temp->proceso;
     cola->primero = temp->siguiente;
 
     if (cola->primero == NULL) {

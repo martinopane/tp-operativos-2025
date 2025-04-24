@@ -1,7 +1,22 @@
 #include "utilsKernel.c"
 #define ver "v1.0"
 
-int main(void) {
+int main() {
+    ColaNew miCola;
+    inicializarCola(&miCola);
+
+    PCB pcb1 = { .PID = 1, .PC = NULL, .ME = NULL, .MT = {0, 0} };
+    Proceso proceso1 = { "Proceso A", 5 };
+
+    queue(&miCola, pcb1, proceso1);
+
+    PCB sacado = dequeue(&miCola);
+    printf("PID sacado: %d\n", sacado.PID);
+
+    return 0;
+}
+
+/* int main(void) {
 
     logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG); //!es para que el paquete no se rompa
 
@@ -114,4 +129,4 @@ void *conectar_kernel_memoria(void *arg){
     return NULL;
 }
 
-
+*/

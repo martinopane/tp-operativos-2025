@@ -14,46 +14,7 @@
 void *conectar_kernel_memoria(void *arg);
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log);
 
-//definiciones para PCB
-typedef struct 
-{
-    estado *estado;
-    listaEstado *siguiente;
-}listaEstado;
-
-typedef enum 
-{
-    READY,EXIT
-}estado;
-
-
-typedef struct 
-{
-    int PID;
-    int *PC;
-    listaEstado *ME; //! debe ser una lista de estado
-    int MT[2]; //! ver si agregamos mas estados
-}PCB;
-
-//-------------------------------------------------------------------------------------------------------
-//CREACION DEL NEW
-
-typedef struct
-{
-    PCB datoPCB;
-    colaNew *siguiente;
-}colaNew;
-
-typedef struct 
-{
-    colaNew *primero;
-    colaNew *ultimo;
-}ColaNew;
-
-void queue(ColaNew *cola, PCB nuevoPCB);
+void queue(ColaNew *cola, PCB nuevoPCB,Proceso nuevoProceso);
 PCB dequeue(ColaNew *cola);
-
-/*=======================================================================================================*/
-
 
 #endif 

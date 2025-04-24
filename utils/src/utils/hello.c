@@ -3,8 +3,6 @@
 t_log * logger;
 
 
-<<<<<<< HEAD
-=======
 void* serializar_pcb(PCB* pcb, int* bytes) {
     int desplazamiento = 0;
     int cant_estados = 0;
@@ -25,7 +23,6 @@ void* serializar_pcb(PCB* pcb, int* bytes) {
 
     // Reservamos un buffer para copiar todo ahí
     void* stream = malloc(*bytes);
->>>>>>> refs/remotes/origin/main
 
     // Vamos copiando los datos en el stream (en orden)
     // 1. PID
