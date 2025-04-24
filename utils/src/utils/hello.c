@@ -2,28 +2,7 @@
 
 t_log * logger;
 
-//PCB===================================================================
 
-typedef struct 
-{
-    estado *estado;
-    listaEstado *siguiente;
-}listaEstado;
-
-typedef enum 
-{
-    READY,EXIT
-}estado;
-
-
-typedef struct 
-{
-    int PID;
-    int PC;
-    listaEstado *ME; //! debe ser una lista de estado
-    int MT[2]; //! ver si agregamos mas estados
-}PCB;
-//PCB===============================================================================
 
 int crear_conexion(char *ip, char* puerto)
 {
