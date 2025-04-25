@@ -172,3 +172,20 @@ void ejecutar_ciclo_instruccion(PCB* pcb, int socket_kernel_dispatch) {
 }
 
 
+void enviar_pcb_a_kernel(int socket_kernel_dispatch, PCB* pcb, const char* motivo) {
+    // Primero serializamos el PCB
+    int size_serializado;
+    void* stream_pcb = serializar_pcb(pcb, &size_serializado);
+
+    // Armamos el paquete (esto puede variar según tu protocolo)
+    t_paquete* paquete = crear_paquete(); // <-- depende de tu implementación
+    agregar_a_paquete(paquete, stream_pcb, size_serializado);
+    agregar_a_paquete(paquete, motivo, strlen(motivo) + 1); // agregás el motivo (EXIT/IO/etc)
+
+    // Enviamos al Kernel por socket
+    enviar_paquete(paquete, socket_kernel_dispatch);
+
+    // Liberamos
+    eliminar_paquete(paquete);
+    free(stream_pcb);
+}
