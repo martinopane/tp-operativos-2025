@@ -90,11 +90,30 @@ typedef struct
     SubColaNew *ultimo;
 }ColaNew;
 
+typedef struct{
+    char* tipoDeProtocolo;
+    int cliente_fd;
+} ProcesoReady;
 
-int * preguntarEspacioMemoria(Proceso,int cliente_fd);
+int* preguntarEspacioMemoria(Proceso,int cliente_fd);
 
 
 //KERNEL MEMORIA CONEXION===========================================================
+
+//KERNEL CPU CONEXION===========================================================
+
+typedef struct SubColaReady{
+
+    PCB datoPCB;
+    struct SubColaReady *siguiente; // ✅ puntero a sí misma
+}SubColaReady;
+
+typedef struct 
+{
+    SubColaReady *primero;
+    SubColaReady *ultimo;
+}ColaReady;
+//KERNEL CPU CONEXION===========================================================
 
 PCB* deserializar_pcb(void* stream);
 void* serializar_pcb(PCB* pcb, int* bytes);
