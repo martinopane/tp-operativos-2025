@@ -1,5 +1,10 @@
 #include "main.h"
 
+ColaNew* colaNew = NULL;  
+ColaReady* colaReady = NULL;  
+sem_t semaforoColaNew;  
+sem_t semaforoSeLiberoMemoria;
+
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
     kernelHilo->PUERTO = puerto;
@@ -76,7 +81,8 @@ void *conectar_kernel_memoria(void *arg){
 void* planificacionLargoPlazoMemoria(void* arg){
     ProcesoReady  procesoReady = *( ProcesoReady*) arg;
     int memoria_fd = procesoReady.cliente_fd;
-    char* protocolo = procesoReady.tipoDeProtocolo;
+    char* protocoloNew = procesoReady.tipoDeProtocoloNew;
+    char* protocoloReady = procesoReady.tipoDeProtocoloReady;
     free(arg);
     
     while(1){
@@ -85,25 +91,110 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
         PCB pcbActual = procesoActual->datoPCB;
 
-        pcbActual.PC = preguntarEspacioMemoria(procesoActual->proceso,memoria_fd);
+        bool hayEspacio = preguntarEspacioMemoria(procesoActual->proceso,memoria_fd);
 
-        if (strcmp(protocolo, "FIFO") == 0) {
-            while(pcbActual.PC == NULL){
+        if (strcmp(protocoloNew, "FIFO") == 0) {
+            while(!hayEspacio){
                 sem_wait(&semaforoSeLiberoMemoria);
-                pcbActual.PC = preguntarEspacioMemoria(procesoActual->proceso, memoria_fd);
+                hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, memoria_fd);
             }
         } 
-        else if (strcmp(protocolo, "PMCP") == 0) {
-            while(pcbActual.PC == NULL){
+        else if (strcmp(protocoloNew, "PMCP") == 0) {
+            while(!hayEspacio){
                 orderedInsertColaNew(colaNew, procesoActual);
                 sem_wait(&semaforoSeLiberoMemoria);
                 procesoActual = colaNewDequeue(colaNew);
                 pcbActual = procesoActual->datoPCB;
-                pcbActual.PC = preguntarEspacioMemoria(procesoActual->proceso, memoria_fd);
+                hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, memoria_fd);
             }
         }
 
-        colaReadyEnqueue(colaReady, pcbActual);
+        if (strcmp(protocoloReady, "FIFO") == 0) {
+            colaReadyEnqueue(colaReady, pcbActual);
+        }
+        else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
+            orderedInsertColaReady(colaReady, pcbActual);
+        }
+
         free(procesoActual);
     }
 }
+
+ColaNew* getColaNew(){
+
+    ColaNew* colaNewReturn = malloc(sizeof(ColaNew));
+    colaNewReturn->primero = NULL;
+    colaNewReturn->ultimo = NULL;
+
+    return colaNewReturn;
+}
+
+SubColaNew* colaNewDequeue(ColaNew* colaNewDequeue) {
+    
+    if(colaNewDequeue->primero == NULL) {
+        return NULL;
+    }
+    else {
+        SubColaNew* subColaNewReturn = colaNewDequeue->primero;
+        colaNewDequeue->primero = subColaNewReturn->siguiente;
+        return subColaNewReturn;
+    }
+}
+
+void colaNewEnqueue(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso) {
+
+    SubColaNew* subColaNewEnqueue = malloc(sizeof(SubColaNew));
+    subColaNewEnqueue->datoPCB = pcb;
+    subColaNewEnqueue->proceso = proceso;
+    subColaNewEnqueue->siguiente = NULL;
+
+    if(colaNewEnqueue->primero == NULL) {
+        colaNewEnqueue->primero = subColaNewEnqueue;
+        colaNewEnqueue->ultimo = subColaNewEnqueue;
+    }
+    else{
+        colaNewEnqueue->ultimo->siguiente = subColaNewEnqueue;
+        colaNewEnqueue->ultimo = subColaNewEnqueue;
+    }
+}
+
+void orderedInsertColaNew(ColaNew*,SubColaNew*){}
+
+ColaReady* getColaReady(){
+
+    ColaReady* colaReadyReturn = malloc(sizeof(ColaReady));
+    colaReadyReturn->primero = NULL;
+    colaReadyReturn->ultimo = NULL;
+
+    return colaReadyReturn;
+}
+
+void colaReadyEnqueue(ColaReady* colaReadyEnqueue,PCB pcb){
+
+    SubColaReady* subColaReadyEnqueue = malloc(sizeof(SubColaReady));
+    subColaReadyEnqueue->datoPCB = pcb;
+    subColaReadyEnqueue->siguiente = NULL;
+
+    if(colaReadyEnqueue->primero == NULL) {
+        colaReadyEnqueue->primero = subColaReadyEnqueue;
+        colaReadyEnqueue->ultimo = subColaReadyEnqueue;
+    }
+    else{
+        colaReadyEnqueue->ultimo->siguiente = subColaReadyEnqueue;
+        colaReadyEnqueue->ultimo = subColaReadyEnqueue;
+    }
+}
+
+SubColaReady* colaReadyDequeue(ColaReady* colaReadyDequeue) {
+    if(colaReadyDequeue->primero == NULL) {
+        return NULL;
+    }
+    else {
+        SubColaReady* subColaReadyReturn = colaReadyDequeue->primero;
+        colaReadyDequeue->primero = subColaReadyReturn->siguiente;
+        return subColaReadyReturn;
+    }
+}
+
+void orderedInsertColaReady(ColaReady*, PCB){}
+bool preguntarEspacioMemoria(Proceso,int cliente_fd){ return true;}

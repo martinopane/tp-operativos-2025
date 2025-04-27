@@ -65,7 +65,7 @@ typedef struct listaEstado {
 
 typedef struct {
     int PID;
-    int *PC;
+    int PC;
     int MT[2];
     listaEstado* ME;
 } PCB;
@@ -91,11 +91,12 @@ typedef struct
 }ColaNew;
 
 typedef struct{
-    char* tipoDeProtocolo;
+    char* tipoDeProtocoloNew;
+    char* tipoDeProtocoloReady;
     int cliente_fd;
 } ProcesoReady;
 
-int* preguntarEspacioMemoria(Proceso,int cliente_fd);
+bool preguntarEspacioMemoria(Proceso,int cliente_fd);
 
 
 //KERNEL MEMORIA CONEXION===========================================================

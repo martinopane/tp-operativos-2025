@@ -12,18 +12,24 @@
 #include <pthread.h>
 #include <semaphore.h>
 
-ColaNew* colaNew;
-ColaReady* colaReady;
-sem_t semaforoColaNew;
-sem_t semaforoSeLiberoMemoria;
+extern ColaNew* colaNew;
+extern ColaReady* colaReady;
+extern sem_t semaforoColaNew;
+extern sem_t semaforoSeLiberoMemoria;
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log);
 
 void* planificacionLargoPlazoMemoria(void* arg);
+
+ColaNew* getColaNew();
+void colaNewEnqueue(ColaNew*,PCB,Proceso);
 SubColaNew* colaNewDequeue(ColaNew*);
 void orderedInsertColaNew(ColaNew*,SubColaNew*);
 
+ColaReady* getColaReady();
 void colaReadyEnqueue(ColaReady*,PCB);
+SubColaReady* colaReadyDequeue(ColaReady*);
+void orderedInsertColaReady(ColaReady*, PCB);
 #endif 

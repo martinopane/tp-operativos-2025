@@ -2,6 +2,38 @@
 
 int main(void) {
 
+    colaReady = getColaReady();
+    PCB pcb;
+    pcb.ME = NULL;
+    pcb.MT[0] = 1;
+    pcb.MT[1] = 2;
+    pcb.PC = 17;
+    pcb.PID = 204;
+    PCB pcb1;
+    pcb1.ME = NULL;
+    pcb1.MT[0] = 1;
+    pcb1.MT[1] = 2;
+    pcb1.PC = 17;
+    pcb1.PID = 205;
+    PCB pcb2;
+    pcb2.ME = NULL;
+    pcb2.MT[0] = 1;
+    pcb2.MT[1] = 2;
+    pcb2.PC = 17;
+    pcb2.PID = 206;
+    colaReadyEnqueue(colaReady,pcb);
+    colaReadyEnqueue(colaReady,pcb1);
+    colaReadyEnqueue(colaReady,pcb2);
+    SubColaReady* salida = colaReadyDequeue(colaReady);
+    printf("%d", salida->datoPCB.PID);
+    salida = colaReadyDequeue(colaReady);
+    printf("%d", salida->datoPCB.PID);
+    salida = colaReadyDequeue(colaReady);
+    printf("%d", salida->datoPCB.PID);
+}
+
+/*int main(void) {
+
     logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG); //!es para que el paquete no se rompa
 
     t_log* loggerKernel;
@@ -38,5 +70,5 @@ int main(void) {
         pthread_join(threadCPUDispatch, NULL);
         pthread_join(threadCPUInterrupt, NULL);
 
-}
+}*/
 
