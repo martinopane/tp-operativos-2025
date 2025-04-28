@@ -15,6 +15,11 @@
 #include<assert.h>
 #include <readline/readline.h>
 
+typedef struct {
+    int pid;
+    int program_counter;
+} t_pedido_instruccion;
+
 extern t_log * logger;
 typedef enum
 {
