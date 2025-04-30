@@ -1,6 +1,7 @@
 #include <utils/hello.h>
+#include "main.h"
 #define ver "v1.0"
-
+#define PEDIR_INSTRUCCION 1
 int main(void) {
     
     t_log* loggerMemoria;
@@ -19,6 +20,8 @@ int main(void) {
     log_info(loggerMemoria, "Memoria lista para recibir CPUs y Kernel");
 
     pthread_t hilo_cpu, hilo_kernel;
+
+    
 
     pthread_create(&hilo_cpu, NULL, atender_cpu, server_cpu);
     pthread_create(&hilo_kernel, NULL, atender_kernel, server_kernel);
@@ -52,48 +55,57 @@ void* atender_cpu(void* args) {
     log_info(log, "CPU conectada: %s (%s)", saludo->identificador, saludo->conexionType);
 
     while (1) {
-        op_code cod_op = recibir_operacion(cliente_fd);
+        uint32_t cod_op;
+        if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
+            log_error(log, "Fallo al recibir código de operación. Cerrando hilo.");
+            break;
+        }
 
         switch (cod_op) {
             case PEDIR_INSTRUCCION: {
-                t_paquete* paquete = recibir_paquete(cliente_fd);
-
-                if (paquete == NULL) {
-                    log_error(log, "Error recibiendo paquete de CPU. Cerrando hilo.");
-                    close(cliente_fd);
-                    return NULL;
+                // 1. Recibir tamaño del stream
+                uint32_t size;
+                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
+                    log_error(log, "Fallo al recibir tamaño. Cerrando hilo.");
+                    break;
                 }
 
+                // 2. Recibir el stream completo
+                void* buffer = malloc(size);
+                if (recv(cliente_fd, buffer, size, 0) <= 0) {
+                    log_error(log, "Fallo al recibir contenido del paquete. Cerrando hilo.");
+                    free(buffer);
+                    break;
+                }
+
+                // 3. Deserializar
                 t_pedido_instruccion pedido;
-                memcpy(&pedido, paquete->buffer->stream, sizeof(t_pedido_instruccion));
-                eliminar_paquete(paquete);
+                memcpy(&pedido, buffer, sizeof(t_pedido_instruccion));
+                free(buffer);
 
                 log_info(log, "Pedido de instrucción de CPU: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
-                // Obtener instrucción simulada
+                // 4. Obtener instrucción simulada
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
 
-                enviar_mensaje(instruccion, cliente_fd);
-
+                // 5. Enviar respuesta (instrucción serializada)
+                uint32_t tam_instr = strlen(instruccion) + 1;
+                send(cliente_fd, &tam_instr, sizeof(uint32_t), 0);
+                send(cliente_fd, instruccion, tam_instr, 0);
                 free(instruccion);
 
                 break;
             }
 
-            case -1:
-                log_error(log, "La CPU (FD: %d) se desconectó. Cerrando hilo.", cliente_fd);
-                close(cliente_fd);
-                return NULL;
-
             default:
-                log_warning(log, "Operación desconocida de CPU.");
+                log_warning(log, "Código de operación no reconocido: %d", cod_op);
                 break;
         }
     }
 
+    close(cliente_fd);
     return NULL;
 }
-
 char* obtener_instruccion_mock(int pid, int pc) {
 
     switch (pc) {
@@ -118,4 +130,41 @@ char* obtener_instruccion_mock(int pid, int pc) {
         default:
             return strdup("EXIT"); // Si no reconozco, terminar
     }
+}
+
+void* atender_kernel(void* args) {
+    datos_atender_cliente* cliente = (datos_atender_cliente*) args;
+    t_log *log = cliente->logger;
+    int cliente_fd = cliente->cliente_fd;
+    char* version = cliente->version;
+
+    free(cliente);
+
+    log_info(log, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
+
+    handshake* saludo = recibirHandshake(cliente_fd, version);
+    if (saludo == NULL) {
+        log_info(log, "Error en handshake de Kernel, cerrando hilo");
+        close(cliente_fd);
+        return NULL;
+    }
+
+    log_info(log, "Kernel conectado: %s (%s)", saludo->identificador, saludo->conexionType);
+
+    // A futuro: aquí iría la lógica para leer peticiones de Kernel (READ, WRITE, etc)
+
+    while (1) {
+        uint32_t cod_op;
+        if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
+            log_error(log, "Kernel se desconectó. Cerrando hilo.");
+            break;
+        }
+
+        log_info(log, "Operación desde Kernel (por implementar): código %d", cod_op);
+
+        // En próximos checkpoints: leer tamaño, buffer, deserializar y actuar
+    }
+
+    close(cliente_fd);
+    return NULL;
 }

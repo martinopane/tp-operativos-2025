@@ -1,5 +1,5 @@
 #define PEDIR_INSTRUCCION 1
-typedef struct {
-    int cliente_fd;
-    t_log* logger;
-} datos_atender_cliente;
+
+void* atender_cpu(void* args); 
+char* obtener_instruccion_mock(int pid, int pc);
+void* atender_kernel(void* args);

@@ -1,7 +1,8 @@
 #include "main.h"
-#include "utilscpu.c"
+
 #define ver "v1.0"
 t_log* loggerCpu;
+
 int main(void) {
 
     

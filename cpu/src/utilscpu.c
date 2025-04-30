@@ -1,34 +1,31 @@
 #define ver "v1.0"
+
+#include "main.h"
+
+#define PEDIR_INSTRUCCION 1
 int conexionMemoria;
 int conexionKernelDispatch;
 int conexionKernelInterrupt;
+t_log* loggerCpu;
 
 char* pedir_instruccion_a_memoria(int pid, int program_counter) {
-    
-    // 1. Creamos paquete
-    t_paquete* paquete = crear_paquete(); // crear_paquete() solo
-    paquete->codigo_operacion = PEDIR_INSTRUCCION; // ¡Seteás a mano el código!
+    t_pedido_instruccion pedido = { .pid = pid, .program_counter = program_counter };
 
-    // 2. Serializamos estructura
-    t_pedido_instruccion pedido;
-    pedido.pid = pid;
-    pedido.program_counter = program_counter;
+    uint32_t size = sizeof(t_pedido_instruccion);
+    void* buffer = malloc(size);
+    memcpy(buffer, &pedido, size);
 
-    agregar_a_paquete(paquete, &pedido, sizeof(t_pedido_instruccion));
+    uint32_t op_code = PEDIR_INSTRUCCION;
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+    send(conexionMemoria, &size, sizeof(uint32_t), 0);
+    send(conexionMemoria, buffer, size, 0);
+    free(buffer);
 
-    // 3. Enviamos paquete completo
-    enviar_paquete(paquete, conexionMemoria);
+    uint32_t tamanio_instr;
+    recv(conexionMemoria, &tamanio_instr, sizeof(uint32_t), 0);
 
-    // 4. Liberamos
-    eliminar_paquete(paquete);
-
-    // 5. Recibimos la instrucción
-    char* instruccion = recibir_mensaje(conexionMemoria);
-
-    if (instruccion == NULL) {
-        log_error(loggerCpu, "Error al recibir instrucción desde Memoria");
-        return NULL;
-    }
+    char* instruccion = malloc(tamanio_instr);
+    recv(conexionMemoria, instruccion, tamanio_instr, 0);
 
     log_info(loggerCpu, "PID: %d - FETCH - Instrucción recibida: %s", pid, instruccion);
 
@@ -83,7 +80,7 @@ void *conectar_cpu_kernel_interrupt(void *arg){
     conexionKernelInterrupt = crear_conexion(ipKernel, puertoKernelInterrupt);
 
     //paquete(conexionKernel);
-    int confirmacion = mandarHandshake("CPU","Bidireccional",ver,conexionKernel);
+    int confirmacion = mandarHandshake("CPU","Bidireccional",ver,conexionKernelInterrupt);
     switch (confirmacion) {
         case 1:
             printf("Conexion exitosa!!!\n");
@@ -99,7 +96,7 @@ void *conectar_cpu_kernel_interrupt(void *arg){
             break;
     }
 
-    liberar_conexion(conexionKernel);
+    liberar_conexion(conexionKernelInterrupt);
 
     return NULL;
 }
@@ -110,7 +107,7 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
 
     int conexionKernelDispatch = crear_conexion(ipKernel, puertoKernelDispatch);
 
-    int confirmacion = mandarHandshake("CPU", "Bidireccional", ver, conexionKernel);
+    int confirmacion = mandarHandshake("CPU", "Bidireccional", ver, conexionKernelDispatch);
     switch (confirmacion) {
         case 1:
             printf("Conexión con Kernel (dispatch) exitosa!!!\n");
@@ -130,7 +127,7 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
     while (1) {
         
         PCB* pcb = deserializar_pcb(conexionKernelDispatch); 
-        log_info(loggerCpu, "Recibí PCB con PID: %d y PC: %d", pcb->PID, *(pcb->PC));
+        log_info(loggerCpu, "Recibí PCB con PID: %d y PC: %d", pcb->PID, (pcb->PC));
 
         ejecutar_ciclo_instruccion(pcb, conexionKernelDispatch);
 
@@ -142,13 +139,13 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
 }
 
 
-void ejecutar_ciclo_instruccion(PCB* pcb) {
+void ejecutar_ciclo_instruccion(PCB* pcb,int conexionKernelDispatch) {
     bool terminar = false;
 
     while (!terminar) {
-        log_info(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pcb->PID, *(pcb->PC));
+        log_info(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pcb->PID, (pcb->PC));
 
-        char* instruccion = pedir_instruccion_a_memoria(pcb->PID, *(pcb->PC));
+        char* instruccion = pedir_instruccion_a_memoria(pcb->PID, (pcb->PC));
         log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pcb->PID, instruccion);
 
         if (strncmp(instruccion, "NOOP", 4) == 0) {
@@ -165,7 +162,7 @@ void ejecutar_ciclo_instruccion(PCB* pcb) {
         else if (strncmp(instruccion, "GOTO", 4) == 0) {
             int nuevoPC;
             sscanf(instruccion + 5, "%d", &nuevoPC);
-            *(pcb->PC) = nuevoPC;
+            (pcb->PC) = nuevoPC;
         }
         else if (strncmp(instruccion, "INIT_PROC", 9) == 0) {
             terminar = true;
@@ -185,7 +182,7 @@ void ejecutar_ciclo_instruccion(PCB* pcb) {
         }
 
         if (!terminar && strncmp(instruccion, "GOTO", 4) != 0) {
-            (*(pcb->PC))++;
+            ((pcb->PC))++;
         }
 
         free(instruccion);
