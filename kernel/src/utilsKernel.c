@@ -3,6 +3,7 @@
 ColaNew* colaNew = NULL;  
 ColaReady* colaReady = NULL;  
 sem_t semaforoColaNew;  
+sem_t semaforoColaReady;
 sem_t semaforoSeLiberoMemoria;
 
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
@@ -111,9 +112,11 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
         if (strcmp(protocoloReady, "FIFO") == 0) {
             colaReadyEnqueue(colaReady, pcbActual);
+            sem_post(&semaforoColaReady);
         }
         else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
             orderedInsertColaReady(colaReady, pcbActual);
+            sem_post(&semaforoColaReady);
         }
 
         free(procesoActual);

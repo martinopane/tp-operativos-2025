@@ -15,6 +15,7 @@
 extern ColaNew* colaNew;
 extern ColaReady* colaReady;
 extern sem_t semaforoColaNew;
+extern sem_t semaforoColaReady;
 extern sem_t semaforoSeLiberoMemoria;
 
 // void leer_consola(t_log*);

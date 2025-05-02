@@ -2,34 +2,53 @@
 
 int main(void) {
 
+    colaNew = getColaNew();
     colaReady = getColaReady();
+    sem_init(&semaforoColaNew, 1, 0);
+    sem_init(&semaforoColaReady, 1, 0);
     PCB pcb;
     pcb.ME = NULL;
     pcb.MT[0] = 1;
     pcb.MT[1] = 2;
     pcb.PC = 17;
     pcb.PID = 204;
+    Proceso proceso;
     PCB pcb1;
     pcb1.ME = NULL;
     pcb1.MT[0] = 1;
     pcb1.MT[1] = 2;
     pcb1.PC = 17;
     pcb1.PID = 205;
+    Proceso proceso1;
     PCB pcb2;
     pcb2.ME = NULL;
     pcb2.MT[0] = 1;
     pcb2.MT[1] = 2;
     pcb2.PC = 17;
     pcb2.PID = 206;
-    colaReadyEnqueue(colaReady,pcb);
-    colaReadyEnqueue(colaReady,pcb1);
-    colaReadyEnqueue(colaReady,pcb2);
-    SubColaReady* salida = colaReadyDequeue(colaReady);
-    printf("%d", salida->datoPCB.PID);
-    salida = colaReadyDequeue(colaReady);
-    printf("%d", salida->datoPCB.PID);
-    salida = colaReadyDequeue(colaReady);
-    printf("%d", salida->datoPCB.PID);
+    Proceso proceso2;
+    colaNewEnqueue(colaNew,pcb,proceso);
+    sem_post(&semaforoColaNew);
+    colaNewEnqueue(colaNew,pcb1,proceso1);
+    sem_post(&semaforoColaNew);
+    colaNewEnqueue(colaNew,pcb2,proceso2);
+    sem_post(&semaforoColaNew);
+    char* protocolo = "FIFO";
+    ProcesoReady* arg = malloc(sizeof(ProcesoReady));
+    arg->cliente_fd;
+    arg->tipoDeProtocoloNew = protocolo;
+    arg->tipoDeProtocoloReady = protocolo;
+
+    pthread_t hilo;
+    pthread_create(&hilo, NULL, planificacionLargoPlazoMemoria, arg);
+
+    while(1){
+        sem_wait(&semaforoColaReady);
+        SubColaReady* sub = colaReadyDequeue(colaReady);
+        PCB pcbPrint = sub->datoPCB;
+        printf("%d", pcbPrint.PID); fflush(stdout);
+    }
+    
 }
 
 /*int main(void) {
