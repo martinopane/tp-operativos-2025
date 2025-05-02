@@ -1,4 +1,5 @@
 #include "main.h"
+#define ver "v1.0"
 
 ColaNew* colaNew = NULL;  
 sem_t semaforoColaNew;
@@ -177,6 +178,20 @@ void* planificacionLargoPlazoLiberar(void* arg){
 
 void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
 
+    int socket = crear_conexion(IP,PUERTO);
+    int respuesta = mandarHandshake("Kernel","Emisor", ver,socket);
+    if(respuesta != 1){
+        t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Algo malio sal al intentar liberar el PCB");
+        close(socket);
+    }
+    else{
+
+        void* aMandar = serializar_pcb(&pcb,sizeof(pcb));
+        send(socket,aMandar,sizeof(aMandar),0);
+        close(socket);
+        free(aMandar);
+    }
 
 }
 
