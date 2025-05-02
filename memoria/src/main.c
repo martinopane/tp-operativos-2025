@@ -2,103 +2,105 @@
 #include "main.h"
 #define ver "v1.0"
 #define PEDIR_INSTRUCCION 1
+t_log* loggerMemoria = NULL;
+
+
 int main(void) {
-    
-    t_log* loggerMemoria;
-
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
+    
+    
 
-    t_config* configMemoria = iniciar_config("memoria.config");
-
-    // Leer puertos distintos del config
+    t_config* configMemoria = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/memoria/memoria.config");
     char* puerto_cpu = config_get_string_value(configMemoria, "PUERTO_CPU");
     char* puerto_kernel = config_get_string_value(configMemoria, "PUERTO_KERNEL");
 
     int server_cpu = iniciar_servidor(puerto_cpu, loggerMemoria);
+    
     int server_kernel = iniciar_servidor(puerto_kernel, loggerMemoria);
 
-    log_info(loggerMemoria, "Memoria lista para recibir CPUs y Kernel");
 
-    pthread_t hilo_cpu, hilo_kernel;
+    pthread_t hilo_escucha_cpu, hilo_escucha_kernel;
 
-    
+    datos_escucha_servidor* datos_cpu = malloc(sizeof(datos_escucha_servidor));
+    datos_cpu->server_fd = server_cpu;
+    datos_cpu->version = strdup(ver);
 
-    pthread_create(&hilo_cpu, NULL, atender_cpu, server_cpu);
-    pthread_create(&hilo_kernel, NULL, atender_kernel, server_kernel);
+    datos_escucha_servidor* datos_kernel = malloc(sizeof(datos_escucha_servidor));
+    datos_kernel->server_fd = server_kernel;
+    datos_kernel->version = strdup(ver);
 
-    pthread_join(hilo_cpu, NULL);
-    pthread_join(hilo_kernel, NULL);
+    pthread_create(&hilo_escucha_cpu, NULL, aceptar_conexiones_wrapper, datos_cpu);
+    pthread_create(&hilo_escucha_kernel, NULL, aceptar_conexiones_wrapper, datos_kernel);
 
-    // liberar config, logger, etc
+    pthread_join(hilo_escucha_cpu, NULL);
+    pthread_join(hilo_escucha_kernel, NULL);
+
+    config_destroy(configMemoria);
+    log_destroy(loggerMemoria);  // ✅ Recién después de que terminan todos los hilos
+
     return EXIT_SUCCESS;
 }
 
 
-
 void* atender_cpu(void* args) {
+
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
-    t_log* log = cliente->logger;
     int cliente_fd = cliente->cliente_fd;
     char* version = cliente->version;
 
+    if (loggerMemoria == NULL) {
+    printf("❌ loggerMemoria es NULL en atender_cpu\n");
+    close(cliente_fd);
+    return NULL;
+    }
     free(cliente);
 
-    log_info(log, "Atendiendo CPU en hilo (FD: %d)", cliente_fd);
+    log_info(loggerMemoria, "Atendiendo CPU en hilo (FD: %d)", cliente_fd);
 
     handshake* saludo = recibirHandshake(cliente_fd, version);
     if (saludo == NULL) {
-        log_info(log, "Error en handshake de CPU, cerrando hilo");
+        log_info(loggerMemoria, "Error en handshake de CPU");
         close(cliente_fd);
         return NULL;
     }
 
-    log_info(log, "CPU conectada: %s (%s)", saludo->identificador, saludo->conexionType);
+    log_info(loggerMemoria, "CPU conectada: %s (%s)", saludo->identificador, saludo->conexionType);
 
     while (1) {
         uint32_t cod_op;
         if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
-            log_error(log, "Fallo al recibir código de operación. Cerrando hilo.");
+            log_error(loggerMemoria, "Fallo al recibir código de operación.");
             break;
         }
 
         switch (cod_op) {
             case PEDIR_INSTRUCCION: {
-                // 1. Recibir tamaño del stream
                 uint32_t size;
-                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
-                    log_error(log, "Fallo al recibir tamaño. Cerrando hilo.");
-                    break;
-                }
+                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
 
-                // 2. Recibir el stream completo
                 void* buffer = malloc(size);
                 if (recv(cliente_fd, buffer, size, 0) <= 0) {
-                    log_error(log, "Fallo al recibir contenido del paquete. Cerrando hilo.");
                     free(buffer);
                     break;
                 }
 
-                // 3. Deserializar
                 t_pedido_instruccion pedido;
                 memcpy(&pedido, buffer, sizeof(t_pedido_instruccion));
                 free(buffer);
 
-                log_info(log, "Pedido de instrucción de CPU: PID=%d PC=%d", pedido.pid, pedido.program_counter);
+                log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
-                // 4. Obtener instrucción simulada
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
 
-                // 5. Enviar respuesta (instrucción serializada)
-                uint32_t tam_instr = strlen(instruccion) + 1;
-                send(cliente_fd, &tam_instr, sizeof(uint32_t), 0);
-                send(cliente_fd, instruccion, tam_instr, 0);
+                uint32_t tam = strlen(instruccion) + 1;
+                send(cliente_fd, &tam, sizeof(uint32_t), 0);
+                send(cliente_fd, instruccion, tam, 0);
                 free(instruccion);
-
                 break;
             }
 
             default:
-                log_warning(log, "Código de operación no reconocido: %d", cod_op);
+                log_warning(loggerMemoria, "Código desconocido: %d", cod_op);
                 break;
         }
     }
@@ -133,38 +135,88 @@ char* obtener_instruccion_mock(int pid, int pc) {
 }
 
 void* atender_kernel(void* args) {
+
+
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
-    t_log *log = cliente->logger;
     int cliente_fd = cliente->cliente_fd;
     char* version = cliente->version;
+    if (loggerMemoria == NULL) {
+    printf("❌ loggerMemoria es NULL en atender_kernel\n");
+    close(cliente_fd);
+    return NULL;
+    }
 
     free(cliente);
 
-    log_info(log, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
+    log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
 
     handshake* saludo = recibirHandshake(cliente_fd, version);
     if (saludo == NULL) {
-        log_info(log, "Error en handshake de Kernel, cerrando hilo");
+        log_info(loggerMemoria, "Error en handshake de Kernel");
         close(cliente_fd);
         return NULL;
     }
 
-    log_info(log, "Kernel conectado: %s (%s)", saludo->identificador, saludo->conexionType);
-
-    // A futuro: aquí iría la lógica para leer peticiones de Kernel (READ, WRITE, etc)
+    log_info(loggerMemoria, "Kernel conectado: %s (%s)", saludo->identificador, saludo->conexionType);
 
     while (1) {
         uint32_t cod_op;
         if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
-            log_error(log, "Kernel se desconectó. Cerrando hilo.");
+            log_error(loggerMemoria, "Kernel se desconectó.");
             break;
         }
 
-        log_info(log, "Operación desde Kernel (por implementar): código %d", cod_op);
-
-        // En próximos checkpoints: leer tamaño, buffer, deserializar y actuar
+        log_info(loggerMemoria, "Operación futura de Kernel: %d", cod_op);
+        // A implementar en siguientes checkpoints
     }
 
     close(cliente_fd);
+    return NULL;
+}
+
+void aceptar_conexiones(int server_fd, char* version) {
+    while (1) {
+        int cliente_fd = accept(server_fd, NULL, NULL);
+        if (cliente_fd < 0) {
+            log_error(loggerMemoria, "Error al aceptar conexión");
+            continue;
+        }
+
+        handshake* hs = recibirHandshake(cliente_fd, version);
+        if (hs == NULL) {
+            log_error(loggerMemoria, "Handshake fallido en FD %d", cliente_fd);
+            close(cliente_fd);
+            continue;
+        }
+
+        log_info(loggerMemoria, "Conexión recibida: %s (%s)", hs->identificador, hs->conexionType);
+
+        datos_atender_cliente* datos = malloc(sizeof(datos_atender_cliente));
+        datos->cliente_fd = cliente_fd;
+        datos->version = strdup(version);
+
+        pthread_t hilo;
+        if (strcmp(hs->conexionType, "CPU") == 0) {
+            pthread_create(&hilo, NULL, atender_cpu, datos);
+        } else if (strcmp(hs->conexionType, "KERNEL") == 0) {
+            pthread_create(&hilo, NULL, atender_kernel, datos);
+        } else {
+            log_warning(loggerMemoria, "Tipo de conexión desconocido: %s", hs->conexionType);
+            close(cliente_fd);
+            free(datos);
+            free(hs);
+            continue;
+        }
+
+        pthread_detach(hilo);
+        free(hs);
+    }
+}
+
+void* aceptar_conexiones_wrapper(void* args) {
+    datos_escucha_servidor* datos = (datos_escucha_servidor*) args;
+    aceptar_conexiones(datos->server_fd, datos->version);
+    free(datos->version);
+    free(datos);
     return NULL;
 }

@@ -1,13 +1,10 @@
 #include "main.h"
-
 #define ver "v1.0"
-t_log* loggerCpu;
 
 int main(void) {
 
     
-    // log* loggerCpu;
-    loggerCpu = iniciar_logger("cpu.log", "CPU_LOG");
+    t_log* loggerCpu = iniciar_logger("cpu.log", "CPU_LOG");
     t_config* configCpu;
 	configCpu = iniciar_config("cpu.config"); //! Lo cambie para mi PC
 	
