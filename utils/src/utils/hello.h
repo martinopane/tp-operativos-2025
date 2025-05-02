@@ -46,6 +46,12 @@ typedef struct {
 } datos_atender_cliente;
 
 typedef struct {
+    int server_fd;
+    t_log* logger;
+    char* version;
+} datos_escucha_servidor;
+
+typedef struct {
     char* PUERTO;
     t_log* logger;
 } hilo_servidor;

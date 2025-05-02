@@ -249,7 +249,7 @@ void liberar_conexion(int socket_cliente)
 
 t_log* logger;
 
-int iniciar_servidor(char* puerto,t_log*log){
+int iniciar_servidor(char* puerto,t_log*logger){
 
 	int socket_servidor;
 
@@ -272,7 +272,7 @@ int iniciar_servidor(char* puerto,t_log*log){
 		listen(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(servinfo);
-	log_trace(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
+	log_info(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
 
 	return socket_servidor;
 }
