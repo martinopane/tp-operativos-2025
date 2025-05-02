@@ -35,10 +35,11 @@ int main(void) {
     sem_post(&semaforoColaNew);
     char* protocolo = "FIFO";
     ProcesoReady* arg = malloc(sizeof(ProcesoReady));
-    arg->cliente_fd;
+    arg->IP = protocolo;
+    arg->PUERTO = protocolo;
     arg->tipoDeProtocoloNew = protocolo;
     arg->tipoDeProtocoloReady = protocolo;
-
+    
     pthread_t hilo;
     pthread_create(&hilo, NULL, planificacionLargoPlazoMemoria, arg);
 

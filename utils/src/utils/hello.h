@@ -65,7 +65,7 @@ typedef struct{
 
 //PCB===================================================================
 typedef enum {
-    READY, EXIT
+    READY, EXEC, EXIT
 } estado;
 
 typedef struct listaEstado {
@@ -104,11 +104,23 @@ typedef struct
 typedef struct{
     char* tipoDeProtocoloNew;
     char* tipoDeProtocoloReady;
-    int cliente_fd;
+    char* PUERTO;
+    char* IP;
 } ProcesoReady;
 
-bool preguntarEspacioMemoria(Proceso,int cliente_fd);
+bool preguntarEspacioMemoria(Proceso,char*,char*);
 
+typedef struct SubColaExit{
+
+    PCB datoPCB;
+    struct SubColaExit *siguiente; // ✅ puntero a sí misma
+}SubColaExit;
+
+typedef struct 
+{
+    SubColaExit *primero;
+    SubColaExit *ultimo;
+}ColaExit;
 
 //KERNEL MEMORIA CONEXION===========================================================
 

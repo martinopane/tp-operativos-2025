@@ -13,16 +13,35 @@
 #include <semaphore.h>
 
 extern ColaNew* colaNew;
-extern ColaReady* colaReady;
 extern sem_t semaforoColaNew;
+extern ColaReady* colaReady;
 extern sem_t semaforoColaReady;
 extern sem_t semaforoSeLiberoMemoria;
+extern ColaExit* colaExit;
+extern sem_t semaforoColaExit;
+
+typedef struct 
+{
+    int socketDispatch;
+    int socketInterrupt;
+    char* protocolo;
+}CortoPlazo;
+
+typedef struct 
+{
+    char* IP;
+    char* PUERTO;
+}LiberarPCB;
+
+void mandarPCBALiberar(char*,char*,PCB pcb);
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log);
 
 void* planificacionLargoPlazoMemoria(void* arg);
+void* planificacionLargoPlazoLiberar(void* arg);
+void* planificaionCortoPlazo(void* arg);
 
 ColaNew* getColaNew();
 void colaNewEnqueue(ColaNew*,PCB,Proceso);
@@ -33,4 +52,8 @@ ColaReady* getColaReady();
 void colaReadyEnqueue(ColaReady*,PCB);
 SubColaReady* colaReadyDequeue(ColaReady*);
 void orderedInsertColaReady(ColaReady*, PCB);
+
+ColaExit* getColaExit();
+void colaExitEnqueue(ColaExit*,PCB);
+SubColaExit* colaExitDequeue(ColaExit*);
 #endif 
