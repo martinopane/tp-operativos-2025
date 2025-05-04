@@ -31,9 +31,11 @@ typedef struct
 {
     char* IP;
     char* PUERTO;
+    t_log_level logLevel;
 }LiberarPCB;
 
 void mandarPCBALiberar(char*,char*,PCB pcb);
+void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);

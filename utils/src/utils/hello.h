@@ -65,20 +65,19 @@ typedef struct{
 
 //PCB===================================================================
 typedef enum {
-    READY, EXEC, EXIT
+    NEW, READY, SUSP, EXEC, EXIT
 } estado;
 
-typedef struct listaEstado {
+typedef struct Estado {
     estado tipo;
-    int cantidad;
-    struct listaEstado* siguiente;
-} listaEstado;
+    int cantidadDeVecesQueEntro;
+} Estado;
 
 typedef struct {
     int PID;
     int PC;
-    int MT[2];
-    listaEstado* ME;
+    int MT[5];
+    Estado* ME[5];
 } PCB;
 //PCB===============================================================================
 
@@ -141,7 +140,7 @@ typedef struct
 
 PCB* deserializar_pcb(void* stream);
 void* serializar_pcb(PCB* pcb, int* bytes);
-void destruir_lista_estado(listaEstado* lista);
+//void destruir_lista_estado(listaEstado* lista);
 void destruir_pcb(PCB* pcb);
 int mandarHandshake(char*,char*,char*,int);
 handshake* recibirHandshake(int,char*);

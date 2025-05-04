@@ -4,7 +4,7 @@ t_log * logger;
 
 
 void* serializar_pcb(PCB* pcb, int* bytes) {
-    int desplazamiento = 0;
+    /*int desplazamiento = 0;
     int cant_estados = 0;
 
     // Contamos cuántos nodos tiene la lista de estados (ME)
@@ -54,11 +54,12 @@ void* serializar_pcb(PCB* pcb, int* bytes) {
     }
 
     // Retornamos el buffer ya serializado
-    return stream;
+    return stream;*/
+	return NULL;
 }
 
 PCB* deserializar_pcb(void* stream) {
-    int desplazamiento = 0;
+    /*int desplazamiento = 0;
 
     // Reservamos memoria para el PCB
     PCB* pcb = malloc(sizeof(PCB));
@@ -112,28 +113,29 @@ PCB* deserializar_pcb(void* stream) {
     // Asignamos la lista ya armada al PCB
     pcb->ME = primero;
 
-    return pcb;
+    return pcb;*/
+	return NULL;
 }
 
-void destruir_lista_estado(listaEstado* lista) {
-    listaEstado* actual = lista;
-    while (actual != NULL) {
-        listaEstado* siguiente = actual->siguiente;
-        free(actual);
-        actual = siguiente;
-    }
-}
+// void destruir_lista_estado(listaEstado* lista) {
+//     listaEstado* actual = lista;
+//     while (actual != NULL) {
+//         listaEstado* siguiente = actual->siguiente;
+//         free(actual);
+//         actual = siguiente;
+//     }
+// }
 
 void destruir_pcb(PCB* pcb) {
     if (pcb == NULL) return;
 
-    if (pcb->PC != NULL) {
-        free(pcb->PC);
-    }
+    // if (pcb->PC != NULL) {
+    //     free(pcb->PC);
+    // }
 
-    if (pcb->ME != NULL) {
-        destruir_lista_estado(pcb->ME);
-    }
+    // if (pcb->ME != NULL) {
+    //     destruir_lista_estado(pcb->ME);
+    // }
 
     free(pcb);
 }

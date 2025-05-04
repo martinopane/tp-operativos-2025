@@ -90,6 +90,8 @@ void* planificacionLargoPlazoMemoria(void* arg){
     char* protocoloReady = procesoReady.tipoDeProtocoloReady;
     free(arg);
     
+    int inicializarPID = 1;
+
     while(1){
         sem_wait(&semaforoColaNew);
         SubColaNew* procesoActual = colaNewDequeue(colaNew);
@@ -113,6 +115,20 @@ void* planificacionLargoPlazoMemoria(void* arg){
                 hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
             }
         }
+
+        pcbActual.PID = inicializarPID;
+        inicializarPID++;
+        pcbActual.PC=0;
+        for (int i = 0; i < 5; i++) {
+            
+            pcbActual.MT[i] = 0;
+        }
+        for (int i = 0; i < 5; i++) {
+            pcbActual.ME[i] = malloc(sizeof(Estado));
+            pcbActual.ME[i]->tipo = i;
+            pcbActual.ME[i]->cantidadDeVecesQueEntro = 0;
+        }
+        pcbActual.ME[1]->cantidadDeVecesQueEntro++;
 
         if (strcmp(protocoloReady, "FIFO") == 0) {
             colaReadyEnqueue(colaReady, pcbActual);
@@ -162,10 +178,13 @@ void* planificacionLargoPlazoLiberar(void* arg){
     LiberarPCB liberarPCB = *(LiberarPCB*)arg;
     free(arg);
 
+    t_log* logger = log_create("kernel.log","loggerExit",1,liberarPCB.logLevel);
+
     while(1){
         sem_wait(&semaforoColaExit);
         SubColaExit* subColaExit = colaExitDequeue(colaExit);
         mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,subColaExit->datoPCB);
+        mostrarMetricasDeEstado(logger,subColaExit->datoPCB);
         free(subColaExit);
 
         int val;
@@ -174,8 +193,28 @@ void* planificacionLargoPlazoLiberar(void* arg){
             sem_post(&semaforoSeLiberoMemoria);
         }
     }
+    free(liberarPCB.IP);
+    free(liberarPCB.PUERTO);
 }
+void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
 
+    log_trace(logger, "Metricas de estado de PID: %d\n", pcb.PID);
+
+        log_trace(logger, "Veces que entro a NEW: %d", pcb.ME[0]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en NEW: %d\n", pcb.MT[0]);
+
+        log_trace(logger, "Veces que entro a READY: %d", pcb.ME[1]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en READY: %d\n", pcb.MT[1]);
+
+        log_trace(logger, "Veces que entro a SUSP: %d", pcb.ME[2]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en SUSP: %d\n", pcb.MT[2]);
+
+        log_trace(logger, "Veces que entro a EXEC: %d", pcb.ME[3]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en EXEC: %d\n", pcb.MT[3]);
+
+        log_trace(logger, "Veces que entro a EXIT: %d", pcb.ME[4]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[4]);
+}
 void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
 
     int socket = crear_conexion(IP,PUERTO);
