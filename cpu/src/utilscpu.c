@@ -43,7 +43,6 @@ void *conectar_cpu_memoria(void *arg){
     puertoMemoria = config_get_string_value(arg, "PUERTO_MEMORIA");
 
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
-    
     int confirmacion = mandarHandshake("CPU","bidireccional",ver,conexionMemoria);
     switch (confirmacion) {
         case 1:
@@ -125,9 +124,18 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
 
     
     while (1) {
-        
-        PCB* pcb = deserializar_pcb(conexionKernelDispatch); 
-        log_info(loggerCpu, "Recibí PCB con PID: %d y PC: %d", pcb->PID, (pcb->PC));
+        int bytes_recibidos;
+        void* buffer = recibir_buffer(&bytes_recibidos, conexionKernelDispatch);
+
+        if (buffer == NULL) {
+            log_error(loggerCpu, "Error al recibir el PCB desde Kernel (dispatch).");
+            continue;
+        }
+
+        PCB* pcb = deserializar_pcb(buffer);
+        free(buffer);
+
+        log_info(loggerCpu, "Recibí PCB con PID: %d y PC: %d", pcb->PID, pcb->PC);
 
         ejecutar_ciclo_instruccion(pcb, conexionKernelDispatch);
 
@@ -173,7 +181,9 @@ void ejecutar_ciclo_instruccion(PCB* pcb,int conexionKernelDispatch) {
             enviar_pcb_a_kernel(conexionKernelDispatch, pcb, "DUMP_MEMORY");
         }
         else if (strncmp(instruccion, "READ", 4) == 0) {
-            // simula lectura
+            int direccion, cantidad;
+            sscanf(instruccion + 5, "%d %d", &direccion, &cantidad);
+            realizar_read_en_memoria(pcb->PID, direccion, cantidad);
             log_info(loggerCpu, "PID: %d - Acción: LEER - (Simulado)", pcb->PID);
         }
         else if (strncmp(instruccion, "WRITE", 5) == 0) {
@@ -206,4 +216,42 @@ void enviar_pcb_a_kernel(int socket_kernel_dispatch, PCB* pcb, const char* motiv
     // Liberamos
     eliminar_paquete(paquete);
     free(stream_pcb);
+}
+
+void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
+    t_pedido_read pedido;
+    pedido.pid = pid;
+    pedido.direccion_logica = direccion_logica;
+    pedido.cantidad = cantidad;
+
+    uint32_t size = sizeof(t_pedido_read);
+    void* buffer = malloc(size);
+    memcpy(buffer, &pedido, size);
+
+    uint32_t op_code = READ;
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+    send(conexionMemoria, &size, sizeof(uint32_t), 0);
+    send(conexionMemoria, buffer, size, 0);
+
+    free(buffer);
+
+    // 🟢 Esperamos la respuesta desde Memoria
+    uint32_t tamanio_dato;
+    if (recv(conexionMemoria, &tamanio_dato, sizeof(uint32_t), 0) <= 0) {
+        log_error(loggerCpu, "Error al recibir tamaño del dato leído.");
+        return;
+    }
+
+    char* contenido = malloc(tamanio_dato);
+    if (recv(conexionMemoria, contenido, tamanio_dato, 0) <= 0) {
+        log_error(loggerCpu, "Error al recibir contenido leído.");
+        free(contenido);
+        return;
+    }
+
+    // 🔵 Logueamos el resultado del READ
+    log_info(loggerCpu, "PID %d - READ %d bytes desde dirección lógica %d → Contenido: '%s'",
+             pid, cantidad, direccion_logica, contenido);
+
+    free(contenido);
 }

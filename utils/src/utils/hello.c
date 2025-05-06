@@ -4,117 +4,80 @@ t_log * logger;
 
 
 void* serializar_pcb(PCB* pcb, int* bytes) {
-    /*int desplazamiento = 0;
-    int cant_estados = 0;
+    int desplazamiento = 0;
+    
+    // Calculamos los bytes necesarios
+    *bytes = sizeof(int)                  // PID
+           + sizeof(int)                  // PC
+           + sizeof(int) * 5              // MT
+           + 5 * (sizeof(int) + sizeof(int)); // Cada Estado tiene un tipo y un contador
 
-    // Contamos cuántos nodos tiene la lista de estados (ME)
-    listaEstado* cursor = pcb->ME;
-    while (cursor) {
-        cant_estados++;
-        cursor = cursor->siguiente;
-    }
-
-    // Calculamos cuántos bytes necesitamos para serializar todo
-    *bytes = sizeof(int)        // PID
-           + sizeof(int)        // PC (entero al que apunta)
-           + sizeof(int) * 2    // MT (2 métricas de tiempo)
-           + sizeof(int)        // cantidad de estados (entero)
-           + cant_estados * (sizeof(int) * 2); // tipo y cantidad por cada estado
-
-    // Reservamos un buffer para copiar todo ahí
     void* stream = malloc(*bytes);
 
-    // Vamos copiando los datos en el stream (en orden)
     // 1. PID
     memcpy(stream + desplazamiento, &pcb->PID, sizeof(int));
     desplazamiento += sizeof(int);
 
-    // 2. PC (el valor entero, no el puntero)
-    memcpy(stream + desplazamiento, pcb->PC, sizeof(int));
+    // 2. PC
+    memcpy(stream + desplazamiento, &pcb->PC, sizeof(int));
     desplazamiento += sizeof(int);
 
     // 3. MT
-    memcpy(stream + desplazamiento, pcb->MT, sizeof(int) * 2);
-    desplazamiento += sizeof(int) * 2;
+    memcpy(stream + desplazamiento, pcb->MT, sizeof(int) * 5);
+    desplazamiento += sizeof(int) * 5;
 
-    // 4. Cantidad de nodos de la lista ME
-    memcpy(stream + desplazamiento, &cant_estados, sizeof(int));
-    desplazamiento += sizeof(int);
+    // 4. ME: serializamos cada Estado (tipo y cantidad)
+    for (int i = 0; i < 5; i++) {
+        int tipo = pcb->ME[i] ? pcb->ME[i]->tipo : -1; // -1 si está vacío
+        int cantidad = pcb->ME[i] ? pcb->ME[i]->cantidadDeVecesQueEntro : 0;
 
-    // 5. Serializamos cada nodo: tipo de estado y su cantidad
-    cursor = pcb->ME;
-    while (cursor) {
-        memcpy(stream + desplazamiento, &cursor->tipo, sizeof(int));
+        memcpy(stream + desplazamiento, &tipo, sizeof(int));
         desplazamiento += sizeof(int);
 
-        memcpy(stream + desplazamiento, &cursor->cantidad, sizeof(int));
+        memcpy(stream + desplazamiento, &cantidad, sizeof(int));
         desplazamiento += sizeof(int);
-
-        cursor = cursor->siguiente;
     }
 
-    // Retornamos el buffer ya serializado
-    return stream;*/
-	return NULL;
+    return stream;
 }
 
 PCB* deserializar_pcb(void* stream) {
-    /*int desplazamiento = 0;
-
-    // Reservamos memoria para el PCB
+    int desplazamiento = 0;
     PCB* pcb = malloc(sizeof(PCB));
-    pcb->PC = malloc(sizeof(int)); // También reservamos para el PC
 
-    // 1. Leemos PID
+    // 1. PID
     memcpy(&pcb->PID, stream + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    // 2. Leemos PC (el valor entero)
-    memcpy(pcb->PC, stream + desplazamiento, sizeof(int));
+    // 2. PC
+    memcpy(&pcb->PC, stream + desplazamiento, sizeof(int));
     desplazamiento += sizeof(int);
 
-    // 3. Leemos MT (dos enteros)
-    memcpy(pcb->MT, stream + desplazamiento, sizeof(int) * 2);
-    desplazamiento += sizeof(int) * 2;
+    // 3. MT
+    memcpy(pcb->MT, stream + desplazamiento, sizeof(int) * 5);
+    desplazamiento += sizeof(int) * 5;
 
-    // 4. Leemos la cantidad de nodos de la lista de estados (ME)
-    int cant_estados = 0;
-    memcpy(&cant_estados, stream + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
+    // 4. ME
+    for (int i = 0; i < 5; i++) {
+        int tipo;
+        int cantidad;
 
-    // 5. Reconstruimos la lista ME nodo por nodo
-    listaEstado* primero = NULL;
-    listaEstado* ultimo = NULL;
-
-    for (int i = 0; i < cant_estados; i++) {
-        // Creamos un nuevo nodo
-        listaEstado* nuevo = malloc(sizeof(listaEstado));
-
-        // Leemos el tipo de estado
-        memcpy(&nuevo->tipo, stream + desplazamiento, sizeof(int));
+        memcpy(&tipo, stream + desplazamiento, sizeof(int));
         desplazamiento += sizeof(int);
 
-        // Leemos la cantidad
-        memcpy(&nuevo->cantidad, stream + desplazamiento, sizeof(int));
+        memcpy(&cantidad, stream + desplazamiento, sizeof(int));
         desplazamiento += sizeof(int);
 
-        nuevo->siguiente = NULL; // Inicializamos el puntero al siguiente
-
-        // Lo agregamos a la lista
-        if (primero == NULL) {
-            primero = nuevo;
-            ultimo = nuevo;
+        if (tipo != -1) {
+            pcb->ME[i] = malloc(sizeof(Estado));
+            pcb->ME[i]->tipo = tipo;
+            pcb->ME[i]->cantidadDeVecesQueEntro = cantidad;
         } else {
-            ultimo->siguiente = nuevo;
-            ultimo = nuevo;
+            pcb->ME[i] = NULL;
         }
     }
 
-    // Asignamos la lista ya armada al PCB
-    pcb->ME = primero;
-
-    return pcb;*/
-	return NULL;
+    return pcb;
 }
 
 // void destruir_lista_estado(listaEstado* lista) {
@@ -129,13 +92,11 @@ PCB* deserializar_pcb(void* stream) {
 void destruir_pcb(PCB* pcb) {
     if (pcb == NULL) return;
 
-    // if (pcb->PC != NULL) {
-    //     free(pcb->PC);
-    // }
-
-    // if (pcb->ME != NULL) {
-    //     destruir_lista_estado(pcb->ME);
-    // }
+    for (int i = 0; i < 5; i++) {
+        if (pcb->ME[i] != NULL) {
+            free(pcb->ME[i]);
+        }
+    }
 
     free(pcb);
 }
@@ -274,7 +235,7 @@ int iniciar_servidor(char* puerto,t_log*logger){
 		listen(socket_servidor, SOMAXCONN);
 
 	freeaddrinfo(servinfo);
-	log_info(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
+	// log_info(logger, "Listo para escuchar a mi cliente"); //? Iniciacion de servidor exitosa
 
 	return socket_servidor;
 }
@@ -302,15 +263,20 @@ int recibir_operacion(int socket_cliente)
 	}
 }
 
-void* recibir_buffer(int* size, int socket_cliente)
-{
-	void * buffer;
+void* recibir_buffer(int* size, int socket_cliente) {
+    // Primero recibimos el tamaño del buffer
+    if (recv(socket_cliente, size, sizeof(int), 0) <= 0) {
+        return NULL;
+    }
 
-	recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	buffer = malloc(*size);
-	recv(socket_cliente, buffer, *size, MSG_WAITALL);
+    // Ahora reservamos memoria y recibimos el contenido
+    void* buffer = malloc(*size);
+    if (recv(socket_cliente, buffer, *size, 0) <= 0) {
+        free(buffer);
+        return NULL;
+    }
 
-	return buffer;
+    return buffer;
 }
 
 void recibir_mensaje(int socket_cliente)
@@ -520,6 +486,7 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 		else{
 			int valor = -1;
 			send(fd_conexion, &valor, sizeof(int), 0); //!No se esta en la misma version, ERROR:-1
+			printf("no coincide la version");
 			return NULL;
 		}
 	}
@@ -527,6 +494,7 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 	else{
 		int valor = 0;
 		send(fd_conexion, &valor, sizeof(int), 0); //!No se mando handshake, ERROR:0
+		printf("no se mando el handshake");
 		return NULL;
 	}
  }

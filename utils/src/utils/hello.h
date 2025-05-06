@@ -1,6 +1,6 @@
 #ifndef UTILS_HELLO_H_
 #define UTILS_HELLO_H_
-
+#define READ 2
 #include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -19,6 +19,12 @@ typedef struct {
     int pid;
     int program_counter;
 } t_pedido_instruccion;
+
+typedef struct {
+    int pid;
+    int direccion_logica;
+    int cantidad;
+} t_pedido_read;
 
 extern t_log * logger;
 typedef enum
@@ -47,8 +53,8 @@ typedef struct {
 
 typedef struct {
     int server_fd;
-    t_log* logger;
     char* version;
+    char* tipo_modulo; // ← nuevo campo: "CPU" o "KERNEL"
 } datos_escucha_servidor;
 
 typedef struct {

@@ -24,10 +24,12 @@ int main(void) {
     datos_escucha_servidor* datos_cpu = malloc(sizeof(datos_escucha_servidor));
     datos_cpu->server_fd = server_cpu;
     datos_cpu->version = strdup(ver);
+    datos_cpu->tipo_modulo = strdup("CPU"); // nuevo
 
     datos_escucha_servidor* datos_kernel = malloc(sizeof(datos_escucha_servidor));
     datos_kernel->server_fd = server_kernel;
     datos_kernel->version = strdup(ver);
+    datos_kernel->tipo_modulo = strdup("KERNEL"); // nuevo
 
     pthread_create(&hilo_escucha_cpu, NULL, aceptar_conexiones_wrapper, datos_cpu);
     pthread_create(&hilo_escucha_kernel, NULL, aceptar_conexiones_wrapper, datos_kernel);
@@ -96,6 +98,32 @@ void* atender_cpu(void* args) {
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
                 send(cliente_fd, instruccion, tam, 0);
                 free(instruccion);
+                break;
+            }
+
+            case READ: {
+                uint32_t size;
+                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
+
+                void* buffer = malloc(size);
+                if (recv(cliente_fd, buffer, size, 0) <= 0) {
+                    free(buffer);
+                    break;
+                }
+
+                t_pedido_read pedido;
+                memcpy(&pedido, buffer, sizeof(t_pedido_read));
+                free(buffer);
+
+                log_info(loggerMemoria, "READ recibido - PID: %d, Dirección: %d, Cantidad: %d",
+                        pedido.pid, pedido.direccion_logica, pedido.cantidad);
+
+                // Simulación de lectura (devuelve datos falsos)
+                char* datos = strdup("DATOS_FAKE");
+                uint32_t tam = strlen(datos) + 1;
+                send(cliente_fd, &tam, sizeof(uint32_t), 0);
+                send(cliente_fd, datos, tam, 0);
+                free(datos);
                 break;
             }
 
@@ -196,12 +224,12 @@ void aceptar_conexiones(int server_fd, char* version) {
         datos->version = strdup(version);
 
         pthread_t hilo;
-        if (strcmp(hs->conexionType, "CPU") == 0) {
+        if (strcmp(hs->identificador, "CPU") == 0) {
             pthread_create(&hilo, NULL, atender_cpu, datos);
-        } else if (strcmp(hs->conexionType, "KERNEL") == 0) {
+        } else if (strcmp(hs->identificador, "KERNEL") == 0) {
             pthread_create(&hilo, NULL, atender_kernel, datos);
         } else {
-            log_warning(loggerMemoria, "Tipo de conexión desconocido: %s", hs->conexionType);
+            log_warning(loggerMemoria, "Tipo de conexión desconocido: %s", hs->identificador);
             close(cliente_fd);
             free(datos);
             free(hs);
@@ -215,8 +243,14 @@ void aceptar_conexiones(int server_fd, char* version) {
 
 void* aceptar_conexiones_wrapper(void* args) {
     datos_escucha_servidor* datos = (datos_escucha_servidor*) args;
+
+    log_info(loggerMemoria, "Esperando conexiones entrantes desde %s...", datos->tipo_modulo);
+
     aceptar_conexiones(datos->server_fd, datos->version);
+    
     free(datos->version);
+    free(datos->tipo_modulo); // también liberamos el nuevo campo
     free(datos);
     return NULL;
 }
+
