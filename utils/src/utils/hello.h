@@ -1,6 +1,7 @@
 #ifndef UTILS_HELLO_H_
 #define UTILS_HELLO_H_
 #define READ 2
+#define WRITE 3
 #include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -25,6 +26,12 @@ typedef struct {
     int direccion_logica;
     int cantidad;
 } t_pedido_read;
+
+typedef struct {
+    int pid;
+    int direccion_logica;
+    char* valor; // cadena dinámica, por eso la vas a serializar a mano
+} t_pedido_write;
 
 extern t_log * logger;
 typedef enum

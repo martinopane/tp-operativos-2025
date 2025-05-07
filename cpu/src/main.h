@@ -17,6 +17,8 @@ void *conectar_cpu_kernel_dispatch(void *arg);
 void enviar_pcb_a_kernel(int socket_kernel_dispatch, PCB* pcb, const char* motivo);
 char* pedir_instruccion_a_memoria(int pid, int program_counter);
 void ejecutar_ciclo_instruccion(PCB* pcb, int conexionKernelDispatch);
+void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad);
+void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor);
 
 
 

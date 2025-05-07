@@ -59,14 +59,6 @@ void* atender_cpu(void* args) {
 
     log_info(loggerMemoria, "Atendiendo CPU en hilo (FD: %d)", cliente_fd);
 
-    handshake* saludo = recibirHandshake(cliente_fd, version);
-    if (saludo == NULL) {
-        log_info(loggerMemoria, "Error en handshake de CPU");
-        close(cliente_fd);
-        return NULL;
-    }
-
-    log_info(loggerMemoria, "CPU conectada: %s (%s)", saludo->identificador, saludo->conexionType);
 
     while (1) {
         uint32_t cod_op;
@@ -126,6 +118,39 @@ void* atender_cpu(void* args) {
                 free(datos);
                 break;
             }
+            case WRITE: {
+                uint32_t size;
+                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
+
+                void* buffer = malloc(size);
+                if (recv(cliente_fd, buffer, size, 0) <= 0) {
+                    free(buffer);
+                    break;
+                }
+
+                int offset = 0;
+                int pid, direccion;
+                uint32_t longitud;
+
+                memcpy(&pid, buffer + offset, sizeof(int));
+                offset += sizeof(int);
+
+                memcpy(&direccion, buffer + offset, sizeof(int));
+                offset += sizeof(int);
+
+                memcpy(&longitud, buffer + offset, sizeof(uint32_t));
+                offset += sizeof(uint32_t);
+
+                char* valor = malloc(longitud);
+                memcpy(valor, buffer + offset, longitud);
+
+                log_info(loggerMemoria, "WRITE recibido - PID: %d, Dirección: %d, Valor: %s", pid, direccion, valor);
+
+                // A futuro: almacenar en estructura de memoria real
+                free(buffer);
+                free(valor);
+                break;
+            }
 
             default:
                 log_warning(loggerMemoria, "Código desconocido: %d", cod_op);
@@ -178,14 +203,6 @@ void* atender_kernel(void* args) {
 
     log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
 
-    handshake* saludo = recibirHandshake(cliente_fd, version);
-    if (saludo == NULL) {
-        log_info(loggerMemoria, "Error en handshake de Kernel");
-        close(cliente_fd);
-        return NULL;
-    }
-
-    log_info(loggerMemoria, "Kernel conectado: %s (%s)", saludo->identificador, saludo->conexionType);
 
     while (1) {
         uint32_t cod_op;

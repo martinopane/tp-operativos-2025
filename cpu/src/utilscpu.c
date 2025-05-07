@@ -187,8 +187,10 @@ void ejecutar_ciclo_instruccion(PCB* pcb,int conexionKernelDispatch) {
             log_info(loggerCpu, "PID: %d - Acción: LEER - (Simulado)", pcb->PID);
         }
         else if (strncmp(instruccion, "WRITE", 5) == 0) {
-            // simula escritura
-            log_info(loggerCpu, "PID: %d - Acción: ESCRIBIR - (Simulado)", pcb->PID);
+            int direccion;
+            char valor[64]; // suposición de tamaño máximo
+            sscanf(instruccion + 6, "%d %s", &direccion, valor); // salta "WRITE "
+            realizar_write_en_memoria(pcb->PID, direccion, valor);
         }
 
         if (!terminar && strncmp(instruccion, "GOTO", 4) != 0) {
@@ -254,4 +256,34 @@ void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
              pid, cantidad, direccion_logica, contenido);
 
     free(contenido);
+}
+
+void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor) {
+    uint32_t valor_len = strlen(valor) + 1;
+
+    // armamos el paquete: pid + direccion + tamaño + valor
+    uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + valor_len;
+    void* buffer = malloc(size);
+    int offset = 0;
+
+    uint32_t op_code = WRITE;
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+
+    memcpy(buffer + offset, &pid, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(buffer + offset, &direccion_logica, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(buffer + offset, &valor_len, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    memcpy(buffer + offset, valor, valor_len);
+
+    send(conexionMemoria, &size, sizeof(uint32_t), 0);
+    send(conexionMemoria, buffer, size, 0);
+
+    free(buffer);
+
+    log_info(loggerCpu, "PID %d - WRITE %s en dirección %d", pid, valor, direccion_logica);
 }
