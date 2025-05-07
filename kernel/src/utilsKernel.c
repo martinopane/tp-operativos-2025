@@ -129,6 +129,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
             pcbActual.ME[i]->cantidadDeVecesQueEntro = 0;
         }
         pcbActual.ME[1]->cantidadDeVecesQueEntro++;
+        pcbActual.estadoActual = READY;
 
         if (strcmp(protocoloReady, "FIFO") == 0) {
             colaReadyEnqueue(colaReady, pcbActual);
@@ -150,27 +151,50 @@ void* planificaionCortoPlazo(void* arg){
     int socketDispatch = cortoPlazo.socketDispatch;
     free(arg);
 
-    while(1){
-        //Espero semaforo
-        //desencolarRedy
-        //mandarACPU
+    if (strcmp(protocolo, "SRT") == 0) {
+        while(1){
 
-        // if(/*SI FIFO O JRF*/){
+        }
+    }
 
-        //     //vuelve 
-        //     //actualizo el estado 
-        //     if(/*EXIT*/){
+    else{
+        while(1){
 
-        //         //enqueue exit
-        //     }
-        //     if(/*READY*/){
-        //         //lo encolo con el protocolo
-        //     }
-        // }
+            sem_wait(&semaforoColaReady);
+            SubColaReady* subColaReady = colaReadyDequeue(colaReady);
 
-        // if(/*SI DESALOJO*/){
-        //     //lloro
-        // }
+            subColaReady->datoPCB.MT[EXEC]++;
+            void* aMandar = serializar_pcb(&subColaReady->datoPCB,sizeof(PCB));
+            send(socketDispatch,aMandar,sizeof(aMandar),0);
+
+            void* buffer;
+            recv(socketDispatch, buffer, sizeof(buffer), 0);
+            PCB pcb = *deserializar_pcb(buffer);
+
+            if(0 /*Va a susp*/){
+                //Mediano plazo
+            }
+            else if(pcb.estadoActual == EXIT){
+                pcb.MT[EXIT]++;
+                colaExitEnqueue(colaExit,pcb);
+                sem_post(&semaforoColaExit);
+            }
+            else if(pcb.estadoActual == READY){
+                pcb.MT[READY]++;
+
+                if(strcmp(protocolo, "FIFO") == 0){
+                    colaReadyEnqueue(colaReady,pcb);
+                    sem_post(&semaforoColaReady);
+                }
+                else if(strcmp(protocolo, "SJF") == 0){
+                    orderedInsertColaReady(colaReady,pcb);
+                    sem_post(&semaforoColaReady);
+                }
+
+            }
+            
+
+        }
     }
 }
 

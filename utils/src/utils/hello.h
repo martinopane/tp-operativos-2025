@@ -84,6 +84,7 @@ typedef struct {
     int PC;
     int MT[5];
     Estado* ME[5];
+    estado estadoActual;
 } PCB;
 //PCB===============================================================================
 
