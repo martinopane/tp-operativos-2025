@@ -10,7 +10,8 @@ void* serializar_pcb(PCB* pcb, int* bytes) {
     *bytes = sizeof(int)                  // PID
            + sizeof(int)                  // PC
            + sizeof(int) * 5              // MT
-           + 5 * (sizeof(int) + sizeof(int)); // Cada Estado tiene un tipo y un contador
+           + 5 * (sizeof(int) + sizeof(int)) // Cada Estado tiene un tipo y un contador
+		   + sizeof(estado);
 
     void* stream = malloc(*bytes);
 
@@ -37,6 +38,10 @@ void* serializar_pcb(PCB* pcb, int* bytes) {
         memcpy(stream + desplazamiento, &cantidad, sizeof(int));
         desplazamiento += sizeof(int);
     }
+
+	// 5. estadoActual
+	memcpy(stream + desplazamiento, &pcb->estadoActual, sizeof(estado));
+    desplazamiento += sizeof(estado);
 
     return stream;
 }
@@ -76,6 +81,10 @@ PCB* deserializar_pcb(void* stream) {
             pcb->ME[i] = NULL;
         }
     }
+
+	// 5. estadoActual
+	memcpy(&pcb->estadoActual, stream + desplazamiento, sizeof(estado));
+    desplazamiento += sizeof(estado);
 
     return pcb;
 }
@@ -216,7 +225,7 @@ int iniciar_servidor(char* puerto,t_log*logger){
 
 	int socket_servidor;
 
-	struct addrinfo hints, *servinfo, *p;
+	struct addrinfo hints, *servinfo;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;

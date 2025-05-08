@@ -164,11 +164,12 @@ void* planificaionCortoPlazo(void* arg){
             SubColaReady* subColaReady = colaReadyDequeue(colaReady);
 
             subColaReady->datoPCB.MT[EXEC]++;
-            void* aMandar = serializar_pcb(&subColaReady->datoPCB,sizeof(PCB));
-            send(socketDispatch,aMandar,sizeof(aMandar),0);
+            int bytes = 0;
+            void* aMandar = serializar_pcb(&subColaReady->datoPCB,&bytes);
+            send(socketDispatch,aMandar,bytes,0);
 
-            void* buffer;
-            recv(socketDispatch, buffer, sizeof(buffer), 0);
+            void* buffer = NULL;
+            recv(socketDispatch, buffer, bytes, 0);
             PCB pcb = *deserializar_pcb(buffer);
 
             if(0 /*Va a susp*/){
@@ -250,8 +251,9 @@ void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
     }
     else{
 
-        void* aMandar = serializar_pcb(&pcb,sizeof(pcb));
-        send(socket,aMandar,sizeof(aMandar),0);
+        int bytes = 0;
+        void* aMandar = serializar_pcb(&pcb,&bytes);
+        send(socket,aMandar,bytes,0);
         close(socket);
         free(aMandar);
     }

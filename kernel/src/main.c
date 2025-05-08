@@ -5,14 +5,20 @@ int main() {
 
     PCB pcb;
     pcb.PID = 777;
+    pcb.PC = 15;
     for (int i = 0; i < 5; i++) {
         pcb.ME[i] = malloc(sizeof(Estado));
         pcb.ME[i]->tipo = i;
         pcb.ME[i]->cantidadDeVecesQueEntro = i + 1;  // 1, 2, 3, 4
         pcb.MT[i] = (i + 1) * 10;  // 10, 20, 30, 40
     }
+    pcb.estadoActual = READY;
 
-    mostrarMetricasDeEstado(logger, pcb);
+    int bytes = 0;
+    void* stream = serializar_pcb(&pcb,&bytes);
+    PCB pcb1 = *deserializar_pcb(stream);
+
+    mostrarMetricasDeEstado(logger, pcb1);
 
     // Liberar memoria
     for (int i = 0; i < 4; i++) {
