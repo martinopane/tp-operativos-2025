@@ -6,7 +6,7 @@ sem_t semaforoColaNew;
 ColaReady* colaReady = NULL;    
 sem_t semaforoColaReady;
 sem_t semaforoSeLiberoMemoria;
-ColaExit* colaExit;
+ColaExit* colaExit = NULL;
 sem_t semaforoColaExit;
 
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
@@ -109,7 +109,9 @@ void* planificacionLargoPlazoMemoria(void* arg){
         else if (strcmp(protocoloNew, "PMCP") == 0) {
             while(!hayEspacio){
                 orderedInsertColaNew(colaNew, procesoActual);
+                sem_post(&semaforoColaNew);
                 sem_wait(&semaforoSeLiberoMemoria);
+                sem_wait(&semaforoColaNew);
                 procesoActual = colaNewDequeue(colaNew);
                 pcbActual = procesoActual->datoPCB;
                 hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);

@@ -1,6 +1,56 @@
 #include "main.h"
 
-int main() {
+int main(char *pseudocodigo,long tamanioPseudocodigo){
+
+    //**inicializar TODAS las cosas
+    colaNew=getColaNew();
+    colaReady=getColaReady();
+    colaExit=getColaExit();
+    sem_init(&semaforoColaNew, 0, 0);
+    sem_init(&semaforoColaReady, 0, 0);
+    sem_init(&semaforoColaExit, 0, 0);
+    sem_init(&semaforoSeLiberoMemoria, 0, 0);
+
+    //TODO obtener parametros del config
+    t_config *configKernel = config_create("kernel.config");
+    char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
+    char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
+    t_log_level logLevel=config_get_string_value(configKernel,"LOG_LEVEL");
+
+    //**LEE HASTA QUE SE INGRSE UN ENTER
+    char* leido;	
+	leido = readline(">");
+	while (strcmp(leido,""))
+	{	
+		leido = readline(">");
+	}
+    
+    //TODO GESTIONAR IO
+
+    //TODO leer Pseudocodigo e insertar en la cola NEW sem_wait(otroschicos)
+    
+    //TODO hacer largo plazo entrada
+
+    //TODO hacer corto plazo
+
+    //TODO hacer largo plazo EXIT
+    LiberarPCB *liberarPCB;
+    liberarPCB->IP=IPMemoria;
+    liberarPCB->PUERTO=puertoMemoria;
+    liberarPCB->logLevel=logLevel;
+    
+    pthread_t hiloLiberar;
+    pthread_create(&hiloLiberar,NULL,planificacionLargoPlazoLiberar,liberarPCB);
+
+
+    //** agregar join de todos los hilos
+    pthread_join(hiloLiberar,NULL);
+}
+
+
+
+
+/* int main() {
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
 
     PCB pcb;
@@ -26,8 +76,7 @@ int main() {
     }
     log_destroy(logger);
     return 0;
-}
-
+}*/
 /*int main(void) {
 
     logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG); //!es para que el paquete no se rompa
