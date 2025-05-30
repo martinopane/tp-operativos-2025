@@ -74,12 +74,14 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         pthread_join(hiloLargoPlazo,NULL);
         pthread_join(hiloLargoPlazoExit,NULL);
         pthread_join(hiloCortoPlazo,NULL);
+
+    return 0;
 }
 
 
 
 
-/* int main() {
+/*int main() {
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
 
     PCB pcb;
@@ -91,21 +93,52 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         pcb.ME[i]->cantidadDeVecesQueEntro = i + 1;  // 1, 2, 3, 4
         pcb.MT[i] = (i + 1) * 10;  // 10, 20, 30, 40
     }
-    pcb.estadoActual = READY;
+    pcb.estadoActual = EXEC;
 
-    int bytes = 0;
-    void* stream = serializar_pcb(&pcb,&bytes);
-    PCB pcb1 = *deserializar_pcb(stream);
-
-    mostrarMetricasDeEstado(logger, pcb1);
-
-    // Liberar memoria
-    for (int i = 0; i < 4; i++) {
-        free(pcb.ME[i]);
+    PCB pcb1;
+    pcb1.PID = 888;
+    pcb1.PC = 10;
+    for (int i = 0; i < 5; i++) {
+        pcb1.ME[i] = malloc(sizeof(Estado));
+        pcb1.ME[i]->tipo = i;
+        pcb1.ME[i]->cantidadDeVecesQueEntro = i + 2;  // 2, 3, 4, 5
+        pcb1.MT[i] = (i + 2) * 10;  // 20, 30, 40, 50
     }
-    log_destroy(logger);
+    pcb1.estadoActual = EXEC;
+
+    PCB pcb2;
+    pcb2.PID = 000;
+    pcb2.PC = 1;
+    for (int i = 0; i < 5; i++) {
+        pcb2.ME[i] = malloc(sizeof(Estado));
+        pcb2.ME[i]->tipo = i;
+        pcb2.ME[i]->cantidadDeVecesQueEntro = i + 3;  // 3, 4, 5, 6
+        pcb2.MT[i] = (i + 3) * 10;  // 30, 40, 50, 60
+    }
+    pcb2.estadoActual = EXEC;
+
+    colaExit=getColaExit();
+    sem_init(&semaforoColaExit, 0, 0);
+
+    colaExitEnqueue(colaExit,pcb);
+    colaExitEnqueue(colaExit,pcb1);
+    colaExitEnqueue(colaExit,pcb2);
+    sem_post(&semaforoColaExit);
+    sem_post(&semaforoColaExit);
+    sem_post(&semaforoColaExit);
+
+    LiberarPCB* arg = malloc(sizeof(LiberarPCB));
+    arg->IP = "hola";
+    arg->PUERTO = "mundo";
+    arg->logLevel = 0;
+    planificacionLargoPlazoLiberar(arg);
+
+    int val;
+    sem_getvalue(&semaforoSeLiberoMemoria, &val);
+    printf("Valor del semáforo: %d\n", val);
     return 0;
 }*/
+
 /*int main(void) {
 
     logger = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG); //!es para que el paquete no se rompa

@@ -243,10 +243,9 @@ void* planificacionLargoPlazoLiberar(void* arg){
 
     while(1){
         sem_wait(&semaforoColaExit);
-        SubColaExit* subColaExit = colaExitDequeue(colaExit);
-        mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,subColaExit->datoPCB);
-        mostrarMetricasDeEstado(logger,subColaExit->datoPCB);
-        free(subColaExit);
+        PCB pcb = colaExitDequeue(colaExit);
+        mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb);
+        mostrarMetricasDeEstado(logger,pcb);
 
         int val;
         sem_getvalue(&semaforoSeLiberoMemoria, &val);
@@ -400,14 +399,13 @@ void colaExitEnqueue(ColaExit* colaExitEnqueue,PCB pcb){
     }
 }
 
-SubColaExit* colaExitDequeue(ColaExit* colaExitDequeue) {
-    if(colaExitDequeue->primero == NULL) {
-        return NULL;
-    }
-    else {
-        SubColaExit* subColaExitReturn = colaExitDequeue->primero;
-        colaExitDequeue->primero = subColaExitReturn->siguiente;
-        return subColaExitReturn;
-    }
+PCB colaExitDequeue(ColaExit* colaExitDequeue) {
+    
+    SubColaExit* subColaExitReturn = colaExitDequeue->primero;
+    colaExitDequeue->primero = subColaExitReturn->siguiente;
+    PCB pcbADevolver = subColaExitReturn->datoPCB;
+    free(subColaExitReturn);
+    return pcbADevolver;
+    
 }
 
