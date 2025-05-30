@@ -99,6 +99,8 @@ typedef struct {
 
 typedef struct 
 {
+    char* path;
+    long tamanio;
     //! como deberiamos hacer el proceso?
 }Proceso;
 
@@ -138,6 +140,14 @@ typedef struct
 //KERNEL MEMORIA CONEXION===========================================================
 
 //KERNEL CPU CONEXION===========================================================
+
+typedef struct {
+    char* logLevel;
+    char* PUERTODISPATCH;
+    char* PUERTOINTERRUPT;
+    char* protocolo;
+    
+} hilo_servidorCPU;
 
 typedef struct SubColaReady{
 

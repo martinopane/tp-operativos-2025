@@ -40,6 +40,7 @@ void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log);
+void* funcion_servidorCPU(void* arg);
 
 void* planificacionLargoPlazoMemoria(void* arg);
 void* planificacionLargoPlazoLiberar(void* arg);

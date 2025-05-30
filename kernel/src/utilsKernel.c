@@ -47,6 +47,37 @@ void* funcion_servidor(void* arg){
 
 }
 
+void* funcion_servidorCPU(void* arg){
+
+    //Saco la info de la struct
+        hilo_servidorCPU hiloServidor = *(hilo_servidorCPU*) arg;
+        free(arg);
+
+        //Conecto dispatch e interrupt
+        int kernelDispatch_fd = iniciar_servidor(hiloServidor.PUERTODISPATCH,log);
+        int kernelInterrupt_fd = iniciar_servidor(hiloServidor.PUERTOINTERRUPT,log);
+        
+        while (1) {
+            int clienteDispatch_fd = esperar_cliente(kernelDispatch_fd,log); 
+            int clienteInterrupt_fd = esperar_cliente(kernelInterrupt_fd,log); 
+
+            if (clienteDispatch_fd == -1 && clienteInterrupt_fd == -1) {
+                continue; 
+            }
+
+            CortoPlazo* cortoPlazo = malloc(sizeof(CortoPlazo));
+            cortoPlazo->protocolo = hiloServidor.protocolo;
+            cortoPlazo->socketDispatch = kernelDispatch_fd;
+            cortoPlazo->socketInterrupt = kernelInterrupt_fd;
+
+            pthread_t threadServidorCPU;
+            pthread_create(&threadServidorCPU, NULL, planificaionCortoPlazo, cortoPlazo);
+            pthread_detach(threadServidorCPU);
+        }
+
+}
+
+
 void *conectar_kernel_memoria(void *arg){
 
     int conexionMemoria;
@@ -130,7 +161,8 @@ void* planificacionLargoPlazoMemoria(void* arg){
             pcbActual.ME[i]->tipo = i;
             pcbActual.ME[i]->cantidadDeVecesQueEntro = 0;
         }
-        pcbActual.ME[1]->cantidadDeVecesQueEntro++;
+        pcbActual.ME[NEW]->cantidadDeVecesQueEntro++;
+        pcbActual.ME[READY]->cantidadDeVecesQueEntro++;
         pcbActual.estadoActual = READY;
 
         if (strcmp(protocoloReady, "FIFO") == 0) {
@@ -152,6 +184,8 @@ void* planificaionCortoPlazo(void* arg){
     int socketInterrupt = cortoPlazo.socketInterrupt;
     int socketDispatch = cortoPlazo.socketDispatch;
     free(arg);
+
+    handshake* saludo = recibirHandshake(socketDispatch,ver);
 
     if (strcmp(protocolo, "SRT") == 0) {
         while(1){
@@ -227,20 +261,20 @@ void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
 
     log_trace(logger, "Metricas de estado de PID: %d\n", pcb.PID);
 
-        log_trace(logger, "Veces que entro a NEW: %d", pcb.ME[0]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en NEW: %d\n", pcb.MT[0]);
+        log_trace(logger, "Veces que entro a NEW: %d", pcb.ME[NEW]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en NEW: %d\n", pcb.MT[NEW]);
 
-        log_trace(logger, "Veces que entro a READY: %d", pcb.ME[1]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en READY: %d\n", pcb.MT[1]);
+        log_trace(logger, "Veces que entro a READY: %d", pcb.ME[READY]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en READY: %d\n", pcb.MT[READY]);
 
-        log_trace(logger, "Veces que entro a SUSP: %d", pcb.ME[2]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en SUSP: %d\n", pcb.MT[2]);
+        log_trace(logger, "Veces que entro a SUSP: %d", pcb.ME[SUSP]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en SUSP: %d\n", pcb.MT[SUSP]);
 
-        log_trace(logger, "Veces que entro a EXEC: %d", pcb.ME[3]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en EXEC: %d\n", pcb.MT[3]);
+        log_trace(logger, "Veces que entro a EXEC: %d", pcb.ME[EXEC]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en EXEC: %d\n", pcb.MT[EXEC]);
 
-        log_trace(logger, "Veces que entro a EXIT: %d", pcb.ME[4]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[4]);
+        log_trace(logger, "Veces que entro a EXIT: %d", pcb.ME[EXIT]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[EXIT]);
 }
 void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
 

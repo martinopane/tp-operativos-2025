@@ -15,7 +15,11 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
     t_config *configKernel = config_create("kernel.config");
     char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
     char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
-    t_log_level logLevel=config_get_string_value(configKernel,"LOG_LEVEL");
+    char *protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
+    char *protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
+    char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
+    char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
+    char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
     char* leido;	
@@ -25,26 +29,51 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
 		leido = readline(">");
 	}
     
+    //** meter el path del psudocogigo en new
+        Proceso proceso;
+        proceso.path = pseudocodigo;
+        proceso.tamanio = tamanioPseudocodigo;
+        SubColaNew* subColaNew;
+        subColaNew->proceso = proceso;
+        colaNewEnqueue(colaNew,subColaNew);
+        sem_post(semaforoColaNew);
+
     //TODO GESTIONAR IO
-
-    //TODO leer Pseudocodigo e insertar en la cola NEW sem_wait(otroschicos)
     
-    //TODO hacer largo plazo entrada
+    //** hacer largo plazo entrada
+        ProcesoReady* procesoReady;
+        procesoReady->IP = IPMemoria;
+        procesoReady->PUERTO = puertoMemoria;
+        procesoReady->tipoDeProtocoloNew = protocoloNew;
+        procesoReady->tipoDeProtocoloReady = protocoloReady;
 
-    //TODO hacer corto plazo
+        pthread_t hiloLargoPlazo;
+        pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoLiberar,procesoReady);
 
-    //TODO hacer largo plazo EXIT
-    LiberarPCB *liberarPCB;
-    liberarPCB->IP=IPMemoria;
-    liberarPCB->PUERTO=puertoMemoria;
-    liberarPCB->logLevel=logLevel;
-    
-    pthread_t hiloLiberar;
-    pthread_create(&hiloLiberar,NULL,planificacionLargoPlazoLiberar,liberarPCB);
+    //** hacer corto plazo
+        hilo_servidorCPU* hiloServidorCPU;
+        hiloServidorCPU->logLevel = logLevel;
+        hiloServidorCPU->protocolo = protocoloReady;
+        hiloServidorCPU->PUERTODISPATCH = puertoDispatch;
+        hiloServidorCPU->PUERTOINTERRUPT = puertoInterrupt;
+
+        pthread_t hiloCortoPlazo;
+        pthread_create(&hiloCortoPlazo,NULL,funcion_servidorCPU,hiloServidorCPU);
+
+    //** hacer largo plazo EXIT
+        LiberarPCB *liberarPCB;
+        liberarPCB->IP=IPMemoria;
+        liberarPCB->PUERTO=puertoMemoria;
+        liberarPCB->logLevel=logLevel;
+        
+        pthread_t hiloLargoPlazoExit;
+        pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,liberarPCB);
 
 
     //** agregar join de todos los hilos
-    pthread_join(hiloLiberar,NULL);
+        pthread_join(hiloLargoPlazo,NULL);
+        pthread_join(hiloLargoPlazoExit,NULL);
+        pthread_join(hiloCortoPlazo,NULL);
 }
 
 
