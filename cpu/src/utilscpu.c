@@ -34,7 +34,6 @@ char* pedir_instruccion_a_memoria(int pid, int program_counter) {
 
 void *conectar_cpu_memoria(void *arg){
 
-    int conexionMemoria;
     char* ipMemoria;
     char* puertoMemoria;
        
@@ -68,7 +67,6 @@ void *conectar_cpu_memoria(void *arg){
 
 void *conectar_cpu_kernel_interrupt(void *arg){
 
-    int conexionKernelInterrupt;
     char* ipKernel;
     char* puertoKernelInterrupt;
 
@@ -104,7 +102,7 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
     char* ipKernel = config_get_string_value(arg, "IP_KERNEL");
     char* puertoKernelDispatch = config_get_string_value(arg, "PUERTO_KERNEL_DISPATCH");
 
-    int conexionKernelDispatch = crear_conexion(ipKernel, puertoKernelDispatch);
+    conexionKernelDispatch = crear_conexion(ipKernel, puertoKernelDispatch);
 
     int confirmacion = mandarHandshake("CPU", "Bidireccional", ver, conexionKernelDispatch);
     switch (confirmacion) {
@@ -139,6 +137,8 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
 
         ejecutar_ciclo_instruccion(pcb, conexionKernelDispatch);
 
+
+
         destruir_pcb(pcb);
     }
 
@@ -151,6 +151,12 @@ void ejecutar_ciclo_instruccion(PCB* pcb,int conexionKernelDispatch) {
     bool terminar = false;
 
     while (!terminar) {
+        if (check_interrupt()) {
+            terminar = true;
+            enviar_pcb_a_kernel(conexionKernelDispatch, pcb, "INTERRUPCION");
+            break;
+        }
+
         log_info(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pcb->PID, (pcb->PC));
 
         char* instruccion = pedir_instruccion_a_memoria(pcb->PID, (pcb->PC));
@@ -198,6 +204,7 @@ void ejecutar_ciclo_instruccion(PCB* pcb,int conexionKernelDispatch) {
         }
 
         free(instruccion);
+
     }
 }
 
@@ -286,4 +293,16 @@ void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor)
     free(buffer);
 
     log_info(loggerCpu, "PID %d - WRITE %s en dirección %d", pid, valor, direccion_logica);
+}
+
+bool check_interrupt() {
+    uint32_t cod_op;
+    int resultado = recv(conexionKernelInterrupt, &cod_op, sizeof(uint32_t), MSG_DONTWAIT); // no bloquea
+
+    if (resultado > 0 && cod_op == 100) { // 100: código de interrupción (definilo)
+        log_info(loggerCpu, "Interrupción recibida desde Kernel.");
+        return true;
+    }
+
+    return false;
 }
