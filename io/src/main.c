@@ -1,49 +1,49 @@
 #include "main.h"
 #define ver "v1.0"
 
-int main()
-{
-    t_log *loggerIO;
-    loggerIO = iniciar_logger("io.log", "IO_LOG");
-
-        if (logger == NULL) 
-		    {
-			    abort();
-		    }
-
-    t_config *configIO;
-    configIO = iniciar_config("io.config");
-
-    while (1)
-    {
-        leer_consola(loggerIO); //leemos cual es el disIO a conectar
-
+int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argumentos como tal ej
+{   
+    if (argc < 2)
+    {   
+        printf("Se ingresaron menos argumentos que los esperados");
+        return EXIT_FAILURE;
     }
-    
-    
+    char *nombreDispIO=argv[1]; //guardamos el nombre de la IO
+
+    t_config *config = config_create("io.config");
+        if (!config) {
+            printf("Error al leer io.config\n");
+            return EXIT_FAILURE;
+        }
+
+    conectar_Disp_IO_Kernel(nombreDispIO,config);
+
+        while (1) {
+            char* instr = recibir_instruccion(conexionKernel);
+            procesar_instruccion(instr); //! Hay que ver estas funciones con las syscalls luego, yo solo 
+                                         //! ASUMO que estan hechas
+            free(instr);
+        }
 
 
+    config_destroy(config);
 
-    pthread_join(threadKernel,NULL);
-
-    log_destroy(loggerIO);
-    config_destroy(configIO);
+    return EXIT_SUCCESS;
 }
 
-void *conectar_Disp_IO_Kernel(void *arg)
+void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config)
 {
-
     int conexionKernel;
     char *ipKernel;
     char *puertoKernel;
 
-    ipKernel = config_get_string_value(arg, "IP_KERNEL");
-    puertoKernel = config_get_string_value(arg, "PUERTO_KERNEL");
+    ipKernel = config_get_string_value(config, "IP_KERNEL");
+    puertoKernel = config_get_string_value(config, "PUERTO_KERNEL");
 
     conexionKernel = crear_conexion(ipKernel, puertoKernel);
 
     //paquete(conexionKernel);
-    int confirmacion = mandarHandshake("IO","maestro-esclavo",ver,conexionKernel);
+    int confirmacion = mandarHandshake(nombreIO,"maestro-esclavo",ver,conexionKernel);
     switch (confirmacion) {
         case 1:
             printf("Conexion exitosa!!!\n");
@@ -60,21 +60,10 @@ void *conectar_Disp_IO_Kernel(void *arg)
     }
 
     liberar_conexion(conexionKernel);
-
     return NULL;
 }
 
-void leer_consola(t_log* logger)
-{
-	char* leido;
-
-	leido = readline("> ");
-
-	while (strcmp(leido,""))
-	{	
-		log_info(logger,"%s",leido);
-		leido = readline("> ");
-	}
-	
-	free(leido);
-}
+void procesar_instruccion(unsigned int tiempoUsandoDispositivo)
+    {
+        usleep(tiempoUsandoDispositivo);  //!fijarse con CPU que tipo pasan
+    }

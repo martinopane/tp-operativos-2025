@@ -9,7 +9,7 @@
 #include<readline/readline.h>
 #include <utils/hello.c>
 
-void *conectar_IO_Kernel(void*);
+void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config);
 // void leer_consola(t_log*);
 
 #endif 
