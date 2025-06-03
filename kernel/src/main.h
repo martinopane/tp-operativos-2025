@@ -64,4 +64,5 @@ void orderedInsertColaReady(ColaReady*, PCB);
 ColaExit* getColaExit();
 void colaExitEnqueue(ColaExit*,PCB);
 PCB colaExitDequeue(ColaExit*);
+
 #endif 
