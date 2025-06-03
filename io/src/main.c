@@ -5,20 +5,32 @@ int main()
 {
     t_log *loggerIO;
     loggerIO = iniciar_logger("io.log", "IO_LOG");
+
+        if (logger == NULL) 
+		    {
+			    abort();
+		    }
+
     t_config *configIO;
     configIO = iniciar_config("io.config");
 
-    //! creamos el hilo para que IO sea cliente de Kernel
-    pthread_t threadKernel;
-    pthread_create(&threadKernel, NULL, conectar_IO_Kernel, configIO);
+    while (1)
+    {
+        leer_consola(loggerIO); //leemos cual es el disIO a conectar
+
+    }
     
+    
+
+
+
     pthread_join(threadKernel,NULL);
 
     log_destroy(loggerIO);
     config_destroy(configIO);
 }
 
-void *conectar_IO_Kernel(void *arg)
+void *conectar_Disp_IO_Kernel(void *arg)
 {
 
     int conexionKernel;
@@ -50,4 +62,19 @@ void *conectar_IO_Kernel(void *arg)
     liberar_conexion(conexionKernel);
 
     return NULL;
+}
+
+void leer_consola(t_log* logger)
+{
+	char* leido;
+
+	leido = readline("> ");
+
+	while (strcmp(leido,""))
+	{	
+		log_info(logger,"%s",leido);
+		leido = readline("> ");
+	}
+	
+	free(leido);
 }

@@ -10,13 +10,13 @@ int main(void) {
 	
     pthread_t thread;
 
-    //Creo el hilo para que el kernel envie el pcb con las instrucciones
-    //     pthread_create(&thread, NULL, conectar_cpu_kernel_dispatch, configCpu);
-    //     pthread_join(thread, NULL);
+    // Creo el hilo para que el kernel envie el pcb con las instrucciones
+        pthread_create(&thread, NULL, conectar_cpu_kernel_dispatch, configCpu);
+        pthread_join(thread, NULL);
 
-    // //Creo el hilo para que el kernel envie las interrupciones
-    //     pthread_create(&thread, NULL, conectar_cpu_kernel_interrupt, configCpu);
-    //     pthread_join(thread, NULL);
+    // Creo el hilo para que el kernel envie las interrupciones
+        pthread_create(&thread, NULL, conectar_cpu_kernel_interrupt, configCpu);
+        pthread_join(thread, NULL);
 
         log_info(loggerCpu,"Comienza memoria"); 
         //! ver porque siempre hay que esperar que termine kernel, para usar memoria,
