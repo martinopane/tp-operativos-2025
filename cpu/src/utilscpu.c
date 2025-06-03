@@ -153,7 +153,7 @@ void ejecutar_ciclo_instruccion(PCB* pcb,int conexionKernelDispatch) {
     while (!terminar) {
         if (check_interrupt()) {
             terminar = true;
-            enviar_pcb_a_kernel(conexionKernelDispatch, pcb, "INTERRUPCION");
+            enviar_pcb_a_kernel(conexionKernelDispatch, pcb, "REPLANIFICAR");
             break;
         }
 

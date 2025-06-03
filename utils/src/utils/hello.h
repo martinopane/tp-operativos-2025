@@ -166,6 +166,9 @@ PCB* deserializar_pcb(void* stream);
 void* serializar_pcb(PCB* pcb, int* bytes);
 //void destruir_lista_estado(listaEstado* lista);
 void destruir_pcb(PCB* pcb);
+void destruir_proceso(Proceso* proceso);
+Proceso* deserializar_proceso(void* buffer);
+void* serializar_proceso(Proceso* p, uint32_t* bytes);
 int mandarHandshake(char*,char*,char*,int);
 handshake* recibirHandshake(int,char*);
 

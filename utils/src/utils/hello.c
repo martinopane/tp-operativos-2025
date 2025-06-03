@@ -110,6 +110,57 @@ void destruir_pcb(PCB* pcb) {
     free(pcb);
 }
 ///====================================================================================PCB
+void destruir_proceso(Proceso* proceso) {
+    if (proceso == NULL) return;
+
+    if (proceso->path != NULL)
+        free(proceso->path);
+
+    free(proceso);
+}
+
+void* serializar_proceso(Proceso* p, uint32_t* bytes) {
+    uint32_t path_len = strlen(p->path) + 1;  // incluye '\0'
+
+    *bytes = sizeof(uint32_t) + path_len + sizeof(long);
+
+    void* buffer = malloc(*bytes);
+    int offset = 0;
+
+    // Primero la longitud del path
+    memcpy(buffer + offset, &path_len, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    // Después el path en sí
+    memcpy(buffer + offset, p->path, path_len);
+    offset += path_len;
+
+    // Finalmente el tamaño
+    memcpy(buffer + offset, &(p->tamanio), sizeof(long));
+    offset += sizeof(long);
+
+    return buffer;
+}
+
+Proceso* deserializar_proceso(void* buffer) {
+    int offset = 0;
+
+    Proceso* p = malloc(sizeof(Proceso));
+
+    uint32_t path_len;
+    memcpy(&path_len, buffer + offset, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
+
+    p->path = malloc(path_len);
+    memcpy(p->path, buffer + offset, path_len);
+    offset += path_len;
+
+    memcpy(&p->tamanio, buffer + offset, sizeof(long));
+    offset += sizeof(long);
+
+    return p;
+}
+///====================================================================================Proceso
 int crear_conexion(char *ip, char* puerto)
 {
 

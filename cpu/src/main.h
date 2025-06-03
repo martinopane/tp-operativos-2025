@@ -19,7 +19,7 @@ char* pedir_instruccion_a_memoria(int pid, int program_counter);
 void ejecutar_ciclo_instruccion(PCB* pcb, int conexionKernelDispatch);
 void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad);
 void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor);
-
+bool check_interrupt();
 
 
 #endif

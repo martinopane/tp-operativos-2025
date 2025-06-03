@@ -2,6 +2,7 @@
 #include "main.h"
 #define ver "v1.0"
 #define PEDIR_INSTRUCCION 1
+#define INICIAR_PROCESO 200
 t_log* loggerMemoria = NULL;
 
 
@@ -188,22 +189,31 @@ char* obtener_instruccion_mock(int pid, int pc) {
 }
 
 void* atender_kernel(void* args) {
-
-
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
     char* version = cliente->version;
-    if (loggerMemoria == NULL) {
-    printf("❌ loggerMemoria es NULL en atender_kernel\n");
-    close(cliente_fd);
-    return NULL;
-    }
-
     free(cliente);
+
+    if (loggerMemoria == NULL) {
+        printf("❌ loggerMemoria es NULL en atender_kernel\n");
+        close(cliente_fd);
+        return NULL;
+    }
 
     log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
 
+    // Handshake inicial
+    handshake* saludo = recibirHandshake(cliente_fd, version);
+    if (saludo == NULL) {
+        log_info(loggerMemoria, "Error en handshake de Kernel");
+        close(cliente_fd);
+        return NULL;
+    }
 
+    log_info(loggerMemoria, "Kernel conectado: %s (%s)", saludo->identificador, saludo->conexionType);
+    free(saludo);
+
+    // Esperamos mensajes del Kernel
     while (1) {
         uint32_t cod_op;
         if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
@@ -211,8 +221,33 @@ void* atender_kernel(void* args) {
             break;
         }
 
-        log_info(loggerMemoria, "Operación futura de Kernel: %d", cod_op);
-        // A implementar en siguientes checkpoints
+        switch (cod_op) {
+            case INICIAR_PROCESO: {
+                // Recibir tamaño
+                uint32_t size;
+                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
+
+                // Recibir contenido
+                void* buffer = malloc(size);
+                if (recv(cliente_fd, buffer, size, 0) <= 0) {
+                    log_error(loggerMemoria, "Fallo al recibir el Proceso.");
+                    free(buffer);
+                    break;
+                }
+
+                // Deserializar el proceso
+                Proceso* proceso = deserializar_proceso(buffer);
+                log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
+                free(buffer);
+
+                destruir_proceso(proceso);
+                break;
+            }
+
+            default:
+                log_warning(loggerMemoria, "Operación futura de Kernel: código desconocido %d", cod_op);
+                break;
+        }
     }
 
     close(cliente_fd);
@@ -270,4 +305,6 @@ void* aceptar_conexiones_wrapper(void* args) {
     free(datos);
     return NULL;
 }
+
+
 
