@@ -3,11 +3,17 @@
 
 ColaNew* colaNew = NULL;  
 sem_t semaforoColaNew;
+sem_t mutexNew;
+
 ColaReady* colaReady = NULL;    
 sem_t semaforoColaReady;
-sem_t semaforoSeLiberoMemoria;
+sem_t mutexReady;
+
 ColaExit* colaExit = NULL;
 sem_t semaforoColaExit;
+sem_t mutexExit;
+
+sem_t semaforoSeLiberoMemoria;
 
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
@@ -53,6 +59,8 @@ void* funcion_servidorCPU(void* arg){
         hilo_servidorCPU hiloServidor = *(hilo_servidorCPU*) arg;
         free(arg);
 
+        t_log* log;
+
         //Conecto dispatch e interrupt
         int kernelDispatch_fd = iniciar_servidor(hiloServidor.PUERTODISPATCH,log);
         int kernelInterrupt_fd = iniciar_servidor(hiloServidor.PUERTOINTERRUPT,log);
@@ -77,8 +85,7 @@ void* funcion_servidorCPU(void* arg){
 
 }
 
-
-void *conectar_kernel_memoria(void *arg){
+void* conectar_kernel_memoria(void *arg){
 
     int conexionMemoria;
     char* ipMemoria;
@@ -125,7 +132,9 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
     while(1){
         sem_wait(&semaforoColaNew);
+        sem_wait(&mutexNew);
         SubColaNew* procesoActual = colaNewDequeue(colaNew);
+        sem_post(&mutexNew);
 
         PCB pcbActual = procesoActual->datoPCB;
 
@@ -139,11 +148,15 @@ void* planificacionLargoPlazoMemoria(void* arg){
         } 
         else if (strcmp(protocoloNew, "PMCP") == 0) {
             while(!hayEspacio){
+                sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
+                sem_post(&mutexNew);
                 sem_post(&semaforoColaNew);
                 sem_wait(&semaforoSeLiberoMemoria);
                 sem_wait(&semaforoColaNew);
+                sem_wait(&mutexNew);
                 procesoActual = colaNewDequeue(colaNew);
+                sem_post(&mutexNew);
                 pcbActual = procesoActual->datoPCB;
                 hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
             }
@@ -166,11 +179,15 @@ void* planificacionLargoPlazoMemoria(void* arg){
         pcbActual.estadoActual = READY;
 
         if (strcmp(protocoloReady, "FIFO") == 0) {
+            sem_wait(&mutexReady);
             colaReadyEnqueue(colaReady, pcbActual);
+            sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
         }
         else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
+            sem_wait(&mutexReady);
             orderedInsertColaReady(colaReady, pcbActual);
+            sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
         }
 
@@ -197,11 +214,13 @@ void* planificaionCortoPlazo(void* arg){
         while(1){
 
             sem_wait(&semaforoColaReady);
-            SubColaReady* subColaReady = colaReadyDequeue(colaReady);
+            sem_wait(&mutexReady);
+            PCB pcbDeque = colaReadyDequeue(colaReady);
+            sem_post(&mutexReady);
 
-            subColaReady->datoPCB.MT[EXEC]++;
+            pcbDeque.MT[EXEC]++;
             int bytes = 0;
-            void* aMandar = serializar_pcb(&subColaReady->datoPCB,&bytes);
+            void* aMandar = serializar_pcb(&pcbDeque,&bytes);
             send(socketDispatch,aMandar,bytes,0);
 
             void* buffer = NULL;
@@ -213,18 +232,24 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(pcb.estadoActual == EXIT){
                 pcb.MT[EXIT]++;
+                sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,pcb);
+                sem_post(&mutexExit);
                 sem_post(&semaforoColaExit);
             }
             else if(pcb.estadoActual == READY){
                 pcb.MT[READY]++;
 
                 if(strcmp(protocolo, "FIFO") == 0){
+                    sem_wait(&mutexReady);
                     colaReadyEnqueue(colaReady,pcb);
+                    sem_post(&mutexReady);
                     sem_post(&semaforoColaReady);
                 }
                 else if(strcmp(protocolo, "SJF") == 0){
+                    sem_wait(&mutexReady);
                     orderedInsertColaReady(colaReady,pcb);
+                    sem_post(&mutexReady);
                     sem_post(&semaforoColaReady);
                 }
 
@@ -243,8 +268,10 @@ void* planificacionLargoPlazoLiberar(void* arg){
 
     while(1){
         sem_wait(&semaforoColaExit);
+        sem_wait(&mutexExit);
         PCB pcb = colaExitDequeue(colaExit);
-        mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb);
+        sem_post(&mutexExit);
+        //mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb);
         mostrarMetricasDeEstado(logger,pcb);
 
         int val;
@@ -256,6 +283,7 @@ void* planificacionLargoPlazoLiberar(void* arg){
     free(liberarPCB.IP);
     free(liberarPCB.PUERTO);
 }
+
 void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
 
     log_trace(logger, "Metricas de estado de PID: %d\n", pcb.PID);
@@ -275,6 +303,7 @@ void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
         log_trace(logger, "Veces que entro a EXIT: %d", pcb.ME[EXIT]->cantidadDeVecesQueEntro);
         log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[EXIT]);
 }
+
 void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
 
     int socket = crear_conexion(IP,PUERTO);
@@ -295,117 +324,5 @@ void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
 
 }
 
-ColaNew* getColaNew(){
-
-    ColaNew* colaNewReturn = malloc(sizeof(ColaNew));
-    colaNewReturn->primero = NULL;
-    colaNewReturn->ultimo = NULL;
-
-    return colaNewReturn;
-}
-
-SubColaNew* colaNewDequeue(ColaNew* colaNewDequeue) {
-    
-    if(colaNewDequeue->primero == NULL) {
-        return NULL;
-    }
-    else {
-        SubColaNew* subColaNewReturn = colaNewDequeue->primero;
-        colaNewDequeue->primero = subColaNewReturn->siguiente;
-        return subColaNewReturn;
-    }
-}
-
-void colaNewEnqueue(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso) {
-
-    SubColaNew* subColaNewEnqueue = malloc(sizeof(SubColaNew));
-    subColaNewEnqueue->datoPCB = pcb;
-    subColaNewEnqueue->proceso = proceso;
-    subColaNewEnqueue->siguiente = NULL;
-
-    if(colaNewEnqueue->primero == NULL) {
-        colaNewEnqueue->primero = subColaNewEnqueue;
-        colaNewEnqueue->ultimo = subColaNewEnqueue;
-    }
-    else{
-        colaNewEnqueue->ultimo->siguiente = subColaNewEnqueue;
-        colaNewEnqueue->ultimo = subColaNewEnqueue;
-    }
-}
-
-void orderedInsertColaNew(ColaNew*,SubColaNew*){}
-
-ColaReady* getColaReady(){
-
-    ColaReady* colaReadyReturn = malloc(sizeof(ColaReady));
-    colaReadyReturn->primero = NULL;
-    colaReadyReturn->ultimo = NULL;
-
-    return colaReadyReturn;
-}
-
-void colaReadyEnqueue(ColaReady* colaReadyEnqueue,PCB pcb){
-
-    SubColaReady* subColaReadyEnqueue = malloc(sizeof(SubColaReady));
-    subColaReadyEnqueue->datoPCB = pcb;
-    subColaReadyEnqueue->siguiente = NULL;
-
-    if(colaReadyEnqueue->primero == NULL) {
-        colaReadyEnqueue->primero = subColaReadyEnqueue;
-        colaReadyEnqueue->ultimo = subColaReadyEnqueue;
-    }
-    else{
-        colaReadyEnqueue->ultimo->siguiente = subColaReadyEnqueue;
-        colaReadyEnqueue->ultimo = subColaReadyEnqueue;
-    }
-}
-
-SubColaReady* colaReadyDequeue(ColaReady* colaReadyDequeue) {
-    if(colaReadyDequeue->primero == NULL) {
-        return NULL;
-    }
-    else {
-        SubColaReady* subColaReadyReturn = colaReadyDequeue->primero;
-        colaReadyDequeue->primero = subColaReadyReturn->siguiente;
-        return subColaReadyReturn;
-    }
-}
-
-void orderedInsertColaReady(ColaReady*, PCB){}
 bool preguntarEspacioMemoria(Proceso,char* IP, char* PUERTO){ return true;}
-
-ColaExit* getColaExit(){
-
-    ColaExit* colaExitReturn = malloc(sizeof(ColaExit));
-    colaExitReturn->primero = NULL;
-    colaExitReturn->ultimo = NULL;
-
-    return colaExitReturn;
-}
-
-void colaExitEnqueue(ColaExit* colaExitEnqueue,PCB pcb){
-
-    SubColaExit* subColaExitEnqueue = malloc(sizeof(SubColaExit));
-    subColaExitEnqueue->datoPCB = pcb;
-    subColaExitEnqueue->siguiente = NULL;
-
-    if(colaExitEnqueue->primero == NULL) {
-        colaExitEnqueue->primero = subColaExitEnqueue;
-        colaExitEnqueue->ultimo = subColaExitEnqueue;
-    }
-    else{
-        colaExitEnqueue->ultimo->siguiente = subColaExitEnqueue;
-        colaExitEnqueue->ultimo = subColaExitEnqueue;
-    }
-}
-
-PCB colaExitDequeue(ColaExit* colaExitDequeue) {
-    
-    SubColaExit* subColaExitReturn = colaExitDequeue->primero;
-    colaExitDequeue->primero = subColaExitReturn->siguiente;
-    PCB pcbADevolver = subColaExitReturn->datoPCB;
-    free(subColaExitReturn);
-    return pcbADevolver;
-    
-}
 

@@ -3,31 +3,39 @@
 int main(char *pseudocodigo,long tamanioPseudocodigo){
 
     //**inicializar TODAS las cosas
-    colaNew=getColaNew();
-    colaReady=getColaReady();
-    colaExit=getColaExit();
-    sem_init(&semaforoColaNew, 0, 0);
-    sem_init(&semaforoColaReady, 0, 0);
-    sem_init(&semaforoColaExit, 0, 0);
-    sem_init(&semaforoSeLiberoMemoria, 0, 0);
+        //Iniciar las colas
+            colaNew=getColaNew();
+            colaReady=getColaReady();
+            colaExit=getColaExit();
+
+        //Iniciar los semaforos
+            sem_init(&semaforoColaNew, 0, 0);
+            sem_init(&semaforoColaReady, 0, 0);
+            sem_init(&semaforoColaExit, 0, 0);
+            sem_init(&semaforoSeLiberoMemoria, 0, 0);
+
+        //Iniciar los mutex
+            sem_init(&mutexReady, 0, 1);
+            sem_init(&mutexNew, 0, 1);
+            sem_init(&mutexExit, 0, 1);
 
     //TODO obtener parametros del config
-    t_config *configKernel = config_create("kernel.config");
-    char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
-    char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
-    char *protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
-    char *protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
-    char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
-    char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
-    char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
+        t_config *configKernel = config_create("kernel.config");
+        char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
+        char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
+        char *protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
+        char *protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
+        char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
+        char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
+        char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
-    char* leido;	
-	leido = readline(">");
-	while (strcmp(leido,""))
-	{	
-		leido = readline(">");
-	}
+        char* leido;	
+        leido = readline(">");
+        while (strcmp(leido,""))
+        {	
+            leido = readline(">");
+        }
     
     //** meter el path del psudocogigo en new
         Proceso proceso;
@@ -36,7 +44,7 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         SubColaNew* subColaNew;
         subColaNew->proceso = proceso;
         colaNewEnqueue(colaNew,subColaNew);
-        sem_post(semaforoColaNew);
+        sem_post(&semaforoColaNew);
 
     //TODO GESTIONAR IO
     
@@ -77,67 +85,6 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
 
     return 0;
 }
-
-
-
-
-/*int main() {
-    t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
-
-    PCB pcb;
-    pcb.PID = 777;
-    pcb.PC = 15;
-    for (int i = 0; i < 5; i++) {
-        pcb.ME[i] = malloc(sizeof(Estado));
-        pcb.ME[i]->tipo = i;
-        pcb.ME[i]->cantidadDeVecesQueEntro = i + 1;  // 1, 2, 3, 4
-        pcb.MT[i] = (i + 1) * 10;  // 10, 20, 30, 40
-    }
-    pcb.estadoActual = EXEC;
-
-    PCB pcb1;
-    pcb1.PID = 888;
-    pcb1.PC = 10;
-    for (int i = 0; i < 5; i++) {
-        pcb1.ME[i] = malloc(sizeof(Estado));
-        pcb1.ME[i]->tipo = i;
-        pcb1.ME[i]->cantidadDeVecesQueEntro = i + 2;  // 2, 3, 4, 5
-        pcb1.MT[i] = (i + 2) * 10;  // 20, 30, 40, 50
-    }
-    pcb1.estadoActual = EXEC;
-
-    PCB pcb2;
-    pcb2.PID = 000;
-    pcb2.PC = 1;
-    for (int i = 0; i < 5; i++) {
-        pcb2.ME[i] = malloc(sizeof(Estado));
-        pcb2.ME[i]->tipo = i;
-        pcb2.ME[i]->cantidadDeVecesQueEntro = i + 3;  // 3, 4, 5, 6
-        pcb2.MT[i] = (i + 3) * 10;  // 30, 40, 50, 60
-    }
-    pcb2.estadoActual = EXEC;
-
-    colaExit=getColaExit();
-    sem_init(&semaforoColaExit, 0, 0);
-
-    colaExitEnqueue(colaExit,pcb);
-    colaExitEnqueue(colaExit,pcb1);
-    colaExitEnqueue(colaExit,pcb2);
-    sem_post(&semaforoColaExit);
-    sem_post(&semaforoColaExit);
-    sem_post(&semaforoColaExit);
-
-    LiberarPCB* arg = malloc(sizeof(LiberarPCB));
-    arg->IP = "hola";
-    arg->PUERTO = "mundo";
-    arg->logLevel = 0;
-    planificacionLargoPlazoLiberar(arg);
-
-    int val;
-    sem_getvalue(&semaforoSeLiberoMemoria, &val);
-    printf("Valor del semáforo: %d\n", val);
-    return 0;
-}*/
 
 /*int main(void) {
 
