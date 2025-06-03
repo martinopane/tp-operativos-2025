@@ -15,15 +15,17 @@ int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argume
             printf("Error al leer io.config\n");
             return EXIT_FAILURE;
         }
+    
+    //TODO hacer loggers para los dis IO
 
-    conectar_Disp_IO_Kernel(nombreDispIO,config);
+    conectar_Disp_IO_Kernel(nombreDispIO,config,logger);
 
     config_destroy(config);
 
     return EXIT_SUCCESS;
 }
 
-void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config)
+void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log logger);
 {
     int conexionKernel;
     char *ipKernel;
@@ -53,13 +55,15 @@ void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config)
 
     while (1)
     {   
-        int tiempoUsarIO = 0;
-        int bytesRecibidos = recv(conexionKernel,&tiempoUsarIO,sizeof(int),0);
+        t_info_IO info_IO;
+        int flag=0;
+        int bytesRecibidos = recv(conexionKernel,&info_IO,sizeof(t_info_IO),0);
 
-        if (bytesRecibidos == sizeof(int)) //comprobamos si devuelve correctamente
+        if (bytesRecibidos == sizeof(t_info_IO)) //comprobamos si devuelve correctamente
         {   
-            int flag=1;
-            usleep(tiempoUsarIO); //* simulamos operación 
+            flag=1;
+            uint32_t tiempo = info_IO.tiempo_uso_IO;
+            usleep(tiempo); //* simulamos operación 
             send(conexionKernel,&flag,sizeof(flag),0);
         }
     } 
