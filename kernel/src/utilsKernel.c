@@ -3,11 +3,17 @@
 
 ColaNew* colaNew = NULL;  
 sem_t semaforoColaNew;
+sem_t mutexNew;
+
 ColaReady* colaReady = NULL;    
 sem_t semaforoColaReady;
-sem_t semaforoSeLiberoMemoria;
+sem_t mutexReady;
+
 ColaExit* colaExit = NULL;
 sem_t semaforoColaExit;
+sem_t mutexExit;
+
+sem_t semaforoSeLiberoMemoria;
 
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
@@ -52,6 +58,8 @@ void* funcion_servidorCPU(void* arg){
     //Saco la info de la struct
         hilo_servidorCPU hiloServidor = *(hilo_servidorCPU*) arg;
         free(arg);
+
+        t_log* log;
 
         //Conecto dispatch e interrupt
         int kernelDispatch_fd = iniciar_servidor(hiloServidor.PUERTODISPATCH,log);
@@ -125,7 +133,9 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
     while(1){
         sem_wait(&semaforoColaNew);
+        sem_wait(&mutexNew);
         SubColaNew* procesoActual = colaNewDequeue(colaNew);
+        sem_post(&mutexNew);
 
         PCB pcbActual = procesoActual->datoPCB;
 
@@ -139,11 +149,15 @@ void* planificacionLargoPlazoMemoria(void* arg){
         } 
         else if (strcmp(protocoloNew, "PMCP") == 0) {
             while(!hayEspacio){
+                sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
+                sem_post(&mutexNew);
                 sem_post(&semaforoColaNew);
                 sem_wait(&semaforoSeLiberoMemoria);
                 sem_wait(&semaforoColaNew);
+                sem_wait(&mutexNew);
                 procesoActual = colaNewDequeue(colaNew);
+                sem_post(&mutexNew);
                 pcbActual = procesoActual->datoPCB;
                 hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
             }
@@ -166,11 +180,15 @@ void* planificacionLargoPlazoMemoria(void* arg){
         pcbActual.estadoActual = READY;
 
         if (strcmp(protocoloReady, "FIFO") == 0) {
+            sem_wait(&mutexReady);
             colaReadyEnqueue(colaReady, pcbActual);
+            sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
         }
         else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
+            sem_wait(&mutexReady);
             orderedInsertColaReady(colaReady, pcbActual);
+            sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
         }
 
@@ -197,11 +215,13 @@ void* planificaionCortoPlazo(void* arg){
         while(1){
 
             sem_wait(&semaforoColaReady);
-            SubColaReady* subColaReady = colaReadyDequeue(colaReady);
+            sem_wait(&mutexReady);
+            PCB pcbDeque = colaReadyDequeue(colaReady);
+            sem_post(&mutexReady);
 
-            subColaReady->datoPCB.MT[EXEC]++;
+            pcbDeque.MT[EXEC]++;
             int bytes = 0;
-            void* aMandar = serializar_pcb(&subColaReady->datoPCB,&bytes);
+            void* aMandar = serializar_pcb(&pcbDeque,&bytes);
             send(socketDispatch,aMandar,bytes,0);
 
             void* buffer = NULL;
@@ -213,18 +233,24 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(pcb.estadoActual == EXIT){
                 pcb.MT[EXIT]++;
+                sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,pcb);
+                sem_post(&mutexExit);
                 sem_post(&semaforoColaExit);
             }
             else if(pcb.estadoActual == READY){
                 pcb.MT[READY]++;
 
                 if(strcmp(protocolo, "FIFO") == 0){
+                    sem_wait(&mutexReady);
                     colaReadyEnqueue(colaReady,pcb);
+                    sem_post(&mutexReady);
                     sem_post(&semaforoColaReady);
                 }
                 else if(strcmp(protocolo, "SJF") == 0){
+                    sem_wait(&mutexReady);
                     orderedInsertColaReady(colaReady,pcb);
+                    sem_post(&mutexReady);
                     sem_post(&semaforoColaReady);
                 }
 
@@ -243,8 +269,10 @@ void* planificacionLargoPlazoLiberar(void* arg){
 
     while(1){
         sem_wait(&semaforoColaExit);
+        sem_wait(&mutexExit);
         PCB pcb = colaExitDequeue(colaExit);
-        mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb);
+        sem_post(&mutexExit);
+        //mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb);
         mostrarMetricasDeEstado(logger,pcb);
 
         int val;
@@ -360,15 +388,12 @@ void colaReadyEnqueue(ColaReady* colaReadyEnqueue,PCB pcb){
     }
 }
 
-SubColaReady* colaReadyDequeue(ColaReady* colaReadyDequeue) {
-    if(colaReadyDequeue->primero == NULL) {
-        return NULL;
-    }
-    else {
-        SubColaReady* subColaReadyReturn = colaReadyDequeue->primero;
-        colaReadyDequeue->primero = subColaReadyReturn->siguiente;
-        return subColaReadyReturn;
-    }
+PCB colaReadyDequeue(ColaReady* colaReadyDequeue) {
+    SubColaReady* subColaReadyReturn = colaReadyDequeue->primero;
+    colaReadyDequeue->primero = subColaReadyReturn->siguiente;
+    PCB pcbADevolver = subColaReadyReturn->datoPCB;
+    free(subColaReadyReturn);
+    return pcbADevolver;
 }
 
 void orderedInsertColaReady(ColaReady*, PCB){}

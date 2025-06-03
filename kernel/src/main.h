@@ -14,12 +14,17 @@
 
 extern ColaNew* colaNew;
 extern sem_t semaforoColaNew;
+extern sem_t mutexNew;
+
 extern ColaReady* colaReady;
 extern sem_t semaforoColaReady;
-extern sem_t semaforoSeLiberoMemoria;
+extern sem_t mutexReady;
+
 extern ColaExit* colaExit;
 extern sem_t semaforoColaExit;
+extern sem_t mutexExit;
 
+extern sem_t semaforoSeLiberoMemoria;
 typedef struct 
 {
     int socketDispatch;
@@ -53,7 +58,7 @@ void orderedInsertColaNew(ColaNew*,SubColaNew*);
 
 ColaReady* getColaReady();
 void colaReadyEnqueue(ColaReady*,PCB);
-SubColaReady* colaReadyDequeue(ColaReady*);
+PCB colaReadyDequeue(ColaReady*);
 void orderedInsertColaReady(ColaReady*, PCB);
 
 ColaExit* getColaExit();

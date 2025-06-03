@@ -3,31 +3,39 @@
 int main(char *pseudocodigo,long tamanioPseudocodigo){
 
     //**inicializar TODAS las cosas
-    colaNew=getColaNew();
-    colaReady=getColaReady();
-    colaExit=getColaExit();
-    sem_init(&semaforoColaNew, 0, 0);
-    sem_init(&semaforoColaReady, 0, 0);
-    sem_init(&semaforoColaExit, 0, 0);
-    sem_init(&semaforoSeLiberoMemoria, 0, 0);
+        //Iniciar las colas
+            colaNew=getColaNew();
+            colaReady=getColaReady();
+            colaExit=getColaExit();
+
+        //Iniciar los semaforos
+            sem_init(&semaforoColaNew, 0, 0);
+            sem_init(&semaforoColaReady, 0, 0);
+            sem_init(&semaforoColaExit, 0, 0);
+            sem_init(&semaforoSeLiberoMemoria, 0, 0);
+
+        //Iniciar los mutex
+            sem_init(&mutexReady, 0, 1);
+            sem_init(&mutexNew, 0, 1);
+            sem_init(&mutexExit, 0, 1);
 
     //TODO obtener parametros del config
-    t_config *configKernel = config_create("kernel.config");
-    char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
-    char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
-    char *protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
-    char *protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
-    char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
-    char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
-    char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
+        t_config *configKernel = config_create("kernel.config");
+        char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
+        char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
+        char *protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
+        char *protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
+        char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
+        char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
+        char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
-    char* leido;	
-	leido = readline(">");
-	while (strcmp(leido,""))
-	{	
-		leido = readline(">");
-	}
+        char* leido;	
+        leido = readline(">");
+        while (strcmp(leido,""))
+        {	
+            leido = readline(">");
+        }
     
     //** meter el path del psudocogigo en new
         Proceso proceso;
@@ -36,7 +44,7 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         SubColaNew* subColaNew;
         subColaNew->proceso = proceso;
         colaNewEnqueue(colaNew,subColaNew);
-        sem_post(semaforoColaNew);
+        sem_post(&semaforoColaNew);
 
     //TODO GESTIONAR IO
     
@@ -79,7 +87,53 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
 }
 
 
+/*int main(){
+    t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
+    ProcesoReady* procesoReady = malloc(sizeof(ProcesoReady));
+    procesoReady->IP = "111";
+    procesoReady->PUERTO = "111";
+    procesoReady->tipoDeProtocoloNew = "FIFO";
+    procesoReady->tipoDeProtocoloReady = "FIFO";
 
+    PCB pcbGenerico;
+    Proceso procesoGenerico;
+    colaNew=getColaNew();
+    colaReady=getColaReady();
+    colaExit=getColaExit();
+    sem_init(&semaforoColaNew, 0, 0);
+    sem_init(&semaforoColaReady, 0, 0);
+    sem_init(&semaforoColaExit, 0, 0);
+    sem_init(&mutexReady, 0, 1);
+    sem_init(&mutexNew, 0, 1);
+    sem_init(&mutexExit, 0, 1);
+
+    colaNewEnqueue(colaNew,pcbGenerico,procesoGenerico);
+    sem_post(&semaforoColaNew);
+    colaNewEnqueue(colaNew,pcbGenerico,procesoGenerico);
+    sem_post(&semaforoColaNew);
+    colaNewEnqueue(colaNew,pcbGenerico,procesoGenerico);
+    sem_post(&semaforoColaNew);
+
+    pthread_t hiloLargoPlazo;
+    pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,procesoReady);
+
+    LiberarPCB* arg = malloc(sizeof(LiberarPCB));
+    arg->IP = "hola";
+    arg->PUERTO = "mundo";
+    arg->logLevel = 0;
+
+    pthread_t hiloLargoPlazoExit;
+    pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,arg);
+
+    while(1){
+        sem_wait(&semaforoColaReady);
+        sem_wait(&mutexReady);
+        PCB pcbMostrar = colaReadyDequeue(colaReady);
+        sem_post(&mutexReady);
+        mostrarMetricasDeEstado(logger,pcbMostrar);
+    }
+
+}*/
 
 /*int main() {
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
@@ -126,6 +180,9 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
     sem_post(&semaforoColaExit);
     sem_post(&semaforoColaExit);
     sem_post(&semaforoColaExit);
+    sem_init(&mutexReady, 0, 1);
+    sem_init(&mutexNew, 0, 1);
+    sem_init(&mutexExit, 0, 1);
 
     LiberarPCB* arg = malloc(sizeof(LiberarPCB));
     arg->IP = "hola";
