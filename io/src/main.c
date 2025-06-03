@@ -18,14 +18,6 @@ int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argume
 
     conectar_Disp_IO_Kernel(nombreDispIO,config);
 
-        while (1) {
-            char* instr = recibir_instruccion(conexionKernel);
-            procesar_instruccion(instr); //! Hay que ver estas funciones con las syscalls luego, yo solo 
-                                         //! ASUMO que estan hechas
-            free(instr);
-        }
-
-
     config_destroy(config);
 
     return EXIT_SUCCESS;
@@ -59,11 +51,29 @@ void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config)
             break;
     }
 
+    while (1)
+    {   
+        int tiempoUsarIO = 0;
+        int bytesRecibidos = recv(conexionKernel,&tiempoUsarIO,sizeof(int),0);
+
+        if (bytesRecibidos == sizeof(int)) //comprobamos si devuelve correctamente
+        {   
+            int flag=1;
+            usleep(tiempoUsarIO); //* simulamos operación 
+            send(conexionKernel,&flag,sizeof(flag),0);
+        }
+    } 
+    
+
     liberar_conexion(conexionKernel);
-    return NULL;
 }
 
 void procesar_instruccion(unsigned int tiempoUsandoDispositivo)
     {
         usleep(tiempoUsandoDispositivo);  //!fijarse con CPU que tipo pasan
     }
+
+unsigned int recibir_instruccionDeKernel(int socketKernel){
+    //!desarrollar
+}
+
