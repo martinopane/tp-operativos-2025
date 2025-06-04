@@ -1,7 +1,5 @@
 #ifndef UTILS_HELLO_H_
 #define UTILS_HELLO_H_
-#define READ 2
-#define WRITE 3
 #include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -93,6 +91,7 @@ typedef struct {
     Estado* ME[5];
     estado estadoActual;
 } PCB;
+
 //PCB===============================================================================
 
 //KERNEL MEMORIA CONEXION===========================================================

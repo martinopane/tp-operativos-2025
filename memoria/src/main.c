@@ -2,9 +2,10 @@
 #include "main.h"
 #define ver "v1.0"
 #define PEDIR_INSTRUCCION 1
-#define INICIAR_PROCESO 200
+#define READ 2
+#define WRITE 3
 t_log* loggerMemoria = NULL;
-
+int pid_counter = 1;
 
 int main(void) {
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
@@ -159,33 +160,9 @@ void* atender_cpu(void* args) {
         }
     }
 
+    int cliente_fd = cliente->cliente_fd;
     close(cliente_fd);
     return NULL;
-}
-char* obtener_instruccion_mock(int pid, int pc) {
-
-    switch (pc) {
-        case 0:
-            return strdup("NOOP");
-        case 1:
-            return strdup("NOOP");
-        case 2:
-            return strdup("IO 2000"); // 2000 ms de IO
-        case 3:
-            return strdup("INIT_PROC proceso1 256"); // Crear un proceso ficticio
-        case 4:
-            return strdup("DUMP_MEMORY"); // Pedido de volcado de memoria
-        case 5:
-            return strdup("GOTO 2"); // Salta hacia PC=2
-        case 6:
-            return strdup("READ 0 20"); // Leer 20 bytes desde dirección 0
-        case 7:
-            return strdup("WRITE 0 TESTDATA"); // Escribir "TESTDATA" en dirección 0
-        case 8:
-            return strdup("EXIT"); // Finaliza el proceso
-        default:
-            return strdup("EXIT"); // Si no reconozco, terminar
-    }
 }
 
 void* atender_kernel(void* args) {
@@ -210,50 +187,75 @@ void* atender_kernel(void* args) {
         return NULL;
     }
 
-    log_info(loggerMemoria, "Kernel conectado: %s (%s)", saludo->identificador, saludo->conexionType);
-    free(saludo);
+    log_info(loggerMemoria, "Kernel conectado - Tipo: %s", saludo->conexionType);
 
-    // Esperamos mensajes del Kernel
-    while (1) {
-        uint32_t cod_op;
-        if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
-            log_error(loggerMemoria, "Kernel se desconectó.");
-            break;
-        }
+    // Ahora diferenciás por tipo de conexión
 
-        switch (cod_op) {
-            case INICIAR_PROCESO: {
-                // Recibir tamaño
-                uint32_t size;
-                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
-
-                // Recibir contenido
-                void* buffer = malloc(size);
-                if (recv(cliente_fd, buffer, size, 0) <= 0) {
-                    log_error(loggerMemoria, "Fallo al recibir el Proceso.");
-                    free(buffer);
-                    break;
-                }
-
-                // Deserializar el proceso
-                Proceso* proceso = deserializar_proceso(buffer);
-                log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
-                free(buffer);
-
-                destruir_proceso(proceso);
-                break;
-            }
-
-            default:
-                log_warning(loggerMemoria, "Operación futura de Kernel: código desconocido %d", cod_op);
-                break;
-        }
+    if (strcmp(saludo->conexionType, "Bidireccional") == 0) {
+    // Recibir tamaño del proceso
+    uint32_t size;
+    if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
+        log_error(loggerMemoria, "Error al recibir size del Proceso");
+        close(cliente_fd);
+        return NULL;
     }
 
+    void* buffer = malloc(size);
+    if (recv(cliente_fd, buffer, size, 0) <= 0) {
+        log_error(loggerMemoria, "Error al recibir el Proceso serializado");
+        free(buffer);
+        close(cliente_fd);
+        return NULL;
+    }
+
+    Proceso* proceso = deserializar_proceso(buffer);
+    log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
+    free(buffer);
+
+    int pid_asignado = 0;
+    pid_asignado = pid_counter;
+    pid_counter++;
+
+    // TODO: Guardar el proceso en una tabla por PID
+    log_info(loggerMemoria, "Se asignó PID %d al nuevo proceso", pid_asignado);
+    // Chequear si hay espacio
+    // if (hay_espacio_en_memoria(proceso->tamanio)) {
+
+    //     pid_asignado = pid_counter;
+    //     pid_counter++;
+
+    //     // TODO: Guardar el proceso en una tabla por PID
+    //     log_info(loggerMemoria, "Se asignó PID %d al nuevo proceso", pid_asignado);
+    // } else {
+    //     log_info(loggerMemoria, "No hay espacio suficiente para el proceso. Se devuelve PID 0.");
+    // }
+
+    send(cliente_fd, &pid_asignado, sizeof(int), 0);
+
+    destruir_proceso(proceso);
+}
+    
+    else if (strcmp(saludo->conexionType, "Emisor") == 0) {
+        int pid;
+        if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
+            log_error(loggerMemoria, "Error al recibir PID a liberar");
+            close(cliente_fd);
+            return NULL;
+        }
+
+        log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
+        // liberar_memoria(pid);
+        // TODO: eliminar entrada de ese PID de tus estructuras
+    } 
+    
+    else {
+        log_warning(loggerMemoria, "Tipo de conexión no reconocida: %s", saludo->conexionType);
+    }
+
+    free(saludo);
     close(cliente_fd);
     return NULL;
 }
-
 void aceptar_conexiones(int server_fd, char* version) {
     while (1) {
         int cliente_fd = accept(server_fd, NULL, NULL);
@@ -306,5 +308,30 @@ void* aceptar_conexiones_wrapper(void* args) {
     return NULL;
 }
 
+char* obtener_instruccion_mock(int pid, int pc) {
+
+    switch (pc) {
+        case 0:
+            return strdup("NOOP");
+        case 1:
+            return strdup("NOOP");
+        case 2:
+            return strdup("IO 2000"); // 2000 ms de IO
+        case 3:
+            return strdup("INIT_PROC proceso1 256"); // Crear un proceso ficticio
+        case 4:
+            return strdup("DUMP_MEMORY"); // Pedido de volcado de memoria
+        case 5:
+            return strdup("GOTO 2"); // Salta hacia PC=2
+        case 6:
+            return strdup("READ 0 20"); // Leer 20 bytes desde dirección 0
+        case 7:
+            return strdup("WRITE 0 TESTDATA"); // Escribir "TESTDATA" en dirección 0
+        case 8:
+            return strdup("EXIT"); // Finaliza el proceso
+        default:
+            return strdup("EXIT"); // Si no reconozco, terminar
+    }
+}
 
 
