@@ -39,8 +39,9 @@ typedef struct
     t_log_level logLevel;
 }LiberarPCB;
 
-void mandarPCBALiberar(char*,char*,PCB pcb);
+void mandarPCBALiberar(char*,char*,int PID);
 void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
+int preguntarEspacioMemoria(Proceso,char*,char*);
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);

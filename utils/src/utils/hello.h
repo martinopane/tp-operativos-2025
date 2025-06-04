@@ -123,8 +123,6 @@ typedef struct{
     char* IP;
 } ProcesoReady;
 
-bool preguntarEspacioMemoria(Proceso,char*,char*);
-
 typedef struct SubColaExit{
 
     PCB datoPCB;

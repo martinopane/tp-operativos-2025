@@ -41,15 +41,14 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         Proceso proceso;
         proceso.path = pseudocodigo;
         proceso.tamanio = tamanioPseudocodigo;
-        SubColaNew* subColaNew;
-        subColaNew->proceso = proceso;
-        colaNewEnqueue(colaNew,subColaNew);
+        PCB pcbANew;
+        colaNewEnqueue(colaNew,pcbANew,proceso);
         sem_post(&semaforoColaNew);
 
     //TODO GESTIONAR IO
     
     //** hacer largo plazo entrada
-        ProcesoReady* procesoReady;
+        ProcesoReady* procesoReady = malloc(sizeof(ProcesoReady));
         procesoReady->IP = IPMemoria;
         procesoReady->PUERTO = puertoMemoria;
         procesoReady->tipoDeProtocoloNew = protocoloNew;
@@ -59,7 +58,7 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoLiberar,procesoReady);
 
     //** hacer corto plazo
-        hilo_servidorCPU* hiloServidorCPU;
+        hilo_servidorCPU* hiloServidorCPU = malloc(sizeof(hilo_servidorCPU));
         hiloServidorCPU->logLevel = logLevel;
         hiloServidorCPU->protocolo = protocoloReady;
         hiloServidorCPU->PUERTODISPATCH = puertoDispatch;
@@ -69,10 +68,10 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         pthread_create(&hiloCortoPlazo,NULL,funcion_servidorCPU,hiloServidorCPU);
 
     //** hacer largo plazo EXIT
-        LiberarPCB *liberarPCB;
+        LiberarPCB *liberarPCB = malloc(sizeof(LiberarPCB));
         liberarPCB->IP=IPMemoria;
         liberarPCB->PUERTO=puertoMemoria;
-        liberarPCB->logLevel=logLevel;
+        liberarPCB->logLevel=log_level_from_string(logLevel);
         
         pthread_t hiloLargoPlazoExit;
         pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,liberarPCB);

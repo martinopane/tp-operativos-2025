@@ -127,8 +127,6 @@ void* planificacionLargoPlazoMemoria(void* arg){
     char* protocoloNew = procesoReady.tipoDeProtocoloNew;
     char* protocoloReady = procesoReady.tipoDeProtocoloReady;
     free(arg);
-    
-    int inicializarPID = 1;
 
     while(1){
         sem_wait(&semaforoColaNew);
@@ -138,16 +136,16 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
         PCB pcbActual = procesoActual->datoPCB;
 
-        bool hayEspacio = preguntarEspacioMemoria(procesoActual->proceso,IPMEMORIA,PUERTOMEMORIA);
+        int inicializarPID = preguntarEspacioMemoria(procesoActual->proceso,IPMEMORIA,PUERTOMEMORIA);
 
         if (strcmp(protocoloNew, "FIFO") == 0) {
-            while(!hayEspacio){
+            while(!inicializarPID){
                 sem_wait(&semaforoSeLiberoMemoria);
-                hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
+                inicializarPID = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
             }
         } 
         else if (strcmp(protocoloNew, "PMCP") == 0) {
-            while(!hayEspacio){
+            while(!inicializarPID){
                 sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
                 sem_post(&mutexNew);
@@ -158,12 +156,11 @@ void* planificacionLargoPlazoMemoria(void* arg){
                 procesoActual = colaNewDequeue(colaNew);
                 sem_post(&mutexNew);
                 pcbActual = procesoActual->datoPCB;
-                hayEspacio = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
+                inicializarPID = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
             }
         }
 
         pcbActual.PID = inicializarPID;
-        inicializarPID++;
         pcbActual.PC=0;
         for (int i = 0; i < 5; i++) {
             
@@ -271,7 +268,7 @@ void* planificacionLargoPlazoLiberar(void* arg){
         sem_wait(&mutexExit);
         PCB pcb = colaExitDequeue(colaExit);
         sem_post(&mutexExit);
-        //mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb);
+        mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb.PID);
         mostrarMetricasDeEstado(logger,pcb);
 
         int val;
@@ -304,25 +301,47 @@ void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
         log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[EXIT]);
 }
 
-void mandarPCBALiberar(char* IP, char* PUERTO,PCB pcb){
+void mandarPCBALiberar(char* IP, char* PUERTO,int PID){
 
     int socket = crear_conexion(IP,PUERTO);
     int respuesta = mandarHandshake("Kernel","Emisor", ver,socket);
     if(respuesta != 1){
         t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
         log_error(logger,"Algo malio sal al intentar liberar el PCB");
+        log_destroy(logger);
         close(socket);
     }
     else{
 
-        int bytes = 0;
-        void* aMandar = serializar_pcb(&pcb,&bytes);
-        send(socket,aMandar,bytes,0);
+        send(socket,&PID,sizeof(int),0);
         close(socket);
-        free(aMandar);
     }
 
 }
 
-bool preguntarEspacioMemoria(Proceso,char* IP, char* PUERTO){ return true;}
+int preguntarEspacioMemoria(Proceso proceso,char* IP, char* PUERTO){ 
+
+    int socketMemoria = crear_conexion(IP,PUERTO);
+    int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,socketMemoria);
+    int buffer;
+
+    if(confirmacion != 1){
+        t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Algo malio sal al intentar liberar el PCB");
+        log_destroy(logger);
+        close(socketMemoria);
+        buffer = 0;
+    }
+    else{
+        uint32_t bytes = 0;
+        void* aMandar = serializar_proceso(&proceso,&bytes);
+        send(socketMemoria,aMandar,bytes,0);
+        free(aMandar);
+
+        recv(socketMemoria, &buffer, sizeof(int), 0);
+        close(socketMemoria);
+    }
+
+    return buffer;
+}
 
