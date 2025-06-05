@@ -38,7 +38,47 @@ void colaNewEnqueue(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso) {
     }
 }
 
-void orderedInsertColaNew(ColaNew*,SubColaNew*){}
+void orderedInsertColaNew(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso){
+    SubColaNew *subcolaActual=colaNewEnqueue->primero;
+    SubColaNew *subcolaAnterior;
+    SubColaNew *aux=malloc(sizeof(SubColaNew));
+    aux->datoPCB=pcb;
+    aux->proceso=proceso;
+    aux->siguiente=NULL;
+    if(colaNewEnqueue->primero==NULL)
+    {
+        colaNewEnqueue->primero=aux;
+        colaNewEnqueue->ultimo=aux;
+    }
+    else if (subcolaActual->proceso.tamanio > proceso.tamanio)
+    {
+        aux->siguiente=subcolaActual;
+        colaNewEnqueue->primero=aux;
+
+           if (subcolaActual->siguiente == NULL) { //si hay un solo nodo
+                colaNewEnqueue->ultimo = subcolaActual;
+            }
+    }
+    else
+    {   
+        subcolaAnterior=subcolaActual;
+        subcolaActual=subcolaActual->siguiente;
+        while (subcolaActual!=NULL)
+        {
+
+            if (subcolaActual->proceso.tamanio > proceso.tamanio)
+            {
+                aux->siguiente=subcolaActual;
+                subcolaAnterior->siguiente=aux;
+                return;
+            }
+            subcolaAnterior=subcolaActual;
+            subcolaActual=subcolaActual->siguiente;
+        }
+            subcolaAnterior->siguiente = aux;
+            colaNewEnqueue->ultimo = aux;
+    }
+}
 
 
 ColaReady* getColaReady(){
@@ -74,7 +114,8 @@ PCB colaReadyDequeue(ColaReady* colaReadyDequeue) {
     return pcbADevolver;
 }
 
-void orderedInsertColaReady(ColaReady*, PCB){}
+void orderedInsertColaReady(ColaReady*, PCB){
+}
 
 
 ColaExit* getColaExit(){

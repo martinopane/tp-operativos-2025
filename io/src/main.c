@@ -18,6 +18,15 @@ int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argume
     
     //TODO hacer loggers para los dis IO
 
+    t_log *logger = log_create();
+    
+    logger = log_create(nombreDispIO,"crearlogger" ,1,LOG_LEVEL_INFO);
+
+    if (logger == NULL) 
+		{
+			abort();
+		}
+
     conectar_Disp_IO_Kernel(nombreDispIO,config,logger);
 
     config_destroy(config);
@@ -72,12 +81,4 @@ void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log logger);
     liberar_conexion(conexionKernel);
 }
 
-void procesar_instruccion(unsigned int tiempoUsandoDispositivo)
-    {
-        usleep(tiempoUsandoDispositivo);  //!fijarse con CPU que tipo pasan
-    }
-
-unsigned int recibir_instruccionDeKernel(int socketKernel){
-    //!desarrollar
-}
 

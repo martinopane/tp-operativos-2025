@@ -42,6 +42,7 @@ typedef struct
 void mandarPCBALiberar(char*,char*,int PID);
 void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
 int preguntarEspacioMemoria(Proceso,char*,char*);
+MandarCPU mandarACPU(PCB pcb,int socketDispatch);
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);

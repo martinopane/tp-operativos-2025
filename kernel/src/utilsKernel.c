@@ -216,36 +216,32 @@ void* planificaionCortoPlazo(void* arg){
             sem_post(&mutexReady);
 
             pcbDeque.MT[EXEC]++;
-            int bytes = 0;
-            void* aMandar = serializar_pcb(&pcbDeque,&bytes);
-            send(socketDispatch,aMandar,bytes,0);
 
-            void* buffer = NULL;
-            recv(socketDispatch, buffer, bytes, 0);
-            PCB pcb = *deserializar_pcb(buffer);
+            MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
             if(0 /*Va a susp*/){
                 //Mediano plazo
             }
-            else if(pcb.estadoActual == EXIT){
-                pcb.MT[EXIT]++;
+            else if(mandarCPU.pcb.estadoActual == EXIT){
+                mandarCPU.pcb.MT[EXIT]++;
                 sem_wait(&mutexExit);
-                colaExitEnqueue(colaExit,pcb);
+                colaExitEnqueue(colaExit,mandarCPU.pcb);
                 sem_post(&mutexExit);
                 sem_post(&semaforoColaExit);
             }
-            else if(pcb.estadoActual == READY){
-                pcb.MT[READY]++;
+            else if(mandarCPU.pcb.estadoActual == READY){
+
+                mandarCPU.pcb.MT[READY]++;
 
                 if(strcmp(protocolo, "FIFO") == 0){
                     sem_wait(&mutexReady);
-                    colaReadyEnqueue(colaReady,pcb);
+                    colaReadyEnqueue(colaReady,mandarCPU.pcb);
                     sem_post(&mutexReady);
                     sem_post(&semaforoColaReady);
                 }
                 else if(strcmp(protocolo, "SJF") == 0){
                     sem_wait(&mutexReady);
-                    orderedInsertColaReady(colaReady,pcb);
+                    orderedInsertColaReady(colaReady,mandarCPU.pcb);
                     sem_post(&mutexReady);
                     sem_post(&semaforoColaReady);
                 }
@@ -345,3 +341,34 @@ int preguntarEspacioMemoria(Proceso proceso,char* IP, char* PUERTO){
     return buffer;
 }
 
+MandarCPU mandarACPU(PCB pcb,int socketDispatch){
+    
+    send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
+    send(socketDispatch,&pcb.PC,sizeof(pcb.PC),0);
+
+    int recvPID;
+    recv(socketDispatch,&recvPID,sizeof(pcb.PID),0);
+
+    int recvPC;
+    recv(socketDispatch,&recvPC,sizeof(pcb.PC),0);
+
+    char motivo[20];
+    recv(socketDispatch,motivo,sizeof(char[20]),0);
+
+    if(pcb.PID != recvPID)
+    {
+        t_log* logger = log_create("kernel.log","logErrorCPU",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Los PID no coinciden");
+        log_destroy(logger);
+        close(socketDispatch);
+        abort();
+    }
+    
+    pcb.PC=recvPC;
+
+    MandarCPU mandarACpu;
+    strcpy(mandarACpu.motivo,motivo)
+    mandarACpu.pcb=pcb;
+
+    return mandarACpu;
+}

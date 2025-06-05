@@ -1,5 +1,7 @@
 #ifndef UTILS_HELLO_H_
 #define UTILS_HELLO_H_
+#define READ 2
+#define WRITE 3
 #include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -91,7 +93,6 @@ typedef struct {
     Estado* ME[5];
     estado estadoActual;
 } PCB;
-
 //PCB===============================================================================
 
 //KERNEL MEMORIA CONEXION===========================================================
@@ -121,6 +122,7 @@ typedef struct{
     char* PUERTO;
     char* IP;
 } ProcesoReady;
+
 
 typedef struct SubColaExit{
 
@@ -157,15 +159,19 @@ typedef struct
     SubColaReady *primero;
     SubColaReady *ultimo;
 }ColaReady;
+
+typedef struct
+{
+    PCB pcb;
+    char motivo[20];
+}MandarCPU;
+
 //KERNEL CPU CONEXION===========================================================
 
 PCB* deserializar_pcb(void* stream);
 void* serializar_pcb(PCB* pcb, int* bytes);
 //void destruir_lista_estado(listaEstado* lista);
 void destruir_pcb(PCB* pcb);
-void destruir_proceso(Proceso* proceso);
-Proceso* deserializar_proceso(void* buffer);
-void* serializar_proceso(Proceso* p, uint32_t* bytes);
 int mandarHandshake(char*,char*,char*,int);
 handshake* recibirHandshake(int,char*);
 
@@ -194,3 +200,10 @@ void terminar_programa(int conexion, t_log* logger, t_config* config);
 
 void* funcion_servidor(void* arg);
 #endif
+
+//*IO
+typedef struct{
+    int pid;
+    uint32_t tiempo_uso_IO;
+}t_info_IO;
+
