@@ -12,6 +12,10 @@
 #include <pthread.h>
 #include <semaphore.h>
 
+extern ColaNew* colaRecienIngresados; 
+extern sem_t semaforoColaRecienIngresados;
+extern sem_t mutexRecienIngresados;
+
 extern ColaNew* colaNew;
 extern sem_t semaforoColaNew;
 extern sem_t mutexNew;
@@ -43,6 +47,8 @@ void mandarPCBALiberar(char*,char*,int PID);
 void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
 int preguntarEspacioMemoria(Proceso,char*,char*);
 MandarCPU mandarACPU(PCB pcb,int socketDispatch);
+PCB inicializarPCB(int PID);
+void freePCB(PCB);
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
@@ -54,9 +60,9 @@ void* planificacionLargoPlazoLiberar(void* arg);
 void* planificaionCortoPlazo(void* arg);
 
 ColaNew* getColaNew();
-void colaNewEnqueue(ColaNew*,PCB,Proceso);
-SubColaNew* colaNewDequeue(ColaNew*);
-void orderedInsertColaNew(ColaNew*,SubColaNew*);
+void colaNewEnqueue(ColaNew*,Proceso);
+Proceso colaNewDequeue(ColaNew*);
+void orderedInsertColaNew(ColaNew*,Proceso);
 
 ColaReady* getColaReady();
 void colaReadyEnqueue(ColaReady*,PCB);

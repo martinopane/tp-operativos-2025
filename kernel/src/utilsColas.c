@@ -9,22 +9,18 @@ ColaNew* getColaNew(){
     return colaNewReturn;
 }
 
-SubColaNew* colaNewDequeue(ColaNew* colaNewDequeue) {
+Proceso colaNewDequeue(ColaNew* colaNewDequeue) {
     
-    if(colaNewDequeue->primero == NULL) {
-        return NULL;
-    }
-    else {
-        SubColaNew* subColaNewReturn = colaNewDequeue->primero;
-        colaNewDequeue->primero = subColaNewReturn->siguiente;
-        return subColaNewReturn;
-    }
+    SubColaNew* aux = colaNewDequeue->primero;
+    Proceso procesoReturn = aux->proceso;
+    colaNewDequeue->primero = aux->siguiente;
+    free(aux);
+    return procesoReturn;
 }
 
-void colaNewEnqueue(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso) {
+void colaNewEnqueue(ColaNew* colaNewEnqueue, Proceso proceso) {
 
     SubColaNew* subColaNewEnqueue = malloc(sizeof(SubColaNew));
-    subColaNewEnqueue->datoPCB = pcb;
     subColaNewEnqueue->proceso = proceso;
     subColaNewEnqueue->siguiente = NULL;
 
@@ -38,46 +34,44 @@ void colaNewEnqueue(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso) {
     }
 }
 
-void orderedInsertColaNew(ColaNew* colaNewEnqueue,PCB pcb, Proceso proceso){
-    SubColaNew *subcolaActual=colaNewEnqueue->primero;
-    SubColaNew *subcolaAnterior;
-    SubColaNew *aux=malloc(sizeof(SubColaNew));
-    aux->datoPCB=pcb;
-    aux->proceso=proceso;
-    aux->siguiente=NULL;
-    if(colaNewEnqueue->primero==NULL)
-    {
-        colaNewEnqueue->primero=aux;
-        colaNewEnqueue->ultimo=aux;
-    }
-    else if (subcolaActual->proceso.tamanio > proceso.tamanio)
-    {
-        aux->siguiente=subcolaActual;
-        colaNewEnqueue->primero=aux;
+void orderedInsertColaNew(ColaNew* colaNewEnqueue, Proceso proceso){
+    SubColaNew *subcolaActual = colaNewEnqueue->primero;
+    SubColaNew *subcolaAnterior = NULL;
+    SubColaNew *aux = malloc(sizeof(SubColaNew));
+    aux->proceso = proceso;
+    aux->siguiente = NULL;
 
-           if (subcolaActual->siguiente == NULL) { //si hay un solo nodo
-                colaNewEnqueue->ultimo = subcolaActual;
-            }
+    // Lista vacía
+    if (colaNewEnqueue->primero == NULL) {
+        colaNewEnqueue->primero = aux;
+        colaNewEnqueue->ultimo = aux;
+        return;
     }
-    else
-    {   
-        subcolaAnterior=subcolaActual;
-        subcolaActual=subcolaActual->siguiente;
-        while (subcolaActual!=NULL)
-        {
 
-            if (subcolaActual->proceso.tamanio > proceso.tamanio)
-            {
-                aux->siguiente=subcolaActual;
-                subcolaAnterior->siguiente=aux;
-                return;
-            }
-            subcolaAnterior=subcolaActual;
-            subcolaActual=subcolaActual->siguiente;
-        }
+    // Insertar al inicio si el proceso es más pequeño
+    if (subcolaActual->proceso.tamanio > proceso.tamanio) {
+        aux->siguiente = subcolaActual;
+        colaNewEnqueue->primero = aux;
+        return;
+    }
+
+    // Insertar en medio o final
+    subcolaAnterior = subcolaActual;
+    subcolaActual = subcolaActual->siguiente;
+
+    while (subcolaActual != NULL) {
+        if (subcolaActual->proceso.tamanio > proceso.tamanio) {
+            aux->siguiente = subcolaActual;
             subcolaAnterior->siguiente = aux;
-            colaNewEnqueue->ultimo = aux;
+            return;
+        }
+        subcolaAnterior = subcolaActual;
+        subcolaActual = subcolaActual->siguiente;
     }
+
+    // Insertar al final
+    subcolaAnterior->siguiente = aux;
+    colaNewEnqueue->ultimo = aux;
 }
 
 

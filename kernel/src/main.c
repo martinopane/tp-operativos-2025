@@ -4,17 +4,20 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
 
     //**inicializar TODAS las cosas
         //Iniciar las colas
+            colaRecienIngresados = getColaNew();
             colaNew=getColaNew();
             colaReady=getColaReady();
             colaExit=getColaExit();
 
         //Iniciar los semaforos
+            sem_init(&semaforoColaRecienIngresados, 0, 0);
             sem_init(&semaforoColaNew, 0, 0);
             sem_init(&semaforoColaReady, 0, 0);
             sem_init(&semaforoColaExit, 0, 0);
             sem_init(&semaforoSeLiberoMemoria, 0, 0);
 
         //Iniciar los mutex
+            sem_init(&mutexRecienIngresados, 0, 1);
             sem_init(&mutexReady, 0, 1);
             sem_init(&mutexNew, 0, 1);
             sem_init(&mutexExit, 0, 1);
@@ -41,8 +44,7 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         Proceso proceso;
         proceso.path = pseudocodigo;
         proceso.tamanio = tamanioPseudocodigo;
-        PCB pcbANew;
-        colaNewEnqueue(colaNew,pcbANew,proceso);
+        colaNewEnqueue(colaNew,proceso);
         sem_post(&semaforoColaNew);
 
     //TODO GESTIONAR IO

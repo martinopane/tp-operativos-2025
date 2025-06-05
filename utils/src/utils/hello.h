@@ -101,11 +101,9 @@ typedef struct
 {
     char* path;
     long tamanio;
-    //! como deberiamos hacer el proceso?
 }Proceso;
 
 typedef struct SubColaNew {
-    PCB datoPCB;
     struct SubColaNew *siguiente; // ✅ puntero a sí misma
     Proceso proceso;
 } SubColaNew;

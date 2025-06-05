@@ -1,6 +1,10 @@
 #include "main.h"
 #define ver "v1.0"
 
+ColaNew* colaRecienIngresados = NULL; 
+sem_t semaforoColaRecienIngresados;
+sem_t mutexRecienIngresados;
+
 ColaNew* colaNew = NULL;  
 sem_t semaforoColaNew;
 sem_t mutexNew;
@@ -122,74 +126,170 @@ void* conectar_kernel_memoria(void *arg){
 
 void* planificacionLargoPlazoMemoria(void* arg){
     ProcesoReady  procesoReady = *( ProcesoReady*) arg;
-    char* IPMEMORIA = procesoReady.IP;
-    char* PUERTOMEMORIA = procesoReady.PUERTO;
-    char* protocoloNew = procesoReady.tipoDeProtocoloNew;
-    char* protocoloReady = procesoReady.tipoDeProtocoloReady;
-    free(arg);
+    char* IPMEMORIA = strdup(procesoReady.IP);
+    char* PUERTOMEMORIA = strdup(procesoReady.PUERTO);
+    char* protocoloNew = strdup(procesoReady.tipoDeProtocoloNew);
+    char* protocoloReady = strdup(procesoReady.tipoDeProtocoloReady);
 
-    while(1){
-        sem_wait(&semaforoColaNew);
-        sem_wait(&mutexNew);
-        SubColaNew* procesoActual = colaNewDequeue(colaNew);
-        sem_post(&mutexNew);
+    if (strcmp(protocoloNew, "FIFO") == 0){
+        free(arg);
 
-        PCB pcbActual = procesoActual->datoPCB;
+        while(1){
+            sem_wait(&semaforoColaNew);
+            sem_wait(&mutexNew);
+            Proceso procesoActual = colaNewDequeue(colaNew);
+            sem_post(&mutexNew);
 
-        int inicializarPID = preguntarEspacioMemoria(procesoActual->proceso,IPMEMORIA,PUERTOMEMORIA);
+            int inicializarPID = preguntarEspacioMemoria(procesoActual,IPMEMORIA,PUERTOMEMORIA);
 
-        if (strcmp(protocoloNew, "FIFO") == 0) {
             while(!inicializarPID){
                 sem_wait(&semaforoSeLiberoMemoria);
-                inicializarPID = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
+                inicializarPID = preguntarEspacioMemoria(procesoActual, IPMEMORIA,PUERTOMEMORIA);
             }
-        } 
-        else if (strcmp(protocoloNew, "PMCP") == 0) {
+
+            insertarEnReady(inicializarPID, protocoloReady);
+        }
+    }
+    else if (strcmp(protocoloNew, "PMCP") == 0){
+        pthread_t hiloRecienIngresados;
+        pthread_create(&hiloRecienIngresados,NULL,recienIngresados,arg);
+
+        while(1){
+            Proceso procesoActual;
+            int inicializarPID;
+        
+            sem_wait(&semaforoColaNew);
+            sem_wait(&mutexNew);
+            procesoActual = colaNewDequeue(colaNew);
+            sem_post(&mutexNew);
+
+            sem_wait(&semaforoSeLiberoMemoria);
+
+            int val;
+            sem_getvalue(&semaforoColaRecienIngresados, &val);
+            while(val != 0){
+                sem_getvalue(&semaforoColaRecienIngresados, &val);
+            }
+            inicializarPID = preguntarEspacioMemoria(procesoActual,IPMEMORIA,PUERTOMEMORIA);
+            
+
             while(!inicializarPID){
+
                 sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
                 sem_post(&mutexNew);
                 sem_post(&semaforoColaNew);
+
                 sem_wait(&semaforoSeLiberoMemoria);
+                sem_getvalue(&semaforoColaRecienIngresados, &val);
+                while(val != 0){
+                    sem_getvalue(&semaforoColaRecienIngresados, &val);
+                }
+
                 sem_wait(&semaforoColaNew);
                 sem_wait(&mutexNew);
                 procesoActual = colaNewDequeue(colaNew);
                 sem_post(&mutexNew);
-                pcbActual = procesoActual->datoPCB;
-                inicializarPID = preguntarEspacioMemoria(procesoActual->proceso, IPMEMORIA,PUERTOMEMORIA);
+
+                inicializarPID = preguntarEspacioMemoria(procesoActual, IPMEMORIA,PUERTOMEMORIA);
+            }
+
+            sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
+
+            insertarEnReady(inicializarPID, protocoloReady);
+        }
+    }
+    else{
+        t_log* logger = log_create("kernel.log","logErrorLargoPLazo",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Error en la planificacion de la cola NEW, protocolo invalido");
+        log_destroy(logger);
+        abort();
+    }
+
+}
+
+void* recienIngresados(void* arg){
+    ProcesoReady  procesoReady = *( ProcesoReady*) arg;
+    char* IPMEMORIA = strdup(procesoReady.IP);
+    char* PUERTOMEMORIA = strdup(procesoReady.PUERTO);
+    char* protocoloNew = strdup(procesoReady.tipoDeProtocoloNew);
+    char* protocoloReady = strdup(procesoReady.tipoDeProtocoloReady);
+    free(arg);
+
+    while(1){
+
+        sem_wait(&semaforoColaRecienIngresados);
+        sem_wait(&mutexRecienIngresados);
+        Proceso procesoActual = colaNewDequeue(colaRecienIngresados);
+        sem_post(&mutexRecienIngresados);
+
+        sem_wait(&mutexNew);
+        if(colaNew->primero->proceso.tamanio < procesoActual.tamanio){
+            sem_post(&mutexNew);
+
+            sem_wait(&mutexNew);
+            orderedInsertColaNew(colaNew, procesoActual);
+            sem_post(&mutexNew);
+            sem_post(&semaforoColaNew);
+        }
+        else{
+            sem_post(&mutexNew);
+
+            int inicializarPID = preguntarEspacioMemoria(procesoActual, IPMEMORIA,PUERTOMEMORIA);
+
+            if(inicializarPID == 0){
+                sem_wait(&mutexNew);
+                orderedInsertColaNew(colaNew, procesoActual);
+                sem_post(&mutexNew);
+                sem_post(&semaforoColaNew);
+            }
+            else{
+                insertarEnReady(inicializarPID, protocoloReady);
             }
         }
-
-        pcbActual.PID = inicializarPID;
-        pcbActual.PC=0;
-        for (int i = 0; i < 5; i++) {
-            
-            pcbActual.MT[i] = 0;
-        }
-        for (int i = 0; i < 5; i++) {
-            pcbActual.ME[i] = malloc(sizeof(Estado));
-            pcbActual.ME[i]->tipo = i;
-            pcbActual.ME[i]->cantidadDeVecesQueEntro = 0;
-        }
-        pcbActual.ME[NEW]->cantidadDeVecesQueEntro++;
-        pcbActual.ME[READY]->cantidadDeVecesQueEntro++;
-        pcbActual.estadoActual = READY;
-
-        if (strcmp(protocoloReady, "FIFO") == 0) {
-            sem_wait(&mutexReady);
-            colaReadyEnqueue(colaReady, pcbActual);
-            sem_post(&mutexReady);
-            sem_post(&semaforoColaReady);
-        }
-        else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
-            sem_wait(&mutexReady);
-            orderedInsertColaReady(colaReady, pcbActual);
-            sem_post(&mutexReady);
-            sem_post(&semaforoColaReady);
-        }
-
-        free(procesoActual);
     }
+}
+
+int insertarEnReady(int inicializarPID, char* protocoloReady){
+
+    PCB pcbActual = inicializarPCB(inicializarPID);
+
+    if (strcmp(protocoloReady, "FIFO") == 0) {
+        sem_wait(&mutexReady);
+        colaReadyEnqueue(colaReady, pcbActual);
+        sem_post(&mutexReady);
+        sem_post(&semaforoColaReady);
+    }
+    else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
+        sem_wait(&mutexReady);
+        orderedInsertColaReady(colaReady, pcbActual);
+        sem_post(&mutexReady);
+        sem_post(&semaforoColaReady);
+    }
+
+    free(procesoActual.path);
+}
+
+PCB inicializarPCB(int PID){
+
+    PCB pcbActual;
+
+    pcbActual.PID = PID;
+    pcbActual.PC=0;
+    
+    for (int i = 0; i < 5; i++) {
+        pcbActual.MT[i] = 0;
+
+        pcbActual.ME[i] = malloc(sizeof(Estado));
+        pcbActual.ME[i]->tipo = i;
+        pcbActual.ME[i]->cantidadDeVecesQueEntro = 0;
+    }
+
+    pcbActual.ME[NEW]->cantidadDeVecesQueEntro++;
+    pcbActual.ME[READY]->cantidadDeVecesQueEntro++;
+    pcbActual.estadoActual = READY;
+
+    return pcbActual;
 }
 
 void* planificaionCortoPlazo(void* arg){
@@ -206,8 +306,7 @@ void* planificaionCortoPlazo(void* arg){
 
         }
     }
-
-    else{
+    else if(strcmp(protocolo, "FIFO") == 0){
         while(1){
 
             sem_wait(&semaforoColaReady);
@@ -215,40 +314,35 @@ void* planificaionCortoPlazo(void* arg){
             PCB pcbDeque = colaReadyDequeue(colaReady);
             sem_post(&mutexReady);
 
+            pcbDeque.estadoActual = EXEC;
             pcbDeque.MT[EXEC]++;
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
-            if(0 /*Va a susp*/){
-                //Mediano plazo
-            }
-            else if(mandarCPU.pcb.estadoActual == EXIT){
-                mandarCPU.pcb.MT[EXIT]++;
+            if(strcmp(mandarCPU.motivo, "EXIT") == 0){
+
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
                 sem_post(&mutexExit);
                 sem_post(&semaforoColaExit);
-            }
-            else if(mandarCPU.pcb.estadoActual == READY){
-
-                mandarCPU.pcb.MT[READY]++;
-
-                if(strcmp(protocolo, "FIFO") == 0){
-                    sem_wait(&mutexReady);
-                    colaReadyEnqueue(colaReady,mandarCPU.pcb);
-                    sem_post(&mutexReady);
-                    sem_post(&semaforoColaReady);
-                }
-                else if(strcmp(protocolo, "SJF") == 0){
-                    sem_wait(&mutexReady);
-                    orderedInsertColaReady(colaReady,mandarCPU.pcb);
-                    sem_post(&mutexReady);
-                    sem_post(&semaforoColaReady);
-                }
 
             }
-            
+            //Ejecuto segun los motivos que mande CPU
+        }
+    }
+    else if(strcmp(protocolo, "SJF") == 0){
+        while(1){
+            sem_wait(&semaforoColaReady);
+            sem_wait(&mutexReady);
+            PCB pcbDeque = colaReadyDequeue(colaReady);
+            sem_post(&mutexReady);
 
+            pcbDeque.estadoActual = EXEC;
+            pcbDeque.MT[EXEC]++;
+
+            MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
+
+            //Ejecuto segun los motivos que mande CPU
         }
     }
 }
@@ -264,8 +358,10 @@ void* planificacionLargoPlazoLiberar(void* arg){
         sem_wait(&mutexExit);
         PCB pcb = colaExitDequeue(colaExit);
         sem_post(&mutexExit);
+        
         mandarPCBALiberar(liberarPCB.IP,liberarPCB.PUERTO,pcb.PID);
         mostrarMetricasDeEstado(logger,pcb);
+        freePCB(pcb);
 
         int val;
         sem_getvalue(&semaforoSeLiberoMemoria, &val);
@@ -275,6 +371,14 @@ void* planificacionLargoPlazoLiberar(void* arg){
     }
     free(liberarPCB.IP);
     free(liberarPCB.PUERTO);
+}
+
+void freePCB(PCB pcb) {
+    for (int i = 0; i < 5; i++) {
+        if (pcb.ME[i] != NULL) {
+            free(pcb.ME[i]);
+        }
+    }
 }
 
 void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
@@ -367,7 +471,7 @@ MandarCPU mandarACPU(PCB pcb,int socketDispatch){
     pcb.PC=recvPC;
 
     MandarCPU mandarACpu;
-    strcpy(mandarACpu.motivo,motivo)
+    strcpy(mandarACpu.motivo,motivo);
     mandarACpu.pcb=pcb;
 
     return mandarACpu;
