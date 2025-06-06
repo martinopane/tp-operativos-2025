@@ -15,7 +15,7 @@ void* planificaionCortoPlazo(void* arg){
 
         }
     }
-    else if(strcmp(protocolo, "FIFO") == 0){
+    else if(strcmp(protocolo, "FIFO") == 0 || strcmp(protocolo, "SJF") == 0){
         while(1){
 
             sem_wait(&semaforoColaReady);
@@ -30,15 +30,20 @@ void* planificaionCortoPlazo(void* arg){
 
             if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
+                mandarCPU.pcb.MT[EXIT]++;
+                mandarCPU.pcb.estadoActual = EXIT;
+
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
                 sem_post(&mutexExit);
                 sem_post(&semaforoColaExit);
             }
             else if(strcmp(mandarCPU.motivo, "IO") == 0){
+                recibirParametrosIO();
                 //Ejecutar IO
             }
             else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
+                Proceso init_proc = recibirParametrosINIT_PROC();
                 //Ejecutar Crear nuevo proceso 
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
