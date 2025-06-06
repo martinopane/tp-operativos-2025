@@ -6,38 +6,45 @@
 #define WRITE 3
 t_log* loggerMemoria = NULL;
 int pid_counter = 1;
-
+t_list* tabla_procesos;
+bool* paginas_ocupadas;
+int tam_memoria;
+int tam_pagina;
+int cant_paginas;
 int main(void) {
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
-    
-    
+  
+
 
     t_config* configMemoria = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/memoria/memoria.config");
-    char* puerto_cpu = config_get_string_value(configMemoria, "PUERTO_CPU");
-    char* puerto_kernel = config_get_string_value(configMemoria, "PUERTO_KERNEL");
+    char* puerto_escucha = config_get_string_value(configMemoria, "PUERTO_ESCUCHA");
+    int server_fd = iniciar_servidor(puerto_escucha, loggerMemoria);
 
-    int server_cpu = iniciar_servidor(puerto_cpu, loggerMemoria);
-    
-    int server_kernel = iniciar_servidor(puerto_kernel, loggerMemoria);
+    tabla_procesos = list_create();
+
+   
+    char* memoria;
+  
+
+   
+    tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
+    tam_pagina = config_get_int_value(config, "TAM_PAGINA");
+
+    cant_paginas = tam_memoria / tam_pagina;
+    memoria = malloc(tam_memoria);
+    paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); // todas libres inicialmente
 
 
-    pthread_t hilo_escucha_cpu, hilo_escucha_kernel;
 
-    datos_escucha_servidor* datos_cpu = malloc(sizeof(datos_escucha_servidor));
-    datos_cpu->server_fd = server_cpu;
-    datos_cpu->version = strdup(ver);
-    datos_cpu->tipo_modulo = strdup("CPU"); // nuevo
+    pthread_t hilo_escucha;
+    datos_escucha_servidor*datos = malloc(sizeof(datos_escucha_servidor));
+    datos->server_fd = server_fd;
+    datos->version = strdup(ver);
+    datos->tipo_modulo = strdup("GENERAL");
 
-    datos_escucha_servidor* datos_kernel = malloc(sizeof(datos_escucha_servidor));
-    datos_kernel->server_fd = server_kernel;
-    datos_kernel->version = strdup(ver);
-    datos_kernel->tipo_modulo = strdup("KERNEL"); // nuevo
+    pthread_create(&hilo_escucha, NULL, aceptar_conexiones_wrapper, datos);
+    pthread_join(hilo_escucha, NULL);
 
-    pthread_create(&hilo_escucha_cpu, NULL, aceptar_conexiones_wrapper, datos_cpu);
-    pthread_create(&hilo_escucha_kernel, NULL, aceptar_conexiones_wrapper, datos_kernel);
-
-    pthread_join(hilo_escucha_cpu, NULL);
-    pthread_join(hilo_escucha_kernel, NULL);
 
     config_destroy(configMemoria);
     log_destroy(loggerMemoria);  // ✅ Recién después de que terminan todos los hilos
@@ -165,6 +172,7 @@ void* atender_cpu(void* args) {
     return NULL;
 }
 
+
 void* atender_kernel(void* args) {
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
@@ -179,7 +187,7 @@ void* atender_kernel(void* args) {
 
     log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
 
-    // Handshake inicial
+    // Handshake
     handshake* saludo = recibirHandshake(cliente_fd, version);
     if (saludo == NULL) {
         log_info(loggerMemoria, "Error en handshake de Kernel");
@@ -188,53 +196,54 @@ void* atender_kernel(void* args) {
     }
 
     log_info(loggerMemoria, "Kernel conectado - Tipo: %s", saludo->conexionType);
+    free(saludo);
 
-    // Ahora diferenciás por tipo de conexión
-
+    // ------------------------------
+    // CASO 1: Proceso nuevo (bidireccional)
     if (strcmp(saludo->conexionType, "Bidireccional") == 0) {
-    // Recibir tamaño del proceso
-    uint32_t size;
-    if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
-        log_error(loggerMemoria, "Error al recibir size del Proceso");
-        close(cliente_fd);
-        return NULL;
-    }
+        uint32_t size;
+        if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
+            log_error(loggerMemoria, "Error al recibir size del Proceso");
+            close(cliente_fd);
+            return NULL;
+        }
 
-    void* buffer = malloc(size);
-    if (recv(cliente_fd, buffer, size, 0) <= 0) {
-        log_error(loggerMemoria, "Error al recibir el Proceso serializado");
+        void* buffer = malloc(size);
+        if (recv(cliente_fd, buffer, size, 0) <= 0) {
+            log_error(loggerMemoria, "Error al recibir el Proceso serializado");
+            free(buffer);
+            close(cliente_fd);
+            return NULL;
+        }
+
+        Proceso* proceso = deserializar_proceso(buffer);
         free(buffer);
-        close(cliente_fd);
-        return NULL;
+        log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
+
+        // Calcular páginas necesarias
+         tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
+         tam_pagina = config_get_int_value(config, "TAM_PAGINA");   
+         cant_paginas = tam_memoria / tam_pagina;
+        int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
+        log_info(loggerMemoria, "Se requieren %d páginas para el proceso", paginas_necesarias);
+
+        int pid_asignado = 0;
+
+        if (hay_espacio_para(paginas_necesarias,cant_paginas)) {
+            pid_asignado = pid_counter++;
+            // ⚠️ Falta implementar: reservar páginas y guardar datos reales
+            log_info(loggerMemoria, "Se asignó PID %d", pid_asignado);
+
+            // TODO: guardar en tabla de procesos si tenés una
+        } else {
+            log_warning(loggerMemoria, "No hay espacio para el proceso. Se devuelve PID 0.");
+        }
+
+        send(cliente_fd, &pid_asignado, sizeof(int), 0);
+        destruir_proceso(proceso);
     }
-
-    Proceso* proceso = deserializar_proceso(buffer);
-    log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
-    free(buffer);
-
-    int pid_asignado = 0;
-    pid_asignado = pid_counter;
-    pid_counter++;
-
-    // TODO: Guardar el proceso en una tabla por PID
-    log_info(loggerMemoria, "Se asignó PID %d al nuevo proceso", pid_asignado);
-    // Chequear si hay espacio
-    // if (hay_espacio_en_memoria(proceso->tamanio)) {
-
-    //     pid_asignado = pid_counter;
-    //     pid_counter++;
-
-    //     // TODO: Guardar el proceso en una tabla por PID
-    //     log_info(loggerMemoria, "Se asignó PID %d al nuevo proceso", pid_asignado);
-    // } else {
-    //     log_info(loggerMemoria, "No hay espacio suficiente para el proceso. Se devuelve PID 0.");
-    // }
-
-    send(cliente_fd, &pid_asignado, sizeof(int), 0);
-
-    destruir_proceso(proceso);
-}
-    
+    // ------------------------------
+    // CASO 2: Liberar proceso (emisor)
     else if (strcmp(saludo->conexionType, "Emisor") == 0) {
         int pid;
         if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
@@ -244,18 +253,20 @@ void* atender_kernel(void* args) {
         }
 
         log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
+
+        // TODO: liberar las páginas y eliminar entrada de estructuras
         // liberar_memoria(pid);
-        // TODO: eliminar entrada de ese PID de tus estructuras
     } 
-    
+    // ------------------------------
     else {
         log_warning(loggerMemoria, "Tipo de conexión no reconocida: %s", saludo->conexionType);
     }
 
-    free(saludo);
     close(cliente_fd);
     return NULL;
 }
+
+
 void aceptar_conexiones(int server_fd, char* version) {
     while (1) {
         int cliente_fd = accept(server_fd, NULL, NULL);
@@ -309,29 +320,68 @@ void* aceptar_conexiones_wrapper(void* args) {
 }
 
 char* obtener_instruccion_mock(int pid, int pc) {
+    char* pid_key = string_itoa(pid);
+    Proceso* proceso = dictionary_get(tablaProcesos, pid_key);
+    free(pid_key);
 
-    switch (pc) {
-        case 0:
-            return strdup("NOOP");
-        case 1:
-            return strdup("NOOP");
-        case 2:
-            return strdup("IO 2000"); // 2000 ms de IO
-        case 3:
-            return strdup("INIT_PROC proceso1 256"); // Crear un proceso ficticio
-        case 4:
-            return strdup("DUMP_MEMORY"); // Pedido de volcado de memoria
-        case 5:
-            return strdup("GOTO 2"); // Salta hacia PC=2
-        case 6:
-            return strdup("READ 0 20"); // Leer 20 bytes desde dirección 0
-        case 7:
-            return strdup("WRITE 0 TESTDATA"); // Escribir "TESTDATA" en dirección 0
-        case 8:
-            return strdup("EXIT"); // Finaliza el proceso
-        default:
-            return strdup("EXIT"); // Si no reconozco, terminar
+    if (proceso == NULL) {
+        log_warning(loggerMemoria, "PID %d no encontrado en la tabla de procesos", pid);
+        return strdup("EXIT");
     }
+
+    FILE* archivo = fopen(proceso->path, "r");
+    if (archivo == NULL) {
+        log_error(loggerMemoria, "No se pudo abrir el archivo: %s", proceso->path);
+        return strdup("EXIT");
+    }
+
+    char* linea = NULL;
+    size_t len = 0;
+    ssize_t read;
+    int linea_actual = 0;
+
+    while ((read = getline(&linea, &len, archivo)) != -1) {
+        if (linea_actual == pc) {
+            // Limpiar salto de línea si lo hubiera
+            string_trim_right(linea);
+            fclose(archivo);
+            return linea; // ¡No free! la retorna
+        }
+        linea_actual++;
+    }
+
+    fclose(archivo);
+    if (linea != NULL) free(linea);
+
+    log_warning(loggerMemoria, "No hay línea %d en el archivo %s", pc, proceso->path);
+    return strdup("EXIT");
+}
+void liberar_memoria(int pid) {
+    char* pid_key = string_itoa(pid);
+    Proceso* proceso = dictionary_remove(tablaProcesos, pid_key);
+
+    if (proceso != NULL) {
+        destruir_proceso(proceso);
+        log_info(loggerMemoria, "Proceso con PID %d eliminado de memoria", pid);
+    } else {
+        log_warning(loggerMemoria, "PID %d no encontrado en memoria", pid);
+    }
+
+    free(pid_key);
 }
 
+bool hay_espacio_para(int paginas_necesarias,int cant_paginas) {
+    int libres = 0;
 
+    for (int i = 0; i < cant_paginas; i++) {
+        if (!paginas_ocupadas[i]) {
+            libres++;
+        }
+
+        if (libres >= paginas_necesarias) {
+            return true;
+        }
+    }
+
+    return false;
+}
