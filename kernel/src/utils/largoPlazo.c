@@ -8,6 +8,14 @@ void* planificacionLargoPlazoMemoria(void* arg){
     char* protocoloNew = strdup(procesoReady.tipoDeProtocoloNew);
     char* protocoloReady = strdup(procesoReady.tipoDeProtocoloReady);
 
+    void (*estrategiaDeEncolado)(ColaReady*, PCB);
+    if(strcmp(protocoloReady, "FIFO") == 0){
+        estrategiaDeEncolado = colaReadyEnqueue;
+    }
+    else{
+        estrategiaDeEncolado = orderedInsertColaReady;
+    }
+
     if (strcmp(protocoloNew, "FIFO") == 0){
         free(arg);
 
@@ -24,7 +32,8 @@ void* planificacionLargoPlazoMemoria(void* arg){
                 inicializarPID = preguntarEspacioMemoria(procesoActual, IPMEMORIA,PUERTOMEMORIA);
             }
 
-            insertarEnReady(inicializarPID, protocoloReady);
+            insertarEnReady(inicializarPID, estrategiaDeEncolado);
+            free(procesoActual.path);
         }
     }
     else if (strcmp(protocoloNew, "PMCP") == 0){
@@ -73,7 +82,8 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
             sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
-            insertarEnReady(inicializarPID, protocoloReady);
+            insertarEnReady(inicializarPID, estrategiaDeEncolado);
+            free(procesoActual.path);
         }
     }
     else{
@@ -127,24 +137,15 @@ void* recienIngresados(void* arg){
     }
 }
 
-int insertarEnReady(int inicializarPID, char* protocoloReady){
+void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB)){
 
     PCB pcbActual = inicializarPCB(inicializarPID);
 
-    if (strcmp(protocoloReady, "FIFO") == 0) {
-        sem_wait(&mutexReady);
-        colaReadyEnqueue(colaReady, pcbActual);
-        sem_post(&mutexReady);
-        sem_post(&semaforoColaReady);
-    }
-    else if ((strcmp(protocoloReady, "SJF") == 0) || (strcmp(protocoloReady, "SRT") == 0)) {
-        sem_wait(&mutexReady);
-        orderedInsertColaReady(colaReady, pcbActual);
-        sem_post(&mutexReady);
-        sem_post(&semaforoColaReady);
-    }
+    sem_wait(&mutexReady);
+    estrategia(colaReady, pcbActual);
+    sem_post(&mutexReady);
+    sem_post(&semaforoColaReady);
 
-    free(procesoActual.path);
 }
 
 int preguntarEspacioMemoria(Proceso proceso,char* IP, char* PUERTO){ 

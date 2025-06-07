@@ -4,7 +4,6 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
 
     //**inicializar TODAS las cosas
         //Iniciar las colas
-            colaRecienIngresados = getColaNew();
             colaNew=getColaNew();
             colaReady=getColaReady();
             colaExit=getColaExit();
@@ -31,6 +30,10 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
         char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
         char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
+
+        if(strcmp(protocoloNew, "PMCP") == 0){
+            colaRecienIngresados = getColaNew();
+        }
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
         char* leido;	

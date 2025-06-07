@@ -49,6 +49,7 @@ int preguntarEspacioMemoria(Proceso,char*,char*);
 MandarCPU mandarACPU(PCB pcb,int socketDispatch);
 PCB inicializarPCB(int PID);
 void freePCB(PCB);
+void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB));
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
