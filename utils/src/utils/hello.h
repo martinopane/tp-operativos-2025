@@ -11,8 +11,10 @@
 #include<netdb.h>
 #include<string.h>
 #include<commons/log.h>
+#include<commons/string.h>
 #include<commons/config.h>
 #include<commons/collections/list.h>
+#include<commons/collections/dictionary.h>
 #include<assert.h>
 #include <readline/readline.h>
 
