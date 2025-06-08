@@ -3,31 +3,41 @@
 
 void* planificaionCortoPlazo(void* arg){
     CortoPlazo  cortoPlazo = *( CortoPlazo*) arg;
-    char* protocolo = cortoPlazo.protocolo;
     Interrupt* datosInterrupt = cortoPlazo.datosInterrupt;
     int socketDispatch = cortoPlazo.socketDispatch;
     free(arg);
 
     handshake* saludo = recibirHandshake(socketDispatch,ver);
+    bool iniciarProceso = false;
+    PCB pcbDeque;
 
-    if (strcmp(protocolo, "SRT") == 0) {
+    if (strcmp(protocoloReady, "SRT") == 0) {
         while(1){
 
-            sem_wait(&semaforoColaReady);
-            sem_wait(&mutexReady);
-            PCB pcbDeque = colaReadyDequeue(colaReady);
-            sem_post(&mutexReady);
+            if(!iniciarProceso){
+                sem_wait(&semaforoColaReady);
+                sem_wait(&mutexReady);
+                pcbDeque = colaReadyDequeue(colaReady);
+                sem_post(&mutexReady);
+            }
 
             pcbDeque.estadoActual = EXEC;
             pcbDeque.MT[EXEC]++;
+            
 
             MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
 
             if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
+                
+                mandarCPU.pcb.ME[READY]++;
+                mandarCPU.pcb.estadoActual = READY;
+                
                 sem_wait(&mutexReady);
                 orderedInsertColaReady(colaReady, mandarCPU.pcb);
                 sem_post(&mutexReady);
                 sem_post(&semaforoColaReady);
+
+                iniciarProceso = false;
             }
             else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
@@ -38,22 +48,28 @@ void* planificaionCortoPlazo(void* arg){
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
                 sem_post(&mutexExit);
                 sem_post(&semaforoColaExit);
+
+                iniciarProceso = false;
             }
             else if(strcmp(mandarCPU.motivo, "IO") == 0){
                 recibirParametrosIO();
                     //Ejecutar IO
+                iniciarProceso = false;
             }
             else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                Proceso init_proc = recibirParametrosINIT_PROC();
-                    //Ejecutar Crear nuevo proceso 
+                Proceso procesoAIniciar = recibirParametrosINIT_PROC();
+                init_proc(procesoAIniciar);
+                pcbDeque = mandarCPU.pcb;
+                iniciarProceso = true;
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
                     //Ejecutar DUMP MEMORY 
+                iniciarProceso = false;
             }
         
         }
     }
-    else if(strcmp(protocolo, "FIFO") == 0 || strcmp(protocolo, "SJF") == 0){
+    else if(strcmp(protocoloReady, "FIFO") == 0){
         while(1){
 
             sem_wait(&semaforoColaReady);
@@ -89,7 +105,7 @@ void* planificaionCortoPlazo(void* arg){
             }
         }
     }
-    else if(strcmp(protocolo, "SJF") == 0){
+    else if(strcmp(protocoloReady, "SJF") == 0){
         while(1){
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
@@ -209,15 +225,10 @@ void init_proc(Proceso proceso){
     } else {
         orderedInsertColaNew(colaRecienIngresados, proceso);
     }
-    if(strcmp(protocoloReady, "SRT") == 0){
-        orderedInsertColaReady(colaReady, proceso);
-    } else {
-        colaReadyEnqueue(colaReady, proceso);
-    }
     colaNewEnqueue(colaRecienIngresados, proceso);
     sem_post(&mutexRecienIngresados);
 
     t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
-    log_info(logger, "Se crea el proceso %s con tamanio %ld", procesoNew->path, procesoNew->tamanio);
+    log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso.path, proceso.tamanio);
 
 }

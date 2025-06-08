@@ -5,8 +5,6 @@ void* planificacionLargoPlazoMemoria(void* arg){
     ProcesoReady  procesoReady = *( ProcesoReady*) arg;
     char* IPMEMORIA = strdup(procesoReady.IP);
     char* PUERTOMEMORIA = strdup(procesoReady.PUERTO);
-    char* protocoloNew = strdup(procesoReady.tipoDeProtocoloNew);
-    char* protocoloReady = strdup(procesoReady.tipoDeProtocoloReady);
 
     void (*estrategiaDeEncolado)(ColaReady*, PCB);
     if(strcmp(protocoloReady, "FIFO") == 0){

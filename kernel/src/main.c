@@ -35,37 +35,19 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
             colaRecienIngresados = getColaNew();
         }
 
-    //**LEE HASTA QUE SE INGRSE UN ENTER
-        char* leido;	
-        leido = readline(">");
-        while (strcmp(leido,""))
-        {	
-            leido = readline(">");
-        }
-    
-    //** meter el path del psudocogigo en new
-        Proceso proceso;
-        proceso.path = pseudocodigo;
-        proceso.tamanio = tamanioPseudocodigo;
-        colaNewEnqueue(colaNew,proceso);
-        sem_post(&semaforoColaNew);
-
     //TODO GESTIONAR IO
     
     //** hacer largo plazo entrada
         ProcesoReady* procesoReady = malloc(sizeof(ProcesoReady));
         procesoReady->IP = IPMemoria;
         procesoReady->PUERTO = puertoMemoria;
-        procesoReady->tipoDeProtocoloNew = protocoloNew;
-        procesoReady->tipoDeProtocoloReady = protocoloReady;
 
         pthread_t hiloLargoPlazo;
-        pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoLiberar,procesoReady);
+        pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,procesoReady);
 
     //** hacer corto plazo
         hilo_servidorCPU* hiloServidorCPU = malloc(sizeof(hilo_servidorCPU));
         hiloServidorCPU->logLevel = logLevel;
-        hiloServidorCPU->protocolo = protocoloReady;
         hiloServidorCPU->PUERTODISPATCH = puertoDispatch;
         hiloServidorCPU->PUERTOINTERRUPT = puertoInterrupt;
 
@@ -81,6 +63,20 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         pthread_t hiloLargoPlazoExit;
         pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,liberarPCB);
 
+    //**LEE HASTA QUE SE INGRSE UN ENTER
+        char* leido;	
+        leido = readline(">");
+        while (strcmp(leido,""))
+        {	
+            leido = readline(">");
+        }
+
+    //** meter el path del psudocogigo en new
+        Proceso proceso;
+        proceso.path = pseudocodigo;
+        proceso.tamanio = tamanioPseudocodigo;
+        colaNewEnqueue(colaNew,proceso);
+        sem_post(&semaforoColaNew);
 
     //** agregar join de todos los hilos
         pthread_join(hiloLargoPlazo,NULL);

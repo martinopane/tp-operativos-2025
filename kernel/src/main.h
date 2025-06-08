@@ -40,7 +40,6 @@ typedef struct
 {
     int socketDispatch;
     Interrupt* datosInterrupt;
-    char* protocolo;
 }CortoPlazo;
 
 typedef struct 
@@ -84,6 +83,7 @@ PCB colaExitDequeue(ColaExit*);
 void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt);
 
 Proceso recibirParametrosINIT_PROC();
+void init_proc(Proceso proceso);
 MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
 void recibirParametrosIO();
 

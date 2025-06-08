@@ -154,7 +154,6 @@ typedef struct {
     char* logLevel;
     char* PUERTODISPATCH;
     char* PUERTOINTERRUPT;
-    char* protocolo;
     
 } hilo_servidorCPU;
 

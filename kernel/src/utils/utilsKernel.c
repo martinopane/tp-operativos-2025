@@ -90,7 +90,6 @@ void* funcion_servidorCPU(void* arg){
             aniadirLista(&listaDeInterrupt,interrupt);
 
             CortoPlazo* cortoPlazo = malloc(sizeof(CortoPlazo));
-            cortoPlazo->protocolo = hiloServidor.protocolo;
             cortoPlazo->socketDispatch = kernelDispatch_fd;
             cortoPlazo->datosInterrupt = interrupt;
 
