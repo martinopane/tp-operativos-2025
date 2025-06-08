@@ -25,8 +25,8 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         t_config *configKernel = config_create("kernel.config");
         char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
         char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
-        char *protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
-        char *protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
+        protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
+        protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
         char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
         char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
         char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");

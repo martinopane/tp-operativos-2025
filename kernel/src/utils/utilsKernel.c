@@ -22,6 +22,9 @@ sem_t semaforoSeLiberoMemoria;
 ListaInterrupt* listaDeInterrupt = NULL;
 sem_t mutexInterrupt;
 
+char* protocoloNew;
+char* protocoloReady;
+
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
     kernelHilo->PUERTO = puerto;

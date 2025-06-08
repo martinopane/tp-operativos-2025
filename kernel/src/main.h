@@ -30,6 +30,10 @@ extern sem_t mutexExit;
 
 extern sem_t semaforoSeLiberoMemoria;
 
+extern char* protocoloNew;
+extern char* protocoloReady;
+
+
 extern ListaInterrupt* listaDeInterrupt;
 extern sem_t mutexInterrupt;
 typedef struct 

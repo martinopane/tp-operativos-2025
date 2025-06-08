@@ -200,3 +200,24 @@ void* hiloInterrupt(void* arg){
         sem_post(&mutexInterrupt);
     }
 }
+
+void init_proc(Proceso proceso){
+
+    sem_wait(&mutexRecienIngresados);
+    if(strcmp(protocoloNew, "FIFO") == 0){
+        colaNewEnqueue(colaRecienIngresados, proceso);
+    } else {
+        orderedInsertColaNew(colaRecienIngresados, proceso);
+    }
+    if(strcmp(protocoloReady, "SRT") == 0){
+        orderedInsertColaReady(colaReady, proceso);
+    } else {
+        colaReadyEnqueue(colaReady, proceso);
+    }
+    colaNewEnqueue(colaRecienIngresados, proceso);
+    sem_post(&mutexRecienIngresados);
+
+    t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
+    log_info(logger, "Se crea el proceso %s con tamanio %ld", procesoNew->path, procesoNew->tamanio);
+
+}
