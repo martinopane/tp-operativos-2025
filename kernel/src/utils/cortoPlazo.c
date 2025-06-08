@@ -4,7 +4,7 @@
 void* planificaionCortoPlazo(void* arg){
     CortoPlazo  cortoPlazo = *( CortoPlazo*) arg;
     char* protocolo = cortoPlazo.protocolo;
-    int socketInterrupt = cortoPlazo.socketInterrupt;
+    Interrupt* datosInterrupt = cortoPlazo.datosInterrupt;
     int socketDispatch = cortoPlazo.socketDispatch;
     free(arg);
 
@@ -13,6 +13,44 @@ void* planificaionCortoPlazo(void* arg){
     if (strcmp(protocolo, "SRT") == 0) {
         while(1){
 
+            sem_wait(&semaforoColaReady);
+            sem_wait(&mutexReady);
+            PCB pcbDeque = colaReadyDequeue(colaReady);
+            sem_post(&mutexReady);
+
+            pcbDeque.estadoActual = EXEC;
+            pcbDeque.MT[EXEC]++;
+
+            MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
+
+            if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
+                sem_wait(&mutexReady);
+                orderedInsertColaReady(colaReady, mandarCPU.pcb);
+                sem_post(&mutexReady);
+                sem_post(&semaforoColaReady);
+            }
+            else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
+
+                mandarCPU.pcb.MT[EXIT]++;
+                mandarCPU.pcb.estadoActual = EXIT;
+
+                sem_wait(&mutexExit);
+                colaExitEnqueue(colaExit,mandarCPU.pcb);
+                sem_post(&mutexExit);
+                sem_post(&semaforoColaExit);
+            }
+            else if(strcmp(mandarCPU.motivo, "IO") == 0){
+                recibirParametrosIO();
+                    //Ejecutar IO
+            }
+            else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
+                Proceso init_proc = recibirParametrosINIT_PROC();
+                    //Ejecutar Crear nuevo proceso 
+            }
+            else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
+                    //Ejecutar DUMP MEMORY 
+            }
+        
         }
     }
     else if(strcmp(protocolo, "FIFO") == 0 || strcmp(protocolo, "SJF") == 0){
@@ -98,4 +136,67 @@ MandarCPU mandarACPU(PCB pcb,int socketDispatch){
     mandarACpu.pcb=pcb;
 
     return mandarACpu;
+}
+
+MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt){
+    
+    send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
+    send(socketDispatch,&pcb.PC,sizeof(pcb.PC),0);
+
+    sem_wait(&mutexInterrupt);
+    datosInterrupt->pcbEjecutandose = pcb;
+    datosInterrupt->inProcess = true;
+    sem_post(&mutexInterrupt);
+
+    int recvPID;
+    recv(socketDispatch,&recvPID,sizeof(pcb.PID),0);
+
+    sem_wait(&mutexInterrupt);
+    datosInterrupt->inProcess = false;
+    sem_post(&mutexInterrupt);
+
+    int recvPC;
+    recv(socketDispatch,&recvPC,sizeof(pcb.PC),0);
+
+    char motivo[20];
+    recv(socketDispatch,motivo,sizeof(char[20]),0);
+
+    if(pcb.PID != recvPID)
+    {
+        t_log* logger = log_create("kernel.log","logErrorCPU",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Los PID no coinciden");
+        log_destroy(logger);
+        close(socketDispatch);
+        abort();
+    }
+    
+    pcb.PC=recvPC;
+
+    MandarCPU mandarACpu;
+    strcpy(mandarACpu.motivo,motivo);
+    mandarACpu.pcb=pcb;
+
+    return mandarACpu;
+}
+
+
+void* hiloInterrupt(void* arg){
+
+    ListaInterrupt* aInterrumpir = listaDeInterrupt;
+    while(1){
+        sem_wait(&mutexInterrupt);
+        aInterrumpir = aInterrumpir->sig;
+        if(aInterrumpir->datosInterrupt->inProcess){
+
+            sem_wait(&semaforoColaReady);
+            sem_wait(&mutexReady);
+            if(colaReady->primero->datoPCB.rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose.rafagaEstimada){
+
+                send(aInterrumpir->datosInterrupt->socketInterrupt,mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+            }
+            sem_post(&mutexReady);
+            sem_post(&semaforoColaReady);
+        }
+        sem_post(&mutexInterrupt);
+    }
 }

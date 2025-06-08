@@ -29,10 +29,13 @@ extern sem_t semaforoColaExit;
 extern sem_t mutexExit;
 
 extern sem_t semaforoSeLiberoMemoria;
+
+extern ListaInterrupt* listaDeInterrupt;
+extern sem_t mutexInterrupt;
 typedef struct 
 {
     int socketDispatch;
-    int socketInterrupt;
+    Interrupt* datosInterrupt;
     char* protocolo;
 }CortoPlazo;
 
@@ -47,7 +50,7 @@ void mandarPCBALiberar(char*,char*,int PID);
 void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
 int preguntarEspacioMemoria(Proceso,char*,char*);
 MandarCPU mandarACPU(PCB pcb,int socketDispatch);
-PCB inicializarPCB(int PID);
+PCB inicializarPCB(int PID, int estimacionInicial);
 void freePCB(PCB);
 void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB));
 
@@ -73,5 +76,11 @@ void orderedInsertColaReady(ColaReady*, PCB);
 ColaExit* getColaExit();
 void colaExitEnqueue(ColaExit*,PCB);
 PCB colaExitDequeue(ColaExit*);
+
+void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt);
+
+Proceso recibirParametrosINIT_PROC();
+MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
+void recibirParametrosIO();
 
 #endif 

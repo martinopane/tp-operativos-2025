@@ -19,6 +19,9 @@ sem_t mutexExit;
 
 sem_t semaforoSeLiberoMemoria;
 
+ListaInterrupt* listaDeInterrupt = NULL;
+sem_t mutexInterrupt;
+
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
     kernelHilo->PUERTO = puerto;
@@ -77,10 +80,16 @@ void* funcion_servidorCPU(void* arg){
                 continue; 
             }
 
+            Interrupt* interrupt = malloc(sizeof(interrupt));
+            interrupt -> inProcess = false;
+            interrupt -> socketInterrupt = kernelInterrupt_fd;
+
+            aniadirLista(&listaDeInterrupt,interrupt);
+
             CortoPlazo* cortoPlazo = malloc(sizeof(CortoPlazo));
             cortoPlazo->protocolo = hiloServidor.protocolo;
             cortoPlazo->socketDispatch = kernelDispatch_fd;
-            cortoPlazo->socketInterrupt = kernelInterrupt_fd;
+            cortoPlazo->datosInterrupt = interrupt;
 
             pthread_t threadServidorCPU;
             pthread_create(&threadServidorCPU, NULL, planificaionCortoPlazo, cortoPlazo);
@@ -124,12 +133,13 @@ void* conectar_kernel_memoria(void *arg){
     return NULL;
 }
 
-PCB inicializarPCB(int PID){
+PCB inicializarPCB(int PID, int estimacionInicial){
 
     PCB pcbActual;
 
     pcbActual.PID = PID;
     pcbActual.PC=0;
+    pcbActual.rafagaEstimada = estimacionInicial;
     
     for (int i = 0; i < 5; i++) {
         pcbActual.MT[i] = 0;

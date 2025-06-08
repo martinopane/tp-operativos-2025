@@ -94,6 +94,7 @@ typedef struct {
     int MT[5];
     Estado* ME[5];
     estado estadoActual;
+    int rafagaEstimada;
 } PCB;
 //PCB===============================================================================
 
@@ -139,6 +140,17 @@ typedef struct
 //KERNEL MEMORIA CONEXION===========================================================
 
 //KERNEL CPU CONEXION===========================================================
+
+typedef struct{
+    char* nombreCPU;
+    PCB pcbEjecutandose;
+    int socketInterrupt;
+    bool inProcess;
+}Interrupt;
+typedef struct ListaInterrupt {
+    Interrupt* datosInterrupt;
+    struct ListaInterrupt* sig;
+} ListaInterrupt;
 
 typedef struct {
     char* logLevel;

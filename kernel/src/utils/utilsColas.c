@@ -146,3 +146,18 @@ PCB colaExitDequeue(ColaExit* colaExitDequeue) {
     return pcbADevolver;
     
 }
+
+void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt) {
+    ListaInterrupt* nuevoNodo = malloc(sizeof(ListaInterrupt));
+    nuevoNodo->datosInterrupt = interrupt;
+
+    if (*listaDeInterrupt == NULL) {
+        // Lista vacía: crear el primer nodo circular
+        *listaDeInterrupt = nuevoNodo;
+        nuevoNodo->sig = nuevoNodo;
+    } else {
+        // Insertar después del primer nodo
+        nuevoNodo->sig = (*listaDeInterrupt)->sig;
+        (*listaDeInterrupt)->sig = nuevoNodo;
+    }
+}
