@@ -118,8 +118,6 @@ typedef struct
 }ColaNew;
 
 typedef struct{
-    char* tipoDeProtocoloNew;
-    char* tipoDeProtocoloReady;
     char* PUERTO;
     char* IP;
 } ProcesoReady;
