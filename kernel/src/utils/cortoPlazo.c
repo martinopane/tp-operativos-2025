@@ -211,7 +211,7 @@ void* hiloInterrupt(void* arg){
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
             if(colaReady->primero->datoPCB.rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose.rafagaEstimada){
-
+                uint32_t mensajeInterrumpir = 100;
                 send(aInterrumpir->datosInterrupt->socketInterrupt,mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
             }
             sem_post(&mutexReady);

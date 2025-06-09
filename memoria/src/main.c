@@ -6,11 +6,12 @@
 #define WRITE 3
 t_log* loggerMemoria = NULL;
 int pid_counter = 1;
-t_list* tabla_procesos;
 bool* paginas_ocupadas;
 int tam_memoria;
 int tam_pagina;
 int cant_paginas;
+t_dictionary* tablaProcesos;
+
 int main(void) {
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
   
@@ -20,15 +21,15 @@ int main(void) {
     char* puerto_escucha = config_get_string_value(configMemoria, "PUERTO_ESCUCHA");
     int server_fd = iniciar_servidor(puerto_escucha, loggerMemoria);
 
-    tabla_procesos = list_create();
+    tablaProcesos = dictionary_create();
 
    
     char* memoria;
   
 
    
-    tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
-    tam_pagina = config_get_int_value(config, "TAM_PAGINA");
+    tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
+    tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");
 
     cant_paginas = tam_memoria / tam_pagina;
     memoria = malloc(tam_memoria);
@@ -177,6 +178,7 @@ void* atender_kernel(void* args) {
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
     char* version = cliente->version;
+    handshake* saludo = cliente->saludo; 
     free(cliente);
 
     if (loggerMemoria == NULL) {
@@ -188,7 +190,7 @@ void* atender_kernel(void* args) {
     log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
 
     // Handshake
-    handshake* saludo = recibirHandshake(cliente_fd, version);
+    
     if (saludo == NULL) {
         log_info(loggerMemoria, "Error en handshake de Kernel");
         close(cliente_fd);
@@ -221,9 +223,10 @@ void* atender_kernel(void* args) {
         log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
         // Calcular páginas necesarias
-         tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
-         tam_pagina = config_get_int_value(config, "TAM_PAGINA");   
-         cant_paginas = tam_memoria / tam_pagina;
+        t_config* config = iniciar_config("memoria.config");
+        tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
+        tam_pagina = config_get_int_value(config, "TAM_PAGINA");   
+        cant_paginas = tam_memoria / tam_pagina;
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
         log_info(loggerMemoria, "Se requieren %d páginas para el proceso", paginas_necesarias);
 
@@ -232,6 +235,7 @@ void* atender_kernel(void* args) {
         if (hay_espacio_para(paginas_necesarias,cant_paginas)) {
             pid_asignado = pid_counter++;
             // ⚠️ Falta implementar: reservar páginas y guardar datos reales
+            guardar_proceso(pid_asignado, proceso->path, proceso->tamanio, paginas_necesarias);
             log_info(loggerMemoria, "Se asignó PID %d", pid_asignado);
 
             // TODO: guardar en tabla de procesos si tenés una
@@ -254,8 +258,7 @@ void* atender_kernel(void* args) {
 
         log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
 
-        // TODO: liberar las páginas y eliminar entrada de estructuras
-        // liberar_memoria(pid);
+        liberar_memoria(pid);
     } 
     // ------------------------------
     else {
@@ -287,6 +290,7 @@ void aceptar_conexiones(int server_fd, char* version) {
         datos_atender_cliente* datos = malloc(sizeof(datos_atender_cliente));
         datos->cliente_fd = cliente_fd;
         datos->version = strdup(version);
+        datos->saludo = hs;
 
         pthread_t hilo;
         if (strcmp(hs->identificador, "CPU") == 0) {
@@ -384,4 +388,51 @@ bool hay_espacio_para(int paginas_necesarias,int cant_paginas) {
     }
 
     return false;
+}
+
+void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias) {
+
+    // Reservamos marcos disponibles
+    t_list* paginas_asignadas = list_create();
+
+    for (int i = 0; i < cant_paginas && paginas_necesarias > 0; i++) {
+        if (!paginas_ocupadas[i]) {
+            paginas_ocupadas[i] = true;
+
+            int* marco = malloc(sizeof(int));
+            *marco = i;
+            list_add(paginas_asignadas, marco);
+
+            paginas_necesarias--;
+        }
+    }
+
+    if (paginas_necesarias > 0) {
+        // Esto no debería pasar si ya chequeaste con hay_espacio_para(), pero por las dudas
+        log_error(loggerMemoria, "Error interno: no se pudieron asignar todas las páginas para PID %d", pid);
+        list_destroy_and_destroy_elements(paginas_asignadas, free);
+        return;
+    }
+
+    // Creamos el proceso
+    Proceso* proceso = malloc(sizeof(Proceso));
+    proceso->pid = pid;
+    proceso->path = strdup(path_archivo); // se hace una copia del path
+    proceso->tamanio = tamanio;
+    proceso->paginas_asignadas = list_size(paginas_asignadas);
+    proceso->paginas_ocupadas = paginas_asignadas;
+    proceso->instrucciones_solicitadas = 0;
+
+    // Guardamos en el diccionario global
+    char* clave_pid = string_itoa(pid);
+    dictionary_put(tablaProcesos, clave_pid, proceso);
+    free(clave_pid);
+
+    log_info(loggerMemoria, "Proceso %d guardado con %d páginas", pid, proceso->paginas_asignadas);
+}
+
+void destruir_proceso(Proceso* proceso) {
+    free(proceso->path);
+    list_destroy_and_destroy_elements(proceso->paginas_ocupadas, free);
+    free(proceso);
 }

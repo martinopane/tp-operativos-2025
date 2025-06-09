@@ -58,6 +58,7 @@ typedef struct {
     int cliente_fd;
     t_log* logger;
 	char* version;
+    handshake* saludo;
 } datos_atender_cliente;
 
 typedef struct {
