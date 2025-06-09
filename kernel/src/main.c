@@ -1,6 +1,10 @@
 #include "main.h"
 
-int main(char *pseudocodigo,long tamanioPseudocodigo){
+int kernel(int argc, char *argv[]){
+
+    //**Datos
+        char* pseudocodigo = argv[1];
+        long tamanioPseudocodigo = strtol(argv[2], NULL, 10);
 
     //**inicializar TODAS las cosas
         //Iniciar las colas
@@ -23,13 +27,13 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
 
     //TODO obtener parametros del config
         t_config *configKernel = config_create("kernel.config");
-        char *IPMemoria=config_get_string_value(configKernel,"IP_MEMORIA");
-        char *puertoMemoria=config_get_string_value(configKernel,"PUERTO_MEMORIA");
-        protocoloNew=config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
-        protocoloReady=config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
-        char *puertoDispatch=config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
-        char *puertoInterrupt=config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
-        char* logLevel = config_get_string_value(configKernel,"LOG_LEVEL");
+        IPMemoria = config_get_string_value(configKernel,"IP_MEMORIA");
+        puertoMemoria = config_get_string_value(configKernel,"PUERTO_MEMORIA");
+        protocoloNew = config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
+        protocoloReady = config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
+        puertoDispatch = config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
+        puertoInterrupt = config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
+        logLevel = log_level_from_string(config_get_string_value(configKernel,"LOG_LEVEL"));
 
         if(strcmp(protocoloNew, "PMCP") == 0){
             colaRecienIngresados = getColaNew();
@@ -38,30 +42,16 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
     //TODO GESTIONAR IO
     
     //** hacer largo plazo entrada
-        ProcesoReady* procesoReady = malloc(sizeof(ProcesoReady));
-        procesoReady->IP = IPMemoria;
-        procesoReady->PUERTO = puertoMemoria;
-
         pthread_t hiloLargoPlazo;
-        pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,procesoReady);
+        pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,NULL);
 
     //** hacer corto plazo
-        hilo_servidorCPU* hiloServidorCPU = malloc(sizeof(hilo_servidorCPU));
-        hiloServidorCPU->logLevel = logLevel;
-        hiloServidorCPU->PUERTODISPATCH = puertoDispatch;
-        hiloServidorCPU->PUERTOINTERRUPT = puertoInterrupt;
-
         pthread_t hiloCortoPlazo;
-        pthread_create(&hiloCortoPlazo,NULL,funcion_servidorCPU,hiloServidorCPU);
+        pthread_create(&hiloCortoPlazo,NULL,funcion_servidorCPU,NULL);
 
     //** hacer largo plazo EXIT
-        LiberarPCB *liberarPCB = malloc(sizeof(LiberarPCB));
-        liberarPCB->IP=IPMemoria;
-        liberarPCB->PUERTO=puertoMemoria;
-        liberarPCB->logLevel=log_level_from_string(logLevel);
-        
         pthread_t hiloLargoPlazoExit;
-        pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,liberarPCB);
+        pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
         char* leido;	
@@ -77,6 +67,11 @@ int main(char *pseudocodigo,long tamanioPseudocodigo){
         proceso.tamanio = tamanioPseudocodigo;
         colaNewEnqueue(colaNew,proceso);
         sem_post(&semaforoColaNew);
+
+        if(strcmp(protocoloReady, "SRT") == 0){
+            pthread_t hiloDeInterrupt;
+            pthread_create(&hiloDeInterrupt,NULL,hiloInterrupt,NULL);
+        }
 
     //** agregar join de todos los hilos
         pthread_join(hiloLargoPlazo,NULL);

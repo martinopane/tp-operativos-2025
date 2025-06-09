@@ -1,5 +1,66 @@
 #include "main.h"
 
+int main(){
+    //**inicializar TODAS las cosas
+        //Iniciar las colas
+            colaNew=getColaNew();
+            colaReady=getColaReady();
+            colaExit=getColaExit();
+
+        //Iniciar los semaforos
+            sem_init(&semaforoColaRecienIngresados, 0, 0);
+            sem_init(&semaforoColaNew, 0, 0);
+            sem_init(&semaforoColaReady, 0, 0);
+            sem_init(&semaforoColaExit, 0, 0);
+            sem_init(&semaforoSeLiberoMemoria, 0, 0);
+
+        //Iniciar los mutex
+            sem_init(&mutexRecienIngresados, 0, 1);
+            sem_init(&mutexReady, 0, 1);
+            sem_init(&mutexNew, 0, 1);
+            sem_init(&mutexExit, 0, 1);
+
+    //TODO obtener parametros del config
+        IPMemoria = "1";
+        puertoMemoria = "1";
+        protocoloNew = "FIFO";
+        protocoloReady = "SRT";
+        puertoDispatch = "1";
+        puertoInterrupt = "1";
+        logLevel = LOG_LEVEL_TRACE;
+
+        colaRecienIngresados = getColaNew();
+
+    //** hacer largo plazo entrada
+        pthread_t hiloLargoPlazo;
+        pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,NULL);
+
+    //** hacer largo plazo EXIT
+        pthread_t hiloLargoPlazoExit;
+        pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
+
+    //** meter el path del psudocogigo en new
+        for(int j = 0; j<5; j++){
+            Proceso proceso;
+            colaNewEnqueue(colaNew,proceso);
+            sem_post(&semaforoColaNew);
+        }
+        for(int j = 0; j<5; j++){
+            Proceso proceso;
+            colaNewEnqueue(colaRecienIngresados,proceso);
+            sem_post(&semaforoColaRecienIngresados);
+        }
+
+    Interrupt* in = malloc(sizeof(Interrupt));
+    in->inProcess = false;
+    aniadirLista(&listaDeInterrupt,in);
+
+    CortoPlazo* parametro = malloc(sizeof(CortoPlazo));
+    parametro->datosInterrupt = in;
+    parametro->socketDispatch=1;
+    planificaionCortoPlazo(parametro);
+}
+
 /*int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
     ProcesoReady* procesoReady = malloc(sizeof(ProcesoReady));

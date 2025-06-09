@@ -30,8 +30,14 @@ extern sem_t mutexExit;
 
 extern sem_t semaforoSeLiberoMemoria;
 
+extern int rafagaEstimadaInicial;
 extern char* protocoloNew;
 extern char* protocoloReady;
+extern char* IPMemoria;
+extern char* puertoMemoria;
+extern char* puertoDispatch;
+extern char* puertoInterrupt;
+extern t_log_level logLevel;
 
 
 extern ListaInterrupt* listaDeInterrupt;
@@ -56,6 +62,7 @@ MandarCPU mandarACPU(PCB pcb,int socketDispatch);
 PCB inicializarPCB(int PID, int estimacionInicial);
 void freePCB(PCB);
 void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB));
+void* recienIngresados(void* arg);
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
@@ -86,5 +93,6 @@ Proceso recibirParametrosINIT_PROC();
 void init_proc(Proceso proceso);
 MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
 void recibirParametrosIO();
+void* hiloInterrupt(void*);
 
 #endif 

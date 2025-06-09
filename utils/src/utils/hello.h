@@ -106,6 +106,8 @@ typedef struct
     long tamanio;
 }Proceso;
 
+void* serializar_proceso(Proceso* p, uint32_t* bytes);
+
 typedef struct SubColaNew {
     struct SubColaNew *siguiente; // ✅ puntero a sí misma
     Proceso proceso;

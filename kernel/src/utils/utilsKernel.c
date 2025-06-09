@@ -22,8 +22,14 @@ sem_t semaforoSeLiberoMemoria;
 ListaInterrupt* listaDeInterrupt = NULL;
 sem_t mutexInterrupt;
 
+int rafagaEstimadaInicial;
 char* protocoloNew;
 char* protocoloReady;
+char* IPMemoria;
+char* puertoMemoria;
+char* puertoDispatch;
+char* puertoInterrupt;
+t_log_level logLevel;
 
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
@@ -65,15 +71,11 @@ void* funcion_servidor(void* arg){
 
 void* funcion_servidorCPU(void* arg){
 
-    //Saco la info de la struct
-        hilo_servidorCPU hiloServidor = *(hilo_servidorCPU*) arg;
-        free(arg);
-
-        t_log* log;
+        t_log* log = NULL;
 
         //Conecto dispatch e interrupt
-        int kernelDispatch_fd = iniciar_servidor(hiloServidor.PUERTODISPATCH,log);
-        int kernelInterrupt_fd = iniciar_servidor(hiloServidor.PUERTOINTERRUPT,log);
+        int kernelDispatch_fd = iniciar_servidor(puertoDispatch,log);
+        int kernelInterrupt_fd = iniciar_servidor(puertoInterrupt,log);
         
         while (1) {
             int clienteDispatch_fd = esperar_cliente(kernelDispatch_fd,log); 

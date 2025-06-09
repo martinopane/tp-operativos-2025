@@ -22,7 +22,7 @@ void* planificaionCortoPlazo(void* arg){
             }
 
             pcbDeque.estadoActual = EXEC;
-            pcbDeque.MT[EXEC]++;
+            pcbDeque.ME[EXEC]++;
             
 
             MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
@@ -31,7 +31,7 @@ void* planificaionCortoPlazo(void* arg){
                 
                 mandarCPU.pcb.ME[READY]++;
                 mandarCPU.pcb.estadoActual = READY;
-                
+
                 sem_wait(&mutexReady);
                 orderedInsertColaReady(colaReady, mandarCPU.pcb);
                 sem_post(&mutexReady);
@@ -41,7 +41,7 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                mandarCPU.pcb.MT[EXIT]++;
+                mandarCPU.pcb.ME[EXIT]++;
                 mandarCPU.pcb.estadoActual = EXIT;
 
                 sem_wait(&mutexExit);
@@ -78,13 +78,15 @@ void* planificaionCortoPlazo(void* arg){
             sem_post(&mutexReady);
 
             pcbDeque.estadoActual = EXEC;
-            pcbDeque.MT[EXEC]++;
+            pcbDeque.ME[EXEC]++;
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
             if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                mandarCPU.pcb.MT[EXIT]++;
+                printf("Va a mandar a exit");fflush(stdout);
+
+                mandarCPU.pcb.ME[EXIT]++;
                 mandarCPU.pcb.estadoActual = EXIT;
 
                 sem_wait(&mutexExit);
@@ -104,6 +106,7 @@ void* planificaionCortoPlazo(void* arg){
                 //Ejecutar DUMP MEMORY 
             }
         }
+        return NULL;
     }
     else if(strcmp(protocoloReady, "SJF") == 0){
         while(1){
@@ -120,6 +123,7 @@ void* planificaionCortoPlazo(void* arg){
             //Ejecuto segun los motivos que mande CPU
         }
     }
+    return NULL;
 }
 
 MandarCPU mandarACPU(PCB pcb,int socketDispatch){
@@ -219,14 +223,17 @@ void* hiloInterrupt(void* arg){
 
 void init_proc(Proceso proceso){
 
-    sem_wait(&mutexRecienIngresados);
     if(strcmp(protocoloNew, "FIFO") == 0){
-        colaNewEnqueue(colaRecienIngresados, proceso);
+        sem_wait(&mutexNew);
+        orderedInsertColaNew(colaNew, proceso);
+        sem_post(&mutexNew);
+        sem_post(&semaforoColaNew);
     } else {
+        sem_wait(&mutexRecienIngresados);
         orderedInsertColaNew(colaRecienIngresados, proceso);
+        sem_post(&mutexRecienIngresados);
+        sem_post(&semaforoColaRecienIngresados);
     }
-    colaNewEnqueue(colaRecienIngresados, proceso);
-    sem_post(&mutexRecienIngresados);
 
     t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
     log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso.path, proceso.tamanio);
