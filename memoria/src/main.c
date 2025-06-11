@@ -11,6 +11,7 @@ int tam_memoria;
 int tam_pagina;
 int cant_paginas;
 t_dictionary* tablaProcesos;
+char* memoria;
 
 int main(void) {
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
@@ -46,7 +47,7 @@ int main(void) {
     pthread_create(&hilo_escucha, NULL, aceptar_conexiones_wrapper, datos);
     pthread_join(hilo_escucha, NULL);
 
-
+    free(memoria);
     config_destroy(configMemoria);
     log_destroy(loggerMemoria);  // ✅ Recién después de que terminan todos los hilos
 
@@ -120,11 +121,18 @@ void* atender_cpu(void* args) {
                 log_info(loggerMemoria, "READ recibido - PID: %d, Dirección: %d, Cantidad: %d",
                         pedido.pid, pedido.direccion_logica, pedido.cantidad);
 
-                // Simulación de lectura (devuelve datos falsos)
-                char* datos = strdup("DATOS_FAKE");
-                uint32_t tam = strlen(datos) + 1;
-                send(cliente_fd, &tam, sizeof(uint32_t), 0);
-                send(cliente_fd, datos, tam, 0);
+                int direccion_fisica = traducir_direccion_logica(pedido.pid, pedido.direccion_logica);
+                if (direccion_fisica < 0) {
+                    log_error(loggerMemoria, "READ fallido: dirección no traducida");
+                    break;
+                }
+
+                char* datos = malloc(pedido.cantidad);
+                memcpy(datos, memoria + direccion_fisica, pedido.cantidad);
+
+                send(cliente_fd, &pedido.cantidad, sizeof(uint32_t), 0);
+                send(cliente_fd, datos, pedido.cantidad, 0);
+
                 free(datos);
                 break;
             }
@@ -139,13 +147,13 @@ void* atender_cpu(void* args) {
                 }
 
                 int offset = 0;
-                int pid, direccion;
+                int pid, direccion_logica;
                 uint32_t longitud;
 
                 memcpy(&pid, buffer + offset, sizeof(int));
                 offset += sizeof(int);
 
-                memcpy(&direccion, buffer + offset, sizeof(int));
+                memcpy(&direccion_logica, buffer + offset, sizeof(int));
                 offset += sizeof(int);
 
                 memcpy(&longitud, buffer + offset, sizeof(uint32_t));
@@ -153,11 +161,20 @@ void* atender_cpu(void* args) {
 
                 char* valor = malloc(longitud);
                 memcpy(valor, buffer + offset, longitud);
-
-                log_info(loggerMemoria, "WRITE recibido - PID: %d, Dirección: %d, Valor: %s", pid, direccion, valor);
-
-                // A futuro: almacenar en estructura de memoria real
                 free(buffer);
+
+                int direccion_fisica = traducir_direccion_logica(pid, direccion_logica);
+                if (direccion_fisica < 0) {
+                    log_error(loggerMemoria, "WRITE fallido: dirección no traducida");
+                    free(valor);
+                    break;
+                }
+
+                memcpy(memoria + direccion_fisica, valor, longitud);
+
+                log_info(loggerMemoria, "WRITE exitoso - PID %d - Dirección: %d (Física %d) - Valor: %s",
+                        pid, direccion_logica, direccion_fisica, valor);
+
                 free(valor);
                 break;
             }
@@ -223,9 +240,9 @@ void* atender_kernel(void* args) {
         log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
         // Calcular páginas necesarias
-        t_config* config = iniciar_config("memoria.config");
-        tam_memoria = config_get_int_value(config, "TAM_MEMORIA");
-        tam_pagina = config_get_int_value(config, "TAM_PAGINA");   
+        t_config* configMemoria = iniciar_config("memoria.config");
+        tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
+        tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");   
         cant_paginas = tam_memoria / tam_pagina;
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
         log_info(loggerMemoria, "Se requieren %d páginas para el proceso", paginas_necesarias);
@@ -245,6 +262,7 @@ void* atender_kernel(void* args) {
 
         send(cliente_fd, &pid_asignado, sizeof(int), 0);
         destruir_proceso(proceso);
+        config_destroy(configMemoria);
     }
     // ------------------------------
     // CASO 2: Liberar proceso (emisor)
@@ -392,47 +410,119 @@ bool hay_espacio_para(int paginas_necesarias,int cant_paginas) {
 
 void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias) {
 
-    // Reservamos marcos disponibles
-    t_list* paginas_asignadas = list_create();
-
-    for (int i = 0; i < cant_paginas && paginas_necesarias > 0; i++) {
-        if (!paginas_ocupadas[i]) {
-            paginas_ocupadas[i] = true;
-
-            int* marco = malloc(sizeof(int));
-            *marco = i;
-            list_add(paginas_asignadas, marco);
-
-            paginas_necesarias--;
-        }
-    }
-
-    if (paginas_necesarias > 0) {
-        // Esto no debería pasar si ya chequeaste con hay_espacio_para(), pero por las dudas
-        log_error(loggerMemoria, "Error interno: no se pudieron asignar todas las páginas para PID %d", pid);
-        list_destroy_and_destroy_elements(paginas_asignadas, free);
-        return;
-    }
-
+    t_config* configMemoria = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/memoria/memoria.config");
+    int entradas_por_tabla = config_get_int_value(configMemoria, "ENTRADAS_POR_TABLA");
+    config_destroy(configMemoria);
     // Creamos el proceso
-    Proceso* proceso = malloc(sizeof(Proceso));
+    ProcesoEnMemoria* proceso = malloc(sizeof(ProcesoEnMemoria));
     proceso->pid = pid;
-    proceso->path = strdup(path_archivo); // se hace una copia del path
+    proceso->path = strdup(path_archivo);
     proceso->tamanio = tamanio;
-    proceso->paginas_asignadas = list_size(paginas_asignadas);
-    proceso->paginas_ocupadas = paginas_asignadas;
-    proceso->instrucciones_solicitadas = 0;
+    proceso->tabla_1er_nivel = list_create();
 
-    // Guardamos en el diccionario global
-    char* clave_pid = string_itoa(pid);
-    dictionary_put(tablaProcesos, clave_pid, proceso);
-    free(clave_pid);
+    int paginas_restantes = paginas_necesarias;
+    int entrada_1er = 0;
 
-    log_info(loggerMemoria, "Proceso %d guardado con %d páginas", pid, proceso->paginas_asignadas);
+    while (paginas_restantes > 0) {
+        EntradaPrimerNivel* entrada1 = malloc(sizeof(EntradaPrimerNivel));
+        entrada1->entrada_1er_nivel = entrada_1er++;
+        entrada1->tabla_2do_nivel = list_create();
+
+        for (int e2 = 0; e2 < entradas_por_tabla && paginas_restantes > 0; e2++) {
+            int frame = -1;
+
+            for (int i = 0; i < cant_paginas; i++) {
+                if (!paginas_ocupadas[i]) {
+                    paginas_ocupadas[i] = true;
+                    frame = i;
+                    break;
+                }
+            }
+
+            if (frame == -1) {
+                log_error(loggerMemoria, "Sin marcos disponibles para PID %d", pid);
+                // Libera todo lo reservado hasta ahora
+                destruir_proceso(proceso); // función que libera recursivamente
+                return;
+            }
+
+            EntradaSegundoNivel* entrada2 = malloc(sizeof(EntradaSegundoNivel));
+            entrada2->entrada_2do_nivel = e2;
+            entrada2->nro_frame = frame;
+            entrada2->presente = true;
+
+            list_add(entrada1->tabla_2do_nivel, entrada2);
+            paginas_restantes--;
+        }
+
+        list_add(proceso->tabla_1er_nivel, entrada1);
+    }
+
+    // Guardar en la tabla de procesos
+    char* clave = string_itoa(pid);
+    dictionary_put(tablaProcesos, clave, proceso);
+    free(clave);
+
+    log_info(loggerMemoria, "Proceso %d guardado con paginación multinivel", pid);
 }
 
-void destruir_proceso(Proceso* proceso) {
+void destruir_proceso(ProcesoEnMemoria* proceso) {
+    for (t_link_element* e1 = proceso->tabla_1er_nivel->head; e1 != NULL; e1 = e1->next) {
+        EntradaPrimerNivel* tabla1 = e1->data;
+        list_destroy_and_destroy_elements(tabla1->tabla_2do_nivel, free);
+        free(tabla1);
+    }
+    list_destroy(proceso->tabla_1er_nivel);
     free(proceso->path);
-    list_destroy_and_destroy_elements(proceso->paginas_ocupadas, free);
     free(proceso);
+}
+
+int traducir_direccion_logica(int pid, int direccion_logica) {
+    // Obtener info de configuración
+    t_config* configMemoria = iniciar_config("memoria.config");
+    int entradas_por_tabla = config_get_int_value(configMemoria, "ENTRADAS_POR_TABLA");
+    int tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");
+    config_destroy(configMemoria);
+
+    // Cálculo de índices
+    int entradas_bits = (int) log2(entradas_por_tabla);
+    int offset_bits = (int) log2(tam_pagina);
+
+    int desplazamiento = direccion_logica & ((1 << offset_bits) - 1); // offset
+    int entrada_2do = (direccion_logica >> offset_bits) & ((1 << entradas_bits) - 1);
+    int entrada_1er = direccion_logica >> (offset_bits + entradas_bits);
+
+    log_info(loggerMemoria, "PID %d - Dirección lógica: %d → E1: %d, E2: %d, offset: %d",
+             pid, direccion_logica, entrada_1er, entrada_2do, desplazamiento);
+
+    // Buscar el proceso
+    char* clave = string_itoa(pid);
+    ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+    free(clave);
+
+    if (!proceso) {
+        log_error(loggerMemoria, "PID %d no encontrado en tabla de procesos", pid);
+        return -1;
+    }
+
+    // Obtener entrada de primer nivel
+    EntradaPrimerNivel* tabla1 = list_get(proceso->tabla_1er_nivel, entrada_1er);
+    if (!tabla1) {
+        log_error(loggerMemoria, "Entrada de 1er nivel %d no válida", entrada_1er);
+        return -1;
+    }
+
+    // Obtener entrada de segundo nivel
+    EntradaSegundoNivel* entrada = list_get(tabla1->tabla_2do_nivel, entrada_2do);
+    if (!entrada || !entrada->presente) {
+        log_error(loggerMemoria, "Entrada de 2do nivel %d no válida o no presente", entrada_2do);
+        return -1;
+    }
+
+    int frame = entrada->nro_frame;
+    int direccion_fisica = frame * tam_pagina + desplazamiento;
+
+    log_info(loggerMemoria, "PID %d - Dirección física traducida: %d", pid, direccion_fisica);
+
+    return direccion_fisica;
 }
