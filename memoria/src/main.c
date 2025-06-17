@@ -98,6 +98,7 @@ void* atender_cpu(void* args) {
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
 
                 uint32_t tam = strlen(instruccion) + 1;
+                pr
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
                 send(cliente_fd, instruccion, tam, 0);
                 free(instruccion);
@@ -119,8 +120,16 @@ void* atender_cpu(void* args) {
                 free(buffer);
 
                 log_info(loggerMemoria, "READ recibido - PID: %d, Dirección: %d, Cantidad: %d",
-                        pedido.pid, pedido.direccion_logica, pedido.cantidad);
+                pedido.pid, pedido.direccion_logica, pedido.cantidad);
+                char* clave = string_itoa(pedido.pid);
+                Proceso* proceso = dictionary_get(tablaProcesos, clave);
+                free(clave);
 
+                if (!proceso) {
+                   log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
+                    break;
+                }
+                proceso->metricas->lecturas_memoria++;
                 int direccion_fisica = traducir_direccion_logica(pedido.pid, pedido.direccion_logica);
                 if (direccion_fisica < 0) {
                     log_error(loggerMemoria, "READ fallido: dirección no traducida");
@@ -162,6 +171,16 @@ void* atender_cpu(void* args) {
                 char* valor = malloc(longitud);
                 memcpy(valor, buffer + offset, longitud);
                 free(buffer);
+               
+                char* clave = string_itoa(pedido.pid);
+                Proceso* proceso = dictionary_get(tablaProcesos, clave);
+                free(clave);
+
+                if (!proceso) {
+                   log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
+                    break;
+                }
+                proceso->metricas->escrituras_memoria++;
 
                 int direccion_fisica = traducir_direccion_logica(pid, direccion_logica);
                 if (direccion_fisica < 0) {
@@ -344,6 +363,7 @@ void* aceptar_conexiones_wrapper(void* args) {
 char* obtener_instruccion_mock(int pid, int pc) {
     char* pid_key = string_itoa(pid);
     Proceso* proceso = dictionary_get(tablaProcesos, pid_key);
+    proceso->metricas->instrucciones_solicitadas++;
     free(pid_key);
 
     if (proceso == NULL) {
@@ -420,6 +440,14 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     proceso->tamanio = tamanio;
     proceso->tabla_1er_nivel = list_create();
 
+    proceso->metricas = malloc(sizeof(Metricas));
+    proceso->metricas->accesos_tabla_paginas = 0;
+    proceso->metricas->instrucciones_solicitadas = 0;
+    proceso->metricas->bajadas_a_swap = 0;
+    proceso->metricas->subidas_a_memoria = 1;
+    proceso->metricas->lecturas_memoria = 0;
+    proceso->metricas->escrituras_memoria = 0;
+
     int paginas_restantes = paginas_necesarias;
     int entrada_1er = 0;
 
@@ -467,6 +495,18 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
 }
 
 void destruir_proceso(ProcesoEnMemoria* proceso) {
+
+    Metricas* m = proceso->metricas;
+    log_info(loggerMemoria,
+    "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+    proceso->pid,
+    m->accesos_tabla_paginas,
+    m->instrucciones_solicitadas,
+    m->bajadas_a_swap,
+    m->subidas_a_memoria,
+    m->lecturas_memoria,
+    m->escrituras_memoria
+    );
     for (t_link_element* e1 = proceso->tabla_1er_nivel->head; e1 != NULL; e1 = e1->next) {
         EntradaPrimerNivel* tabla1 = e1->data;
         list_destroy_and_destroy_elements(tabla1->tabla_2do_nivel, free);
@@ -474,7 +514,9 @@ void destruir_proceso(ProcesoEnMemoria* proceso) {
     }
     list_destroy(proceso->tabla_1er_nivel);
     free(proceso->path);
+    free(proceso->metricas);
     free(proceso);
+
 }
 
 int traducir_direccion_logica(int pid, int direccion_logica) {
@@ -507,6 +549,7 @@ int traducir_direccion_logica(int pid, int direccion_logica) {
 
     // Obtener entrada de primer nivel
     EntradaPrimerNivel* tabla1 = list_get(proceso->tabla_1er_nivel, entrada_1er);
+    proceso->metricas->accesos_tablas_paginas++;
     if (!tabla1) {
         log_error(loggerMemoria, "Entrada de 1er nivel %d no válida", entrada_1er);
         return -1;
@@ -514,6 +557,7 @@ int traducir_direccion_logica(int pid, int direccion_logica) {
 
     // Obtener entrada de segundo nivel
     EntradaSegundoNivel* entrada = list_get(tabla1->tabla_2do_nivel, entrada_2do);
+     proceso->metricas->accesos_tablas_paginas++;
     if (!entrada || !entrada->presente) {
         log_error(loggerMemoria, "Entrada de 2do nivel %d no válida o no presente", entrada_2do);
         return -1;

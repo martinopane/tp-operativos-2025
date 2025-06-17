@@ -3,8 +3,17 @@ typedef struct {
     char* path;
     int tamanio;
     t_list* tabla_1er_nivel; // Lista de tablas de 2do nivel
+    Metricas* metricas;
 } ProcesoEnMemoria;
 
+typedef struct {
+    int accesos_tabla_paginas;
+    int instrucciones_solicitadas;
+    int bajadas_a_swap;
+    int subidas_a_memoria;
+    int lecturas_memoria;
+    int escrituras_memoria;
+} Metricas;
 typedef struct {
     int entrada_1er_nivel;        // índice en la tabla de primer nivel
     t_list* tabla_2do_nivel;      // Lista de entradas de segundo nivel
