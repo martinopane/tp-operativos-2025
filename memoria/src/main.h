@@ -1,3 +1,21 @@
+#ifndef MAINH
+#define MAINH
+
+#include <utils/hello.h>
+#define ver "v1.0"
+#define PEDIR_INSTRUCCION 1
+#define READ 2
+#define WRITE 3
+
+extern t_dictionary* tablaProcesos;
+extern bool* paginas_ocupadas;
+extern char* memoria;
+extern int tam_memoria;
+extern int tam_pagina;
+extern int cant_paginas;
+extern t_log* loggerMemoria;
+
+
 typedef struct {
     int accesos_tabla_paginas;
     int instrucciones_solicitadas;
@@ -36,3 +54,5 @@ bool hay_espacio_para(int paginas_necesarias,int cant_paginas);
 void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso);
 void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias);
 int traducir_direccion_logica(int pid, int direccion_logica);
+
+#endif
