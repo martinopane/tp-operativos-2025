@@ -1,12 +1,4 @@
 typedef struct {
-    int pid;
-    char* path;
-    int tamanio;
-    t_list* tabla_1er_nivel; // Lista de tablas de 2do nivel
-    Metricas* metricas;
-} ProcesoEnMemoria;
-
-typedef struct {
     int accesos_tabla_paginas;
     int instrucciones_solicitadas;
     int bajadas_a_swap;
@@ -14,6 +6,14 @@ typedef struct {
     int lecturas_memoria;
     int escrituras_memoria;
 } Metricas;
+typedef struct {
+    int pid;
+    char* path;
+    int tamanio;
+    t_list* tabla_1er_nivel; // Lista de tablas de 2do nivel
+    Metricas* metricas;
+} ProcesoEnMemoria;
+
 typedef struct {
     int entrada_1er_nivel;        // índice en la tabla de primer nivel
     t_list* tabla_2do_nivel;      // Lista de entradas de segundo nivel
@@ -33,6 +33,6 @@ void aceptar_conexiones(int server_fd, char* version);
 bool hay_espacio_en_memoria(long tamanio);
 void liberar_memoria(int pid);
 bool hay_espacio_para(int paginas_necesarias,int cant_paginas);
-void destruir_proceso(Proceso* proceso);
+void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso);
 void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias);
 int traducir_direccion_logica(int pid, int direccion_logica);

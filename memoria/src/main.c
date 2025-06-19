@@ -59,7 +59,7 @@ void* atender_cpu(void* args) {
 
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
-    char* version = cliente->version;
+    //char* version = cliente->version;
 
     if (loggerMemoria == NULL) {
     printf("❌ loggerMemoria es NULL en atender_cpu\n");
@@ -98,7 +98,7 @@ void* atender_cpu(void* args) {
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
 
                 uint32_t tam = strlen(instruccion) + 1;
-                pr
+            
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
                 send(cliente_fd, instruccion, tam, 0);
                 free(instruccion);
@@ -122,7 +122,7 @@ void* atender_cpu(void* args) {
                 log_info(loggerMemoria, "READ recibido - PID: %d, Dirección: %d, Cantidad: %d",
                 pedido.pid, pedido.direccion_logica, pedido.cantidad);
                 char* clave = string_itoa(pedido.pid);
-                Proceso* proceso = dictionary_get(tablaProcesos, clave);
+                ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
                 free(clave);
 
                 if (!proceso) {
@@ -172,12 +172,12 @@ void* atender_cpu(void* args) {
                 memcpy(valor, buffer + offset, longitud);
                 free(buffer);
                
-                char* clave = string_itoa(pedido.pid);
-                Proceso* proceso = dictionary_get(tablaProcesos, clave);
+                char* clave = string_itoa(pid);
+                ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
                 free(clave);
 
                 if (!proceso) {
-                   log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
+                   log_error(loggerMemoria, "PID %d no encontrado", pid);
                     break;
                 }
                 proceso->metricas->escrituras_memoria++;
@@ -204,7 +204,7 @@ void* atender_cpu(void* args) {
         }
     }
 
-    int cliente_fd = cliente->cliente_fd;
+    // int cliente_fd = cliente->cliente_fd;
     close(cliente_fd);
     return NULL;
 }
@@ -213,7 +213,7 @@ void* atender_cpu(void* args) {
 void* atender_kernel(void* args) {
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
-    char* version = cliente->version;
+    //char* version = cliente->version;
     handshake* saludo = cliente->saludo; 
     free(cliente);
 
@@ -362,7 +362,7 @@ void* aceptar_conexiones_wrapper(void* args) {
 
 char* obtener_instruccion_mock(int pid, int pc) {
     char* pid_key = string_itoa(pid);
-    Proceso* proceso = dictionary_get(tablaProcesos, pid_key);
+    ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, pid_key);
     proceso->metricas->instrucciones_solicitadas++;
     free(pid_key);
 
@@ -384,10 +384,12 @@ char* obtener_instruccion_mock(int pid, int pc) {
 
     while ((read = getline(&linea, &len, archivo)) != -1) {
         if (linea_actual == pc) {
-            // Limpiar salto de línea si lo hubiera
-            string_trim_right(linea);
-            fclose(archivo);
-            return linea; // ¡No free! la retorna
+             fclose(archivo);
+
+            // TRIM correcto usando commons
+            string_trim_right(&linea);
+
+            return linea; // ¡La retorna y el caller debe hacer free()!
         }
         linea_actual++;
     }
@@ -398,12 +400,13 @@ char* obtener_instruccion_mock(int pid, int pc) {
     log_warning(loggerMemoria, "No hay línea %d en el archivo %s", pc, proceso->path);
     return strdup("EXIT");
 }
+
 void liberar_memoria(int pid) {
     char* pid_key = string_itoa(pid);
-    Proceso* proceso = dictionary_remove(tablaProcesos, pid_key);
+    ProcesoEnMemoria* proceso = dictionary_remove(tablaProcesos, pid_key);
 
     if (proceso != NULL) {
-        destruir_proceso(proceso);
+        destruir_procesoEnMemoria(proceso);
         log_info(loggerMemoria, "Proceso con PID %d eliminado de memoria", pid);
     } else {
         log_warning(loggerMemoria, "PID %d no encontrado en memoria", pid);
@@ -470,7 +473,7 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
             if (frame == -1) {
                 log_error(loggerMemoria, "Sin marcos disponibles para PID %d", pid);
                 // Libera todo lo reservado hasta ahora
-                destruir_proceso(proceso); // función que libera recursivamente
+                destruir_procesoEnMemoria(proceso); // función que libera recursivamente
                 return;
             }
 
@@ -494,7 +497,7 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     log_info(loggerMemoria, "Proceso %d guardado con paginación multinivel", pid);
 }
 
-void destruir_proceso(ProcesoEnMemoria* proceso) {
+void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso) {
 
     Metricas* m = proceso->metricas;
     log_info(loggerMemoria,
@@ -549,7 +552,7 @@ int traducir_direccion_logica(int pid, int direccion_logica) {
 
     // Obtener entrada de primer nivel
     EntradaPrimerNivel* tabla1 = list_get(proceso->tabla_1er_nivel, entrada_1er);
-    proceso->metricas->accesos_tablas_paginas++;
+    proceso->metricas->accesos_tabla_paginas++;
     if (!tabla1) {
         log_error(loggerMemoria, "Entrada de 1er nivel %d no válida", entrada_1er);
         return -1;
@@ -557,7 +560,7 @@ int traducir_direccion_logica(int pid, int direccion_logica) {
 
     // Obtener entrada de segundo nivel
     EntradaSegundoNivel* entrada = list_get(tabla1->tabla_2do_nivel, entrada_2do);
-     proceso->metricas->accesos_tablas_paginas++;
+     proceso->metricas->accesos_tabla_paginas++;
     if (!entrada || !entrada->presente) {
         log_error(loggerMemoria, "Entrada de 2do nivel %d no válida o no presente", entrada_2do);
         return -1;
@@ -570,3 +573,4 @@ int traducir_direccion_logica(int pid, int direccion_logica) {
 
     return direccion_fisica;
 }
+

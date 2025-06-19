@@ -151,7 +151,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
     while (!terminar) {
         if (check_interrupt()) {
             terminar = true;
-            enviar_pid_pc_a_kernel(socket_kernel_dispatch, pid, pc, "REPLANIFICAR");
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "REPLANIFICAR");
             break;
         }
 
@@ -165,22 +165,22 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         } 
         else if (strncmp(instruccion, "EXIT", 4) == 0) {
             terminar = true;
-            enviar_pid_pc_a_kernel(socket_kernel_dispatch, pid, pc, "EXIT");
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
         } 
         else if (strncmp(instruccion, "IO", 2) == 0) {
             terminar = true;
-            enviar_pid_pc_a_kernel(socket_kernel_dispatch, pid, pc, "IO");
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "IO");
         } 
         else if (strncmp(instruccion, "GOTO", 4) == 0) {
             sscanf(instruccion + 5, "%d", &pc); // cambia PC directamente
         } 
         else if (strncmp(instruccion, "INIT_PROC", 9) == 0) {
             terminar = true;
-            enviar_pid_pc_a_kernel(socket_kernel_dispatch, pid, pc, "INIT_PROC");
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
         } 
         else if (strncmp(instruccion, "DUMP_MEMORY", 11) == 0) {
             terminar = true;
-            enviar_pid_pc_a_kernel(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
         } 
         else if (strncmp(instruccion, "READ", 4) == 0) {
             int dir, cant;

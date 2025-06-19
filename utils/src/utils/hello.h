@@ -17,6 +17,7 @@
 #include<commons/collections/dictionary.h>
 #include<assert.h>
 #include <readline/readline.h>
+#include <math.h>
 
 typedef struct {
     int pid;
@@ -54,6 +55,12 @@ typedef struct
 	t_buffer* buffer;
 } t_paquete;
 
+typedef struct{
+	char identificador [20];
+	char conexionType [20];
+	char version [20];
+	long timestamp;
+} handshake;
 typedef struct {
     int cliente_fd;
     t_log* logger;
@@ -72,12 +79,6 @@ typedef struct {
     t_log* logger;
 } hilo_servidor;
 
-typedef struct{
-	char identificador [20];
-	char conexionType [20];
-	char version [20];
-	long timestamp;
-} handshake;
 
 //PCB===================================================================
 typedef enum {
@@ -108,6 +109,8 @@ typedef struct
 }Proceso;
 
 void* serializar_proceso(Proceso* p, uint32_t* bytes);
+Proceso* deserializar_proceso(void* buffer);
+void destruir_proceso(Proceso* proceso);
 
 typedef struct SubColaNew {
     struct SubColaNew *siguiente; // ✅ puntero a sí misma
