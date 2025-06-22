@@ -1,6 +1,27 @@
 #include "main.h"
 
 int main(){
+    t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_TRACE);
+    PCB pcb = inicializarPCB(1,0);
+    PCB pcb2 = inicializarPCB(2,5);
+    PCB pcb3 = inicializarPCB(3,3);
+
+    colaReady = getColaReady();
+    orderedInsertColaReady(colaReady,pcb);
+    orderedInsertColaReady(colaReady,pcb2);
+    orderedInsertColaReady(colaReady,pcb3);
+
+    PCB aux = colaReadyDequeue(colaReady);
+    mostrarMetricasDeEstado(logger,aux);
+
+    aux = colaReadyDequeue(colaReady);
+    mostrarMetricasDeEstado(logger,aux);
+
+    aux = colaReadyDequeue(colaReady);
+    mostrarMetricasDeEstado(logger,aux);
+}
+
+/*int main(){
     //**inicializar TODAS las cosas
         //Iniciar las colas
             colaNew=getColaNew();
@@ -59,7 +80,7 @@ int main(){
     parametro->datosInterrupt = in;
     parametro->socketDispatch=1;
     planificaionCortoPlazo(parametro);
-}
+}*/
 
 /*int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);

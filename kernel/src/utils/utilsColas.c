@@ -108,7 +108,44 @@ PCB colaReadyDequeue(ColaReady* colaReadyDequeue) {
     return pcbADevolver;
 }
 
-void orderedInsertColaReady(ColaReady*, PCB){
+void orderedInsertColaReady(ColaReady* colaNewEnqueue, PCB pcb){
+    SubColaReady *subcolaActual = colaNewEnqueue->primero;
+    SubColaReady *subcolaAnterior = NULL;
+    SubColaReady *aux = malloc(sizeof(SubColaReady));
+    aux->datoPCB = pcb;
+    aux->siguiente = NULL;
+
+    // Lista vacía
+    if (colaNewEnqueue->primero == NULL) {
+        colaNewEnqueue->primero = aux;
+        colaNewEnqueue->ultimo = aux;
+        return;
+    }
+
+    // Insertar al inicio si el proceso es más pequeño
+    if (subcolaActual->datoPCB.rafagaEstimada > pcb.rafagaEstimada) {
+        aux->siguiente = subcolaActual;
+        colaNewEnqueue->primero = aux;
+        return;
+    }
+
+    // Insertar en medio o final
+    subcolaAnterior = subcolaActual;
+    subcolaActual = subcolaActual->siguiente;
+
+    while (subcolaActual != NULL) {
+        if (subcolaActual->datoPCB.rafagaEstimada > pcb.rafagaEstimada) {
+            aux->siguiente = subcolaActual;
+            subcolaAnterior->siguiente = aux;
+            return;
+        }
+        subcolaAnterior = subcolaActual;
+        subcolaActual = subcolaActual->siguiente;
+    }
+
+    // Insertar al final
+    subcolaAnterior->siguiente = aux;
+    colaNewEnqueue->ultimo = aux;
 }
 
 

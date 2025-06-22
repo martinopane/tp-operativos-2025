@@ -52,13 +52,13 @@ void* planificaionCortoPlazo(void* arg){
                 iniciarProceso = false;
             }
             else if(strcmp(mandarCPU.motivo, "IO") == 0){
-                recibirParametrosIO();
+                //recibirParametrosIO();
                     //Ejecutar IO
                 iniciarProceso = false;
             }
             else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                Proceso procesoAIniciar = recibirParametrosINIT_PROC();
-                init_proc(procesoAIniciar);
+                // Proceso procesoAIniciar = recibirParametrosINIT_PROC();
+                // init_proc(procesoAIniciar);
                 pcbDeque = mandarCPU.pcb;
                 iniciarProceso = true;
             }
@@ -95,11 +95,11 @@ void* planificaionCortoPlazo(void* arg){
                 sem_post(&semaforoColaExit);
             }
             else if(strcmp(mandarCPU.motivo, "IO") == 0){
-                recibirParametrosIO();
+                //recibirParametrosIO();
                 //Ejecutar IO
             }
             else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                Proceso init_proc = recibirParametrosINIT_PROC();
+                //Proceso init_proc = recibirParametrosINIT_PROC();
                 //Ejecutar Crear nuevo proceso 
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
@@ -212,7 +212,7 @@ void* hiloInterrupt(void* arg){
             sem_wait(&mutexReady);
             if(colaReady->primero->datoPCB.rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose.rafagaEstimada){
                 uint32_t mensajeInterrumpir = 100;
-                send(aInterrumpir->datosInterrupt->socketInterrupt,mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+                send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
             }
             sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
