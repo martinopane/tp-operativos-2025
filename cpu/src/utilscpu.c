@@ -1,12 +1,14 @@
 #define ver "v1.0"
 
 #include "main.h"
-
+#define TRADUCIR_PAGINA 50
 #define PEDIR_INSTRUCCION 1
 int conexionMemoria;
 int conexionKernelDispatch;
 int conexionKernelInterrupt;
 t_log* loggerCpu;
+
+
 
 char* pedir_instruccion_a_memoria(int pid, int program_counter) {
     t_pedido_instruccion pedido = { .pid = pid, .program_counter = program_counter };
@@ -169,14 +171,14 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         } 
         else if (strncmp(instruccion, "IO", 2) == 0) {
             terminar = true;
-            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "IO");
+            manejar_syscall_io(socket_kernel_dispatch, pid, pc, instruccion);
         } 
         else if (strncmp(instruccion, "GOTO", 4) == 0) {
             sscanf(instruccion + 5, "%d", &pc); // cambia PC directamente
         } 
         else if (strncmp(instruccion, "INIT_PROC", 9) == 0) {
             terminar = true;
-            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
+            manejar_syscall_init_proc(socket_kernel_dispatch, pid, pc, instruccion);
         } 
         else if (strncmp(instruccion, "DUMP_MEMORY", 11) == 0) {
             terminar = true;
@@ -293,4 +295,159 @@ bool check_interrupt() {
     }
 
     return false;
+}
+
+void manejar_syscall_io(int socket_kernel_dispatch, int pid, int pc, const char* instruccion) {
+    char dispositivo[256];
+    int tiempo;
+
+    if (sscanf(instruccion, "IO %s %d", dispositivo, &tiempo) != 2) {
+        log_error(loggerCpu, "Instrucción IO inválida: %s", instruccion);
+        return;
+    }
+
+    enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "IO");
+
+    uint32_t len = strlen(dispositivo) + 1;
+    send(socket_kernel_dispatch, &len, sizeof(uint32_t), 0);            
+    send(socket_kernel_dispatch, dispositivo, len, 0);                   
+    send(socket_kernel_dispatch, &tiempo, sizeof(int), 0);             
+}
+
+void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, const char* instruccion) {
+    char archivo[256];
+    int tamanio;
+
+    if (sscanf(instruccion, "INIT_PROC %s %d", archivo, &tamanio) != 2) {
+        log_error(loggerCpu, "Instrucción INIT_PROC inválida: %s", instruccion);
+        return;
+    }
+
+    enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
+
+    uint32_t len = strlen(archivo) + 1;
+    send(socket_kernel_dispatch, &len, sizeof(uint32_t), 0);           
+    send(socket_kernel_dispatch, archivo, len, 0);                     
+    send(socket_kernel_dispatch, &tamanio, sizeof(int), 0);            
+}
+
+void inicializar_tlb(t_config* config) {
+    entradas_tlb = config_get_int_value(config, "ENTRADAS_TLB");
+    algoritmo_reemplazo = strdup(config_get_string_value(config, "REEMPLAZO_TLB")); // "FIFO" o "LRU"
+
+    if (entradas_tlb > 0) {
+        tlb = list_create();
+        log_info(loggerCpu, "TLB habilitada - Entradas: %d - Algoritmo: %s", entradas_tlb, algoritmo_reemplazo);
+    } else {
+        tlb = NULL;
+        log_info(loggerCpu, "TLB deshabilitada.");
+    }
+}
+
+int consultar_tlb(int pid, int pagina) {
+    if (tlb == NULL) return -1;  // TLB deshabilitada
+
+    for (int i = 0; i < list_size(tlb); i++) {
+        entrada_tlb* entrada = list_get(tlb, i);
+        if (entrada->pid == pid && entrada->pagina == pagina) {
+            log_info(loggerCpu, "TLB HIT - PID: %d - Página: %d → Marco: %d", pid, pagina, entrada->marco);
+
+            if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
+                entrada->timestamp = temporal_gettime(); // actualiza el uso
+            }
+
+            return entrada->marco;
+        }
+    }
+
+    log_info(loggerCpu, "TLB MISS - PID: %d - Página: %d", pid, pagina);
+    return -1;  // MISS
+}
+
+int obtener_frame(int pid, int pagina) {
+    // Primero consultamos a Memoria
+    uint32_t op_code = TRADUCIR_PAGINA;  // Definí este código, por ejemplo: #define TRADUCIR_PAGINA 50
+
+    // Enviamos op_code
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+
+    // Enviamos PID y página
+    send(conexionMemoria, &pid, sizeof(int), 0);
+    send(conexionMemoria, &pagina, sizeof(int), 0);
+
+    // Recibimos el frame
+    int frame;
+    if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
+        log_error(loggerCpu, "Fallo al recibir frame desde Memoria");
+        return -1;
+    }
+
+    log_info(loggerCpu, "PID %d - Página %d traducida por Memoria → Frame %d", pid, pagina, frame);
+
+    // Si la TLB está habilitada (cant_entradas_tlb > 0)
+    if (entradas_tlb > 0) {
+        agregar_a_tlb(pid, pagina, frame);  // ya implementada antes
+    }
+
+    return frame;
+}
+
+void agregar_a_tlb(int pid, int pagina, int marco) {
+    if (tlb == NULL) return;  // TLB deshabilitada
+
+    entrada_tlb* nueva = malloc(sizeof(entrada_tlb));
+    nueva->pid = pid;
+    nueva->pagina = pagina;
+    nueva->marco = marco;
+    nueva->timestamp = temporal_gettime();  // Para LRU
+
+    if (list_size(tlb) < entradas_tlb) {
+        list_add(tlb, nueva);
+    } else {
+        // Elegimos víctima
+        int indice_victima = 0;
+
+        if (strcmp(algoritmo_reemplazo, "FIFO") == 0) {
+            indice_victima = 0; // El primero que entró
+        } 
+        else if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
+            uint64_t menor = ((entrada_tlb*)list_get(tlb, 0))->timestamp;
+            for (int i = 1; i < list_size(tlb); i++) {
+                entrada_tlb* e = list_get(tlb, i);
+                if (e->timestamp < menor) {
+                    menor = e->timestamp;
+                    indice_victima = i;
+                }
+            }
+        }
+
+        entrada_tlb* victima = list_remove(tlb, indice_victima);
+        free(victima);
+        list_add(tlb, nueva);
+    }
+
+    log_info(loggerCpu, "TLB AGREGAR - PID: %d - Página: %d - Marco: %d", pid, pagina, marco);
+}
+
+void eliminar_entradas_tlb_de_pid(int pid) {
+    if (tlb == NULL) return;
+
+    for (int i = 0; i < list_size(tlb);) {
+        entrada_tlb* entrada = list_get(tlb, i);
+        if (entrada->pid == pid) {
+            entrada_tlb* victima = list_remove(tlb, i);
+            free(victima);
+            log_info(loggerCpu, "TLB LIMPIAR - Entrada eliminada para PID: %d", pid);
+        } else {
+            i++; // solo incrementamos si no eliminamos
+        }
+    }
+}
+
+void vaciar_tlb() {
+    if (tlb == NULL) return;
+
+    list_destroy_and_destroy_elements(tlb, free);
+    tlb = list_create();
+    log_info(loggerCpu, "TLB vaciada completamente");
 }

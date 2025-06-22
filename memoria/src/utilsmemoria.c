@@ -277,6 +277,7 @@ void aceptar_conexiones(int server_fd, char* version) {
         datos->version = strdup(version);
         datos->saludo = hs;
 
+
         pthread_t hilo;
         if (strcmp(hs->identificador, "CPU") == 0) {
             pthread_create(&hilo, NULL, atender_cpu, datos);
@@ -458,6 +459,7 @@ void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso) {
     m->lecturas_memoria,
     m->escrituras_memoria
     );
+
     for (t_link_element* e1 = proceso->tabla_1er_nivel->head; e1 != NULL; e1 = e1->next) {
         EntradaPrimerNivel* tabla1 = e1->data;
         list_destroy_and_destroy_elements(tabla1->tabla_2do_nivel, free);

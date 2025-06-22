@@ -11,16 +11,16 @@ t_log* loggerMemoria;
 
 int main(void) {
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
-  
+
 
     t_config* configMemoria = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/memoria/memoria.config");
     char* puerto_escucha = config_get_string_value(configMemoria, "PUERTO_ESCUCHA");
     int server_fd = iniciar_servidor(puerto_escucha, loggerMemoria);
 
     tablaProcesos = dictionary_create();
-  
 
-   
+
+
     tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
     tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");
 
@@ -45,5 +45,3 @@ int main(void) {
 
     return EXIT_SUCCESS;
 }
-
-
