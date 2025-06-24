@@ -7,7 +7,10 @@ int conexionMemoria;
 int conexionKernelDispatch;
 int conexionKernelInterrupt;
 t_log* loggerCpu;
-
+int tam_pagina = 4096;
+t_list* tlb;
+int entradas_tlb;
+char* algoritmo_reemplazo;
 
 
 char* pedir_instruccion_a_memoria(int pid, int program_counter) {
@@ -168,6 +171,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         else if (strncmp(instruccion, "EXIT", 4) == 0) {
             terminar = true;
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
+            eliminar_entradas_tlb_de_pid(pid);
         } 
         else if (strncmp(instruccion, "IO", 2) == 0) {
             terminar = true;
@@ -185,15 +189,32 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
         } 
         else if (strncmp(instruccion, "READ", 4) == 0) {
-            int dir, cant;
-            sscanf(instruccion + 5, "%d %d", &dir, &cant);
-            realizar_read_en_memoria(pid, dir, cant);
-        } 
+            int direccion_logica, cantidad;
+            sscanf(instruccion + 5, "%d %d", &direccion_logica, &cantidad);
+
+            int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
+            if (direccion_fisica == -1) {
+                log_error(loggerCpu, "Error al traducir dirección en READ");
+                terminar = true;
+                break;
+            }
+
+            // Enviar pedido de READ con dirección física ya calculada
+            realizar_read_en_memoria(pid, direccion_fisica, cantidad);
+        }
         else if (strncmp(instruccion, "WRITE", 5) == 0) {
-            int dir;
+            int direccion_logica;
             char valor[64];
-            sscanf(instruccion + 6, "%d %s", &dir, valor);
-            realizar_write_en_memoria(pid, dir, valor);
+            sscanf(instruccion + 6, "%d %s", &direccion_logica, valor);
+
+            int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
+            if (direccion_fisica == -1) {
+                log_error(loggerCpu, "Error al traducir dirección en WRITE");
+                terminar = true;
+                break;
+            }
+
+            realizar_write_en_memoria(pid, direccion_fisica, valor);
         }
 
         if (!terminar && strncmp(instruccion, "GOTO", 4) != 0) {
@@ -220,7 +241,7 @@ void enviar_pid_pc_motivo(int socket, int pid, int pc, const char* motivo) {
     send(socket, buffer, sizeof(buffer), 0);
 }
 
-void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor) {
+void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor) {
     uint32_t valor_len = strlen(valor) + 1;
 
     uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + valor_len;
@@ -233,7 +254,7 @@ void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor)
     memcpy(buffer + offset, &pid, sizeof(int));
     offset += sizeof(int);
 
-    memcpy(buffer + offset, &direccion_logica, sizeof(int));
+    memcpy(buffer + offset, &direccion_fisica, sizeof(int));
     offset += sizeof(int);
 
     memcpy(buffer + offset, &valor_len, sizeof(uint32_t));
@@ -246,13 +267,13 @@ void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor)
 
     free(buffer);
 
-    log_info(loggerCpu, "PID %d - WRITE '%s' en dirección %d", pid, valor, direccion_logica);
+    log_info(loggerCpu, "PID %d - WRITE '%s' en dirección %d", pid, valor, direccion_fisica);
 }
 
-void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
+void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
     t_pedido_read pedido;
     pedido.pid = pid;
-    pedido.direccion_logica = direccion_logica;
+    pedido.direccion_fisica = direccion_fisica;
     pedido.cantidad = cantidad;
 
     uint32_t size = sizeof(t_pedido_read);
@@ -280,7 +301,7 @@ void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
     }
 
     log_info(loggerCpu, "PID %d - READ %d bytes desde dirección lógica %d → Contenido: '%s'",
-             pid, cantidad, direccion_logica, contenido);
+             pid, cantidad, direccion_fisica, contenido);
 
     free(contenido);
 }
@@ -353,7 +374,7 @@ int consultar_tlb(int pid, int pagina) {
             log_info(loggerCpu, "TLB HIT - PID: %d - Página: %d → Marco: %d", pid, pagina, entrada->marco);
 
             if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
-                entrada->timestamp = temporal_gettime(); // actualiza el uso
+                entrada->timestamp = obtener_timestamp(); // ✅ actualiza timestamp real
             }
 
             return entrada->marco;
@@ -393,24 +414,22 @@ int obtener_frame(int pid, int pagina) {
 }
 
 void agregar_a_tlb(int pid, int pagina, int marco) {
-    if (tlb == NULL) return;  // TLB deshabilitada
+    if (tlb == NULL) return;
 
     entrada_tlb* nueva = malloc(sizeof(entrada_tlb));
     nueva->pid = pid;
     nueva->pagina = pagina;
     nueva->marco = marco;
-    nueva->timestamp = temporal_gettime();  // Para LRU
+    nueva->timestamp = obtener_timestamp();
 
     if (list_size(tlb) < entradas_tlb) {
         list_add(tlb, nueva);
     } else {
-        // Elegimos víctima
         int indice_victima = 0;
 
         if (strcmp(algoritmo_reemplazo, "FIFO") == 0) {
-            indice_victima = 0; // El primero que entró
-        } 
-        else if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
+            indice_victima = 0;
+        } else if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
             uint64_t menor = ((entrada_tlb*)list_get(tlb, 0))->timestamp;
             for (int i = 1; i < list_size(tlb); i++) {
                 entrada_tlb* e = list_get(tlb, i);
@@ -428,7 +447,6 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
     log_info(loggerCpu, "TLB AGREGAR - PID: %d - Página: %d - Marco: %d", pid, pagina, marco);
 }
-
 void eliminar_entradas_tlb_de_pid(int pid) {
     if (tlb == NULL) return;
 
@@ -450,4 +468,34 @@ void vaciar_tlb() {
     list_destroy_and_destroy_elements(tlb, free);
     tlb = list_create();
     log_info(loggerCpu, "TLB vaciada completamente");
+}
+
+int traducir_direccion_logica_cpu(int pid, int direccion_logica) {
+    int offset = direccion_logica % tam_pagina;
+    int pagina = direccion_logica / tam_pagina;
+
+    log_info(loggerCpu, "PID %d - Traducción lógica: Dirección %d → Página %d, Offset %d", 
+             pid, direccion_logica, pagina, offset);
+
+    int marco = consultar_tlb(pid, pagina);
+
+    if (marco == -1) {
+        // TLB Miss: se consulta a Memoria
+        marco = obtener_frame(pid, pagina);  // función que ya tenés implementada
+        if (marco == -1) {
+            log_error(loggerCpu, "Falló traducción en Memoria para PID %d, página %d", pid, pagina);
+            return -1;
+        }
+    }
+
+    int direccion_fisica = marco * tam_pagina + offset;
+    log_info(loggerCpu, "PID %d - Dirección física resultante: %d", pid, direccion_fisica);
+
+    return direccion_fisica;
+}
+
+uint64_t obtener_timestamp() {
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (uint64_t)tv.tv_sec * 1000000 + tv.tv_usec; // microsegundos
 }
