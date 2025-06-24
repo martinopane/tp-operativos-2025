@@ -67,25 +67,22 @@ void* atender_cpu(void* args) {
                 memcpy(&pedido, buffer, sizeof(t_pedido_read));
                 free(buffer);
 
-                log_info(loggerMemoria, "READ recibido - PID: %d, Dirección: %d, Cantidad: %d",
-                pedido.pid, pedido.direccion_logica, pedido.cantidad);
                 char* clave = string_itoa(pedido.pid);
                 ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
                 free(clave);
 
                 if (!proceso) {
-                   log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
-                    break;
-                }
-                proceso->metricas->lecturas_memoria++;
-                int direccion_fisica = traducir_direccion_logica(pedido.pid, pedido.direccion_logica);
-                if (direccion_fisica < 0) {
-                    log_error(loggerMemoria, "READ fallido: dirección no traducida");
+                    log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
                     break;
                 }
 
+                proceso->metricas->lecturas_memoria++;
+
+                log_info(loggerMemoria, "READ recibido - PID: %d, Dirección física: %d, Cantidad: %d",
+                        pedido.pid, pedido.direccion_fisica, pedido.cantidad);
+
                 char* datos = malloc(pedido.cantidad);
-                memcpy(datos, memoria + direccion_fisica, pedido.cantidad);
+                memcpy(datos, memoria + pedido.direccion_fisica, pedido.cantidad);
 
                 send(cliente_fd, &pedido.cantidad, sizeof(uint32_t), 0);
                 send(cliente_fd, datos, pedido.cantidad, 0);
@@ -104,13 +101,13 @@ void* atender_cpu(void* args) {
                 }
 
                 int offset = 0;
-                int pid, direccion_logica;
+                int pid, direccion_fisica;
                 uint32_t longitud;
 
                 memcpy(&pid, buffer + offset, sizeof(int));
                 offset += sizeof(int);
 
-                memcpy(&direccion_logica, buffer + offset, sizeof(int));
+                memcpy(&direccion_fisica, buffer + offset, sizeof(int));
                 offset += sizeof(int);
 
                 memcpy(&longitud, buffer + offset, sizeof(uint32_t));
@@ -119,30 +116,43 @@ void* atender_cpu(void* args) {
                 char* valor = malloc(longitud);
                 memcpy(valor, buffer + offset, longitud);
                 free(buffer);
-               
+
                 char* clave = string_itoa(pid);
                 ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
                 free(clave);
 
                 if (!proceso) {
-                   log_error(loggerMemoria, "PID %d no encontrado", pid);
-                    break;
-                }
-                proceso->metricas->escrituras_memoria++;
-
-                int direccion_fisica = traducir_direccion_logica(pid, direccion_logica);
-                if (direccion_fisica < 0) {
-                    log_error(loggerMemoria, "WRITE fallido: dirección no traducida");
+                    log_error(loggerMemoria, "PID %d no encontrado", pid);
                     free(valor);
                     break;
                 }
 
+                proceso->metricas->escrituras_memoria++;
+
                 memcpy(memoria + direccion_fisica, valor, longitud);
 
-                log_info(loggerMemoria, "WRITE exitoso - PID %d - Dirección: %d (Física %d) - Valor: %s",
-                        pid, direccion_logica, direccion_fisica, valor);
+                log_info(loggerMemoria, "WRITE exitoso - PID %d - Dirección física: %d - Valor: %s",
+                        pid, direccion_fisica, valor);
 
                 free(valor);
+                break;
+            }
+            case TRADUCIR_PAGINA: {
+                int pid, pagina;
+
+                // Recibir PID
+                if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
+
+                // Recibir número de página
+                if (recv(cliente_fd, &pagina, sizeof(int), 0) <= 0) break;
+
+                log_info(loggerMemoria, "CPU pidió traducción: PID %d - Página %d", pid, pagina);
+
+                // Buscar el marco
+                int marco = buscar_frame_en_tablas(pid, pagina);  // 🔽 Implementamos ahora
+
+                send(cliente_fd, &marco, sizeof(int), 0);
+
                 break;
             }
 
@@ -522,4 +532,39 @@ int traducir_direccion_logica(int pid, int direccion_logica) {
     log_info(loggerMemoria, "PID %d - Dirección física traducida: %d", pid, direccion_fisica);
 
     return direccion_fisica;
+}
+
+
+int buscar_frame_en_tablas(int pid, int pagina) {
+    char* clave = string_itoa(pid);
+    ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+    free(clave);
+
+    if (!proceso) {
+        log_error(loggerMemoria, "PID %d no encontrado para traducción", pid);
+        return -1;
+    }
+
+    t_config* config = iniciar_config("memoria.config");
+    int entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
+    config_destroy(config);
+
+    int entrada_1er = pagina / entradas_por_tabla;
+    int entrada_2do = pagina % entradas_por_tabla;
+
+    proceso->metricas->accesos_tabla_paginas++;  // Acceso 1er nivel
+    EntradaPrimerNivel* nivel1 = list_get(proceso->tabla_1er_nivel, entrada_1er);
+    if (!nivel1) {
+        log_error(loggerMemoria, "Entrada 1er nivel inválida (%d)", entrada_1er);
+        return -1;
+    }
+
+    proceso->metricas->accesos_tabla_paginas++;  // Acceso 2do nivel
+    EntradaSegundoNivel* nivel2 = list_get(nivel1->tabla_2do_nivel, entrada_2do);
+    if (!nivel2 || !nivel2->presente) {
+        log_error(loggerMemoria, "Entrada 2do nivel inválida o no presente (%d)", entrada_2do);
+        return -1;
+    }
+
+    return nivel2->nro_frame;
 }

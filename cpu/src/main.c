@@ -31,10 +31,7 @@ int main(void) {
     //Libero
         log_destroy(loggerCpu);
         config_destroy(configCpu);
-        if (tlb != NULL) {
-        list_destroy_and_destroy_elements(tlb, free);
-        free(algoritmo_reemplazo);
-    }
+    
 
 }
 

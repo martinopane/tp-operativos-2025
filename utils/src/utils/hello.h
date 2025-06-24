@@ -18,6 +18,7 @@
 #include<assert.h>
 #include <readline/readline.h>
 #include <math.h>
+#include <sys/time.h>
 
 typedef struct {
     int pid;
@@ -26,7 +27,7 @@ typedef struct {
 
 typedef struct {
     int pid;
-    int direccion_logica;
+    int direccion_fisica;
     int cantidad;
 } t_pedido_read;
 

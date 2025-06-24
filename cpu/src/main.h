@@ -17,15 +17,13 @@ typedef struct {
     uint64_t timestamp; // para LRU
 } entrada_tlb;
 
-t_list* tlb;
-int entradas_tlb;
-char* algoritmo_reemplazo;
+
 
 // Conexiones modulos
 
-void conectar_cpu_memoria(voidarg);
-void conectar_cpu_kernel_interrupt(voidarg);
-void conectar_cpu_kernel_dispatch(voidarg);
+void *conectar_cpu_memoria(void *arg);
+void *conectar_cpu_kernel_interrupt(void *arg);
+void *conectar_cpu_kernel_dispatch(void *arg);
 
 
 
@@ -42,11 +40,12 @@ void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, cons
 
 
 // Funciones del TLB
-
+int obtener_frame(int pid, int pagina);
 void inicializar_tlb(t_config* config);
-int consultar_tlb(int pid, int pagina)
+int consultar_tlb(int pid, int pagina);
 void agregar_a_tlb(int pid, int pagina, int marco);
 void eliminar_entradas_tlb_de_pid(int pid);
 void vaciar_tlb();
-
+int traducir_direccion_logica_cpu(int pid, int direccion_logica);
+uint64_t obtener_timestamp();
 #endif

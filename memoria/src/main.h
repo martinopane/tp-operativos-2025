@@ -7,6 +7,7 @@
 #define PEDIR_INSTRUCCION 1
 #define READ 2
 #define WRITE 3
+#define TRADUCIR_PAGINA 50
 
 extern t_dictionary* tablaProcesos;
 extern bool* paginas_ocupadas;
@@ -55,5 +56,6 @@ bool hay_espacio_para(int paginas_necesarias,int cant_paginas);
 void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso);
 void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias);
 int traducir_direccion_logica(int pid, int direccion_logica);
+int buscar_frame_en_tablas(int pid, int pagina);
 
 #endif
