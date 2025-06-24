@@ -11,6 +11,7 @@
 #include <utils/hello.h>
 #include <pthread.h>
 #include <semaphore.h>
+#include "utils/logsMinimos.h"
 
 extern ColaNew* colaRecienIngresados; 
 extern sem_t semaforoColaRecienIngresados;
@@ -39,6 +40,7 @@ extern char* puertoDispatch;
 extern char* puertoInterrupt;
 extern t_log_level logLevel;
 
+extern int contadorPID = 0;
 
 extern ListaInterrupt* listaDeInterrupt;
 extern sem_t mutexInterrupt;
@@ -56,7 +58,6 @@ typedef struct
 }LiberarPCB;
 
 void mandarPCBALiberar(char*,char*,int PID);
-void mostrarMetricasDeEstado(t_log* logger,PCB pcb);
 int preguntarEspacioMemoria(Proceso,char*,char*);
 MandarCPU mandarACPU(PCB pcb,int socketDispatch);
 PCB inicializarPCB(int PID, int estimacionInicial);

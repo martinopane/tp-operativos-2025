@@ -85,16 +85,13 @@ typedef enum {
     NEW, READY, SUSP, EXEC, EXIT
 } estado;
 
-typedef struct Estado {
-    estado tipo;
-    int cantidadDeVecesQueEntro;
-} Estado;
+const char* nombre_estado(estado est);
 
 typedef struct {
     int PID;
     int PC;
     int MT[5];
-    Estado* ME[5];
+    int* ME[5];
     estado estadoActual;
     int rafagaEstimada;
 } PCB;
@@ -106,6 +103,7 @@ typedef struct
 {
     char* path;
     long tamanio;
+    int PID;
 }Proceso;
 
 void* serializar_proceso(Proceso* p, uint32_t* bytes);

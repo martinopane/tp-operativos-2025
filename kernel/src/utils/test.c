@@ -1,24 +1,58 @@
 #include "main.h"
 
-int main(){
-    t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_TRACE);
-    PCB pcb = inicializarPCB(1,0);
-    PCB pcb2 = inicializarPCB(2,5);
-    PCB pcb3 = inicializarPCB(3,3);
+int main() {
+    // Creo el logger global
+    logger = log_create("kernel_test.log", "testLogger", true, LOG_LEVEL_TRACE);
+    if (!logger) {
+        printf("Error creando logger\n");
+        return 1;
+    }
 
-    colaReady = getColaReady();
-    orderedInsertColaReady(colaReady,pcb);
-    orderedInsertColaReady(colaReady,pcb2);
-    orderedInsertColaReady(colaReady,pcb3);
+    // Creo un PCB de prueba
+    PCB pcb;
+    pcb.PID = 42;
+    pcb.estadoActual = NEW;
 
-    PCB aux = colaReadyDequeue(colaReady);
-    mostrarMetricasDeEstado(logger,aux);
+    // Inicializo métricas de estado para mostrarMetricasDeEstado
+    for (int i = 0; i < 5; i++) {
+        pcb.ME[i] = malloc(sizeof(Estado));
+        pcb.ME[i]->cantidadDeVecesQueEntro = i * 10 + 1;  // ejemplo
+        pcb.MT[i] = i * 100; // ejemplo tiempo en ms
+    }
 
-    aux = colaReadyDequeue(colaReady);
-    mostrarMetricasDeEstado(logger,aux);
+    printf("Probando syscallRecibida\n");
+    syscallRecibida(pcb, "read");
 
-    aux = colaReadyDequeue(colaReady);
-    mostrarMetricasDeEstado(logger,aux);
+    printf("Probando creacionDeProceso\n");
+    creacionDeProceso(pcb);
+
+    printf("Probando cambioDeEstado\n");
+    cambioDeEstado(pcb, READY);
+
+    printf("Probando motivoDeBloqueo\n");
+    motivoDeBloqueo(pcb, "DISCO");
+
+    printf("Probando finDeIO\n");
+    finDeIO(pcb);
+
+    printf("Probando desalojoCPU\n");
+    desalojoCPU(pcb);
+
+    printf("Probando finDeProceso\n");
+    finDeProceso(pcb);
+
+    printf("Probando mostrarMetricasDeEstado\n");
+    mostrarMetricasDeEstado(logger, pcb);
+
+    // Limpio
+    for (int i = 0; i < 5; i++) {
+        free(pcb.ME[i]);
+    }
+
+    log_destroy(logger);
+
+    printf("Test finalizado, revisá kernel_test.log\n");
+    return 0;
 }
 
 /*int main(){

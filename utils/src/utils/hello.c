@@ -109,6 +109,18 @@ void destruir_pcb(PCB* pcb) {
 
     free(pcb);
 }
+
+const char* nombre_estado(estado est){
+    switch (est) {
+        case NEW:  return "NEW";
+        case READY:return "READY";
+        case SUSP: return "SUSP";
+        case EXEC: return "EXEC";
+        case EXIT: return "EXIT";
+        default:   return "DESCONOCIDO";
+    }
+}
+
 ///====================================================================================PCB
 void destruir_proceso(Proceso* proceso) {
     if (proceso == NULL) return;
@@ -122,7 +134,7 @@ void destruir_proceso(Proceso* proceso) {
 void* serializar_proceso(Proceso* p, uint32_t* bytes) {
     uint32_t path_len = strlen(p->path) + 1;  // incluye '\0'
 
-    *bytes = sizeof(uint32_t) + path_len + sizeof(long);
+    *bytes = sizeof(uint32_t) + path_len + sizeof(long) + sizeof(int);
 
     void* buffer = malloc(*bytes);
     int offset = 0;
@@ -138,6 +150,10 @@ void* serializar_proceso(Proceso* p, uint32_t* bytes) {
     // Finalmente el tamaño
     memcpy(buffer + offset, &(p->tamanio), sizeof(long));
     offset += sizeof(long);
+
+	// Por ultimo el PID
+    memcpy(buffer + offset, &(p->PID), sizeof(int));
+    offset += sizeof(int);
 
     return buffer;
 }
@@ -157,6 +173,9 @@ Proceso* deserializar_proceso(void* buffer) {
 
     memcpy(&p->tamanio, buffer + offset, sizeof(long));
     offset += sizeof(long);
+
+	memcpy(&p->PID, buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     return p;
 }

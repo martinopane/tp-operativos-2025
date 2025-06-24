@@ -21,16 +21,15 @@ void* planificaionCortoPlazo(void* arg){
                 sem_post(&mutexReady);
             }
 
-            pcbDeque.estadoActual = EXEC;
-            pcbDeque.ME[EXEC]++;
+            cambioDeEstado(pcbDeque,EXEC);
             
 
             MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
 
             if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
-                mandarCPU.pcb.ME[READY]++;
-                mandarCPU.pcb.estadoActual = READY;
+                desalojoCPU(mandarACPU);
+                cambioDeEstado(mandarACPU.pcb, READY);
 
                 sem_wait(&mutexReady);
                 orderedInsertColaReady(colaReady, mandarCPU.pcb);
@@ -41,8 +40,7 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                mandarCPU.pcb.ME[EXIT]++;
-                mandarCPU.pcb.estadoActual = EXIT;
+                cambioDeEstado(mandarACPU.pcb, EXIT);
 
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
@@ -52,6 +50,7 @@ void* planificaionCortoPlazo(void* arg){
                 iniciarProceso = false;
             }
             else if(strcmp(mandarCPU.motivo, "IO") == 0){
+                syscallRecibida(mandarCPU.pcb, "IO");
                 //recibirParametrosIO();
                     //Ejecutar IO
                 iniciarProceso = false;
@@ -63,6 +62,7 @@ void* planificaionCortoPlazo(void* arg){
                 iniciarProceso = true;
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
+                syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
                     //Ejecutar DUMP MEMORY 
                 iniciarProceso = false;
             }
@@ -84,10 +84,7 @@ void* planificaionCortoPlazo(void* arg){
 
             if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                printf("Va a mandar a exit");fflush(stdout);
-
-                mandarCPU.pcb.ME[EXIT]++;
-                mandarCPU.pcb.estadoActual = EXIT;
+                cambioDeEstado(mandarACPU.pcb, EXIT);
 
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
@@ -95,6 +92,7 @@ void* planificaionCortoPlazo(void* arg){
                 sem_post(&semaforoColaExit);
             }
             else if(strcmp(mandarCPU.motivo, "IO") == 0){
+                syscallRecibida(mandarCPU.pcb, "IO");
                 //recibirParametrosIO();
                 //Ejecutar IO
             }
@@ -103,6 +101,8 @@ void* planificaionCortoPlazo(void* arg){
                 //Ejecutar Crear nuevo proceso 
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
+
+            syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
                 //Ejecutar DUMP MEMORY 
             }
         }
@@ -115,8 +115,7 @@ void* planificaionCortoPlazo(void* arg){
             PCB pcbDeque = colaReadyDequeue(colaReady);
             sem_post(&mutexReady);
 
-            pcbDeque.estadoActual = EXEC;
-            pcbDeque.MT[EXEC]++;
+            cambioDeEstado(mandarACPU.pcb, EXEC);
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
@@ -222,6 +221,8 @@ void* hiloInterrupt(void* arg){
 }
 
 void init_proc(Proceso proceso){
+
+    creacionDeProceso(proceso);
 
     if(strcmp(protocoloNew, "FIFO") == 0){
         sem_wait(&mutexNew);

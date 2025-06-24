@@ -20,14 +20,15 @@ void* planificacionLargoPlazoMemoria(void* arg){
             Proceso procesoActual = colaNewDequeue(colaNew);
             sem_post(&mutexNew);
 
-            int inicializarPID = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+            bool hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
 
-            while(!inicializarPID){
+            while(!hayEspacio){
                 sem_wait(&semaforoSeLiberoMemoria);
-                inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria);
+                hayEspacio = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria);
             }
+            sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
-            insertarEnReady(inicializarPID, estrategiaDeEncolado);
+            insertarEnReady(procesoActual.PID, estrategiaDeEncolado);
             free(procesoActual.path);
         }
     }
@@ -37,22 +38,23 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
         while(1){
             Proceso procesoActual;
-            int inicializarPID;
-        
-            sem_wait(&semaforoColaNew);
-            sem_wait(&mutexNew);
-            procesoActual = colaNewDequeue(colaNew);
-            sem_post(&mutexNew);
+            bool hayEspacio;
 
             int val;
             sem_getvalue(&semaforoColaRecienIngresados, &val);
             while(val != 0){
                 sem_getvalue(&semaforoColaRecienIngresados, &val);
             }
-            inicializarPID = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+
+            sem_wait(&semaforoColaNew);
+            sem_wait(&mutexNew);
+            procesoActual = colaNewDequeue(colaNew);
+            sem_post(&mutexNew);
+
+            hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
             
 
-            while(!inicializarPID){
+            while(!hayEspacio){
 
                 sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
@@ -60,6 +62,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
                 sem_post(&semaforoColaNew);
 
                 sem_wait(&semaforoSeLiberoMemoria);
+
                 sem_getvalue(&semaforoColaRecienIngresados, &val);
                 while(val != 0){
                     sem_getvalue(&semaforoColaRecienIngresados, &val);
@@ -70,12 +73,12 @@ void* planificacionLargoPlazoMemoria(void* arg){
                 procesoActual = colaNewDequeue(colaNew);
                 sem_post(&mutexNew);
 
-                inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria);
+                hayEspacio = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria);
             }
 
             sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
-            insertarEnReady(inicializarPID, estrategiaDeEncolado);
+            insertarEnReady(procesoActual.PID, estrategiaDeEncolado);
             free(procesoActual.path);
         }
     }
@@ -100,19 +103,15 @@ void* recienIngresados(void* arg){
 
     while(1){
 
-        printf("Mensaje visible inmediatamente\n");
-        fflush(stdout);
-
         sem_wait(&semaforoColaRecienIngresados);
         sem_wait(&mutexRecienIngresados);
         Proceso procesoActual = colaNewDequeue(colaRecienIngresados);
         sem_post(&mutexRecienIngresados);
 
         sem_wait(&mutexNew);
+        
         if(colaNew->primero->proceso.tamanio < procesoActual.tamanio){
-            sem_post(&mutexNew);
 
-            sem_wait(&mutexNew);
             orderedInsertColaNew(colaNew, procesoActual);
             sem_post(&mutexNew);
             sem_post(&semaforoColaNew);
@@ -138,7 +137,7 @@ void* recienIngresados(void* arg){
 void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB)){
 
     PCB pcbActual = inicializarPCB(inicializarPID,rafagaEstimadaInicial);
-    printf("Va a mandar a ready");fflush(stdout);
+    cambioDeEstado(pcbActual, READY);
     sem_wait(&mutexReady);
     estrategia(colaReady, pcbActual);
     sem_post(&mutexReady);
@@ -185,8 +184,10 @@ void* planificacionLargoPlazoLiberar(void* arg){
         sem_post(&mutexExit);
         
         mandarPCBALiberar(IPMemoria,puertoMemoria,pcb.PID);
-        printf("Va a mandar a metricas");fflush(stdout);
+
         mostrarMetricasDeEstado(logger,pcb);
+        finDeProceso(pcb);
+
         freePCB(pcb);
 
         int val;

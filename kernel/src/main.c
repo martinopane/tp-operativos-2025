@@ -63,8 +63,11 @@ int kernel(int argc, char *argv[]){
 
     //** meter el path del psudocogigo en new
         Proceso proceso;
+        proceso.PID = contadorPID;
+        contadorPID++;
         proceso.path = pseudocodigo;
         proceso.tamanio = tamanioPseudocodigo;
+        creacionDeProceso(proceso.PID);
         colaNewEnqueue(colaNew,proceso);
         sem_post(&semaforoColaNew);
 

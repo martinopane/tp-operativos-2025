@@ -31,6 +31,8 @@ char* puertoDispatch;
 char* puertoInterrupt;
 t_log_level logLevel;
 
+int contadorPID = 0;
+
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
     kernelHilo->PUERTO = puerto;
@@ -148,14 +150,11 @@ PCB inicializarPCB(int PID, int estimacionInicial){
     for (int i = 0; i < 5; i++) {
         pcbActual.MT[i] = 0;
 
-        pcbActual.ME[i] = malloc(sizeof(Estado));
-        pcbActual.ME[i]->tipo = i;
-        pcbActual.ME[i]->cantidadDeVecesQueEntro = 0;
+        pcbActual.ME[i] = 0;
     }
 
-    pcbActual.ME[NEW]->cantidadDeVecesQueEntro++;
-    pcbActual.ME[READY]->cantidadDeVecesQueEntro++;
-    pcbActual.estadoActual = READY;
+    pcbActual.ME[NEW]++;
+    pcbActual.estadoActual = NEW;
 
     return pcbActual;
 }
@@ -166,24 +165,4 @@ void freePCB(PCB pcb) {
             free(pcb.ME[i]);
         }
     }
-}
-
-void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
-
-    log_trace(logger, "Metricas de estado de PID: %d\n", pcb.PID);
-
-        log_trace(logger, "Veces que entro a NEW: %d", pcb.ME[NEW]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en NEW: %d\n", pcb.MT[NEW]);
-
-        log_trace(logger, "Veces que entro a READY: %d", pcb.ME[READY]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en READY: %d\n", pcb.MT[READY]);
-
-        log_trace(logger, "Veces que entro a SUSP: %d", pcb.ME[SUSP]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en SUSP: %d\n", pcb.MT[SUSP]);
-
-        log_trace(logger, "Veces que entro a EXEC: %d", pcb.ME[EXEC]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en EXEC: %d\n", pcb.MT[EXEC]);
-
-        log_trace(logger, "Veces que entro a EXIT: %d", pcb.ME[EXIT]->cantidadDeVecesQueEntro);
-        log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[EXIT]);
 }
