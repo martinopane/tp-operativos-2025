@@ -9,6 +9,7 @@ int main(void) {
     t_config* configCpu;
     configCpu = iniciar_config("cpu.config"); //! Lo cambie para mi PC
     inicializar_tlb(configCpu);
+    inicializar_cache(configCpu);
     pthread_t thread;
 
     // Creo el hilo para que el kernel envie el pcb con las instrucciones

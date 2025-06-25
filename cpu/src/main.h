@@ -17,7 +17,13 @@ typedef struct {
     uint64_t timestamp; // para LRU
 } entrada_tlb;
 
-
+typedef struct {
+    int pid;
+    int pagina;
+    char* contenido;           
+    bool bit_modificado;       
+    bool bit_uso;
+} entrada_cache;
 
 // Conexiones modulos
 
@@ -48,4 +54,14 @@ void eliminar_entradas_tlb_de_pid(int pid);
 void vaciar_tlb();
 int traducir_direccion_logica_cpu(int pid, int direccion_logica);
 uint64_t obtener_timestamp();
+
+
+
+// funciones de la cache
+
+void inicializar_cache(t_config* config);
+void reemplazar_entrada_cache(entrada_cache* nueva);
+void liberar_entrada_cache(entrada_cache* e);
+void agregar_a_cache(int pid, int pagina, int marco, bool modificado);
+int consultar_cache(int pid, int pagina);
 #endif
