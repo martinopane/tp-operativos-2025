@@ -18,13 +18,13 @@ void creacionDeProceso(Proceso proceso){
     log_destroy(log);
 }
 
-void cambioDeEstado(PCB pcb, estado proxEstado){
+void cambioDeEstado(PCB* pcb, estado proxEstado){
 
     t_log* log = log_create("kernel.log","loggerCambioEstado",1,logLevel);
 
-    log_trace(log, "## (%d) Pasa del estado %s al estado %s", pcb.PID, nombre_estado(pcb.estadoActual), nombre_estado(proxEstado));
-    pcb.estadoActual = proxEstado;
-    pcb.ME[proxEstado]++;
+    log_trace(log, "## (%d) Pasa del estado %s al estado %s", pcb->PID, nombre_estado(pcb->estadoActual), nombre_estado(proxEstado));
+    pcb->estadoActual = proxEstado;
+    pcb->ME[proxEstado]++;
 
     log_destroy(log);
 }
@@ -69,19 +69,22 @@ void mostrarMetricasDeEstado(t_log* logger,PCB pcb){
 
     log_trace(logger, "Metricas de estado de PID: %d\n", pcb.PID);
 
-        log_trace(logger, "Veces que entro a NEW: %d", pcb.ME[NEW]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Veces que entro a NEW: %d", *pcb.ME[NEW]);
         log_trace(logger, "Tiempo en NEW: %d\n", pcb.MT[NEW]);
 
-        log_trace(logger, "Veces que entro a READY: %d", pcb.ME[READY]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Veces que entro a READY: %d", *pcb.ME[READY]);
         log_trace(logger, "Tiempo en READY: %d\n", pcb.MT[READY]);
 
-        log_trace(logger, "Veces que entro a SUSP: %d", pcb.ME[SUSP]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Veces que entro a SUSP: %d", *pcb.ME[SUSP]);
         log_trace(logger, "Tiempo en SUSP: %d\n", pcb.MT[SUSP]);
 
-        log_trace(logger, "Veces que entro a EXEC: %d", pcb.ME[EXEC]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Veces que entro a BLOCK: %d", *pcb.ME[BLOCK]);
+        log_trace(logger, "Tiempo en BLOCK: %d\n", pcb.MT[BLOCK]);
+
+        log_trace(logger, "Veces que entro a EXEC: %d", *pcb.ME[EXEC]);
         log_trace(logger, "Tiempo en EXEC: %d\n", pcb.MT[EXEC]);
 
-        log_trace(logger, "Veces que entro a EXIT: %d", pcb.ME[EXIT]->cantidadDeVecesQueEntro);
+        log_trace(logger, "Veces que entro a EXIT: %d", *pcb.ME[EXIT]);
         log_trace(logger, "Tiempo en EXIT: %d\n", pcb.MT[EXIT]);
 
 }

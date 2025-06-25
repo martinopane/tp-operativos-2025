@@ -15,19 +15,15 @@ int main() {
 
     // Inicializo métricas de estado para mostrarMetricasDeEstado
     for (int i = 0; i < 5; i++) {
-        pcb.ME[i] = malloc(sizeof(Estado));
-        pcb.ME[i]->cantidadDeVecesQueEntro = i * 10 + 1;  // ejemplo
+        pcb.ME[i] = 0;  // ejemplo
         pcb.MT[i] = i * 100; // ejemplo tiempo en ms
     }
 
     printf("Probando syscallRecibida\n");
     syscallRecibida(pcb, "read");
 
-    printf("Probando creacionDeProceso\n");
-    creacionDeProceso(pcb);
-
     printf("Probando cambioDeEstado\n");
-    cambioDeEstado(pcb, READY);
+    cambioDeEstado(&pcb, READY);
 
     printf("Probando motivoDeBloqueo\n");
     motivoDeBloqueo(pcb, "DISCO");

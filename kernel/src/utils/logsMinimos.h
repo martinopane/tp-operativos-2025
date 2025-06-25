@@ -8,7 +8,7 @@
 
 void syscallRecibida(PCB pcb, char* syscallName);
 void creacionDeProceso(Proceso proceso);
-void cambioDeEstado(PCB pcb, estado proxEstado);
+void cambioDeEstado(PCB* pcb, estado proxEstado);
 void motivoDeBloqueo(PCB pcb, char* dispositivoIO);
 void finDeIO(PCB pcb);
 void desalojoCPU(PCB pcb);

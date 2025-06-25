@@ -9,16 +9,16 @@ ColaNew* getColaNew(){
     return colaNewReturn;
 }
 
-Proceso colaNewDequeue(ColaNew* colaNewDequeue) {
+Proceso* colaNewDequeue(ColaNew* colaNewDequeue) {
     
     SubColaNew* aux = colaNewDequeue->primero;
-    Proceso procesoReturn = aux->proceso;
+    Proceso* procesoReturn = aux->proceso;
     colaNewDequeue->primero = aux->siguiente;
     free(aux);
     return procesoReturn;
 }
 
-void colaNewEnqueue(ColaNew* colaNewEnqueue, Proceso proceso) {
+void colaNewEnqueue(ColaNew* colaNewEnqueue, Proceso* proceso) {
 
     SubColaNew* subColaNewEnqueue = malloc(sizeof(SubColaNew));
     subColaNewEnqueue->proceso = proceso;
@@ -34,7 +34,7 @@ void colaNewEnqueue(ColaNew* colaNewEnqueue, Proceso proceso) {
     }
 }
 
-void orderedInsertColaNew(ColaNew* colaNewEnqueue, Proceso proceso){
+void orderedInsertColaNew(ColaNew* colaNewEnqueue, Proceso* proceso){
     SubColaNew *subcolaActual = colaNewEnqueue->primero;
     SubColaNew *subcolaAnterior = NULL;
     SubColaNew *aux = malloc(sizeof(SubColaNew));
@@ -49,7 +49,7 @@ void orderedInsertColaNew(ColaNew* colaNewEnqueue, Proceso proceso){
     }
 
     // Insertar al inicio si el proceso es más pequeño
-    if (subcolaActual->proceso.tamanio > proceso.tamanio) {
+    if (subcolaActual->proceso->tamanio > proceso->tamanio) {
         aux->siguiente = subcolaActual;
         colaNewEnqueue->primero = aux;
         return;
@@ -60,7 +60,7 @@ void orderedInsertColaNew(ColaNew* colaNewEnqueue, Proceso proceso){
     subcolaActual = subcolaActual->siguiente;
 
     while (subcolaActual != NULL) {
-        if (subcolaActual->proceso.tamanio > proceso.tamanio) {
+        if (subcolaActual->proceso->tamanio > proceso->tamanio) {
             aux->siguiente = subcolaActual;
             subcolaAnterior->siguiente = aux;
             return;

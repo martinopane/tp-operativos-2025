@@ -83,7 +83,7 @@ typedef struct {
 
 //PCB===================================================================
 typedef enum {
-    NEW, READY, SUSP, EXEC, EXIT
+    NEW, READY, SUSP, BLOCK, EXEC, EXIT
 } estado;
 
 const char* nombre_estado(estado est);
@@ -91,8 +91,8 @@ const char* nombre_estado(estado est);
 typedef struct {
     int PID;
     int PC;
-    int MT[5];
-    int* ME[5];
+    int MT[6];
+    int* ME[6];
     estado estadoActual;
     int rafagaEstimada;
 } PCB;
@@ -113,7 +113,7 @@ void destruir_proceso(Proceso* proceso);
 
 typedef struct SubColaNew {
     struct SubColaNew *siguiente; // ✅ puntero a sí misma
-    Proceso proceso;
+    Proceso* proceso;
 } SubColaNew;
 
 typedef struct 

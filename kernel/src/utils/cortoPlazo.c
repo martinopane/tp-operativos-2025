@@ -21,15 +21,15 @@ void* planificaionCortoPlazo(void* arg){
                 sem_post(&mutexReady);
             }
 
-            cambioDeEstado(pcbDeque,EXEC);
+            cambioDeEstado(&pcbDeque,EXEC);
             
 
             MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
 
             if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
-                desalojoCPU(mandarACPU);
-                cambioDeEstado(mandarACPU.pcb, READY);
+                desalojoCPU(mandarCPU.pcb);
+                cambioDeEstado(&mandarCPU.pcb, READY);
 
                 sem_wait(&mutexReady);
                 orderedInsertColaReady(colaReady, mandarCPU.pcb);
@@ -40,7 +40,7 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                cambioDeEstado(mandarACPU.pcb, EXIT);
+                cambioDeEstado(&mandarCPU.pcb, EXIT);
 
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
@@ -63,7 +63,9 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
                 syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
-                    //Ejecutar DUMP MEMORY 
+
+                DUMP_MEMORY(&mandarCPU.pcb);
+
                 iniciarProceso = false;
             }
         
@@ -84,7 +86,7 @@ void* planificaionCortoPlazo(void* arg){
 
             if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                cambioDeEstado(mandarACPU.pcb, EXIT);
+                cambioDeEstado(&mandarCPU.pcb, EXIT);
 
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
@@ -102,7 +104,8 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
 
-            syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
+                syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
+                DUMP_MEMORY(&mandarCPU.pcb);
                 //Ejecutar DUMP MEMORY 
             }
         }
@@ -115,7 +118,7 @@ void* planificaionCortoPlazo(void* arg){
             PCB pcbDeque = colaReadyDequeue(colaReady);
             sem_post(&mutexReady);
 
-            cambioDeEstado(mandarACPU.pcb, EXEC);
+            cambioDeEstado(&pcbDeque, EXEC);
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
@@ -220,9 +223,9 @@ void* hiloInterrupt(void* arg){
     }
 }
 
-void init_proc(Proceso proceso){
+void init_proc(Proceso* proceso){
 
-    creacionDeProceso(proceso);
+    creacionDeProceso(*proceso);
 
     if(strcmp(protocoloNew, "FIFO") == 0){
         sem_wait(&mutexNew);
@@ -237,6 +240,40 @@ void init_proc(Proceso proceso){
     }
 
     t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
-    log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso.path, proceso.tamanio);
+    log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso->path, proceso->tamanio);
+    log_destroy(logger);
 
+}
+
+//!--------------------------------------------------------------------------------------------------------------------------
+
+void recibirParametrosIO(int socket){
+
+
+}
+
+Proceso* recibirParametrosINIT_PROC(int socket){
+    
+    Proceso* proceso = malloc(sizeof(Proceso));
+    uint32_t largoPath;
+    recv(socket,&largoPath,sizeof(uint32_t),0);
+    void* buffer = malloc(largoPath + sizeof(int) + sizeof(long));
+    recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
+    proceso = deserializar_proceso(buffer);
+    free(buffer);
+
+    return proceso;
+
+}
+
+void DUMP_MEMORY(PCB* pcb){
+
+    int conexionMemoria = crear_conexion(IPMemoria, puertoMemoria);
+    int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,conexionMemoria);
+
+    cambioDeEstado(pcb, BLOCK);
+
+    send(conexionMemoria,&pcb->PID,sizeof(int),0);
+    
+    //TODO poner en cola blocked
 }

@@ -40,7 +40,7 @@ extern char* puertoDispatch;
 extern char* puertoInterrupt;
 extern t_log_level logLevel;
 
-extern int contadorPID = 0;
+extern int contadorPID;
 
 extern ListaInterrupt* listaDeInterrupt;
 extern sem_t mutexInterrupt;
@@ -58,7 +58,7 @@ typedef struct
 }LiberarPCB;
 
 void mandarPCBALiberar(char*,char*,int PID);
-int preguntarEspacioMemoria(Proceso,char*,char*);
+int preguntarEspacioMemoria(Proceso*,char*,char*);
 MandarCPU mandarACPU(PCB pcb,int socketDispatch);
 PCB inicializarPCB(int PID, int estimacionInicial);
 void freePCB(PCB);
@@ -75,9 +75,9 @@ void* planificacionLargoPlazoLiberar(void* arg);
 void* planificaionCortoPlazo(void* arg);
 
 ColaNew* getColaNew();
-void colaNewEnqueue(ColaNew*,Proceso);
-Proceso colaNewDequeue(ColaNew*);
-void orderedInsertColaNew(ColaNew*,Proceso);
+void colaNewEnqueue(ColaNew*,Proceso*);
+Proceso* colaNewDequeue(ColaNew*);
+void orderedInsertColaNew(ColaNew*,Proceso*);
 
 ColaReady* getColaReady();
 void colaReadyEnqueue(ColaReady*,PCB);
@@ -90,8 +90,9 @@ PCB colaExitDequeue(ColaExit*);
 
 void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt);
 
-Proceso recibirParametrosINIT_PROC();
-void init_proc(Proceso proceso);
+Proceso* recibirParametrosINIT_PROC();
+void init_proc(Proceso* proceso);
+void DUMP_MEMORY(PCB*);
 MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
 void recibirParametrosIO();
 void* hiloInterrupt(void*);

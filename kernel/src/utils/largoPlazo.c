@@ -17,7 +17,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
         while(1){
             sem_wait(&semaforoColaNew);
             sem_wait(&mutexNew);
-            Proceso procesoActual = colaNewDequeue(colaNew);
+            Proceso* procesoActual = colaNewDequeue(colaNew);
             sem_post(&mutexNew);
 
             bool hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
@@ -28,8 +28,8 @@ void* planificacionLargoPlazoMemoria(void* arg){
             }
             sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
-            insertarEnReady(procesoActual.PID, estrategiaDeEncolado);
-            free(procesoActual.path);
+            insertarEnReady(procesoActual->PID, estrategiaDeEncolado);
+            free(procesoActual);
         }
     }
     else if (strcmp(protocoloNew, "PMCP") == 0){
@@ -37,7 +37,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
         pthread_create(&hiloRecienIngresados,NULL,recienIngresados,arg);
 
         while(1){
-            Proceso procesoActual;
+            Proceso* procesoActual;
             bool hayEspacio;
 
             int val;
@@ -78,8 +78,8 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
             sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
-            insertarEnReady(procesoActual.PID, estrategiaDeEncolado);
-            free(procesoActual.path);
+            insertarEnReady(procesoActual->PID, estrategiaDeEncolado);
+            free(procesoActual);
         }
     }
     else{
@@ -137,7 +137,7 @@ void* recienIngresados(void* arg){
 void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB)){
 
     PCB pcbActual = inicializarPCB(inicializarPID,rafagaEstimadaInicial);
-    cambioDeEstado(pcbActual, READY);
+    cambioDeEstado(&pcbActual, READY);
     sem_wait(&mutexReady);
     estrategia(colaReady, pcbActual);
     sem_post(&mutexReady);
@@ -145,7 +145,7 @@ void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB)){
 
 }
 
-int preguntarEspacioMemoria(Proceso proceso,char* IP, char* PUERTO){ 
+int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){ 
 
     int socketMemoria = crear_conexion(IP,PUERTO);
     int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,socketMemoria);
@@ -160,7 +160,7 @@ int preguntarEspacioMemoria(Proceso proceso,char* IP, char* PUERTO){
     }
     else{
         uint32_t bytes = 0;
-        void* aMandar = serializar_proceso(&proceso,&bytes);
+        void* aMandar = serializar_proceso(proceso,&bytes);
         send(socketMemoria,aMandar,bytes,0);
         free(aMandar);
 
