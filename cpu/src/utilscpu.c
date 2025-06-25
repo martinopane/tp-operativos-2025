@@ -7,10 +7,16 @@ int conexionMemoria;
 int conexionKernelDispatch;
 int conexionKernelInterrupt;
 t_log* loggerCpu;
-int tam_pagina = 4096;
 t_list* tlb;
 int entradas_tlb;
 char* algoritmo_reemplazo;
+
+t_list* cache;               
+int entradas_cache;           
+int tam_pagina = 4096;               
+char* algoritmo_cache;        
+int retardo_cache;            
+int puntero_cache;
 
 
 char* pedir_instruccion_a_memoria(int pid, int program_counter) {
@@ -337,19 +343,27 @@ void manejar_syscall_io(int socket_kernel_dispatch, int pid, int pc, const char*
 
 void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, const char* instruccion) {
     char archivo[256];
-    int tamanio;
+    long tamanio;
 
-    if (sscanf(instruccion, "INIT_PROC %s %d", archivo, &tamanio) != 2) {
+    if (sscanf(instruccion, "INIT_PROC %s %ld", archivo, &tamanio) != 2) {
         log_error(loggerCpu, "Instrucción INIT_PROC inválida: %s", instruccion);
         return;
     }
 
     enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
 
-    uint32_t len = strlen(archivo) + 1;
-    send(socket_kernel_dispatch, &len, sizeof(uint32_t), 0);           
-    send(socket_kernel_dispatch, archivo, len, 0);                     
-    send(socket_kernel_dispatch, &tamanio, sizeof(int), 0);            
+    Proceso* proc = malloc(sizeof(Proceso));
+    proc->path = strdup(archivo);
+    proc->tamanio = tamanio;
+
+    int bytes;
+    void* stream = serializar_proceso(proc, &bytes);  // función ya definida en tu código
+
+    send(socket_kernel_dispatch, &bytes, sizeof(int), 0);
+    send(socket_kernel_dispatch, stream, bytes, 0);
+
+    free(stream);
+    destruir_proceso(proc);  // liberás path y el struct
 }
 
 void inicializar_tlb(t_config* config) {
@@ -498,4 +512,115 @@ uint64_t obtener_timestamp() {
     struct timeval tv;
     gettimeofday(&tv, NULL);
     return (uint64_t)tv.tv_sec * 1000000 + tv.tv_usec; // microsegundos
+}
+
+void inicializar_cache(t_config* config) {
+    entradas_cache = config_get_int_value(config, "ENTRADAS_CACHE");
+    algoritmo_cache = strdup(config_get_string_value(config, "REEMPLAZO_CACHE")); // FIFO o LRU
+    retardo_cache = config_get_int_value(config, "RETARDO_CACHE");
+    tam_pagina = 4096;  // O cargarlo desde config si lo tenés ahí
+
+    if (entradas_cache > 0) {
+        cache = list_create();
+        puntero_cache = 0;
+        log_info(loggerCpu, "Caché habilitada - Entradas: %d - Algoritmo: %s", entradas_cache, algoritmo_cache);
+    } else {
+        cache = NULL;
+        log_info(loggerCpu, "Caché deshabilitada.");
+    }
+}
+
+void reemplazar_entrada_cache(entrada_cache* nueva) {
+    int vueltas = 0;
+    int reemplazo_realizado = 0;
+
+    if (strcmp(algoritmo_cache, "CLOCK") == 0) {
+        while (vueltas < 2 && !reemplazo_realizado) {
+            entrada_cache* entrada = list_get(cache, puntero_cache);
+
+            if (!entrada->bit_uso) {
+                liberar_entrada_cache(entrada);
+                list_set(cache, puntero_cache, nueva);
+                reemplazo_realizado = 1;
+                break;
+            } else {
+                entrada->bit_uso = false;
+            }
+
+            puntero_cache = (puntero_cache + 1) % entradas_cache;
+            vueltas++;
+        }
+
+    } else if (strcmp(algoritmo_cache, "CLOCK-M") == 0) {
+        // Fase 1: uso=0 y modificado=0
+        for (int i = 0; i < entradas_cache; i++) {
+            entrada_cache* e = list_get(cache, puntero_cache);
+            if (!e->bit_uso && !e->bit_modificado) {
+                liberar_entrada_cache(e);
+                list_set(cache, puntero_cache, nueva);
+                reemplazo_realizado = 1;
+                break;
+            }
+            puntero_cache = (puntero_cache + 1) % entradas_cache;
+        }
+
+        // Fase 2: uso=0 y modificado=1
+        if (!reemplazo_realizado) {
+            for (int i = 0; i < entradas_cache; i++) {
+                entrada_cache* e = list_get(cache, puntero_cache);
+                if (!e->bit_uso && e->bit_modificado) {
+                    liberar_entrada_cache(e);
+                    list_set(cache, puntero_cache, nueva);
+                    reemplazo_realizado = 1;
+                    break;
+                }
+                e->bit_uso = false;
+                puntero_cache = (puntero_cache + 1) % entradas_cache;
+            }
+        }
+    }
+
+    if (!reemplazo_realizado) {
+        log_error(loggerCpu, "No se pudo realizar reemplazo en caché");
+    }
+}
+
+void liberar_entrada_cache(entrada_cache* e) {
+    free(e->contenido);
+    free(e);
+}
+
+void agregar_a_cache(int pid, int pagina, int frame, bool modificado) {
+    if (cache == NULL) return;
+
+    entrada_cache* nueva = malloc(sizeof(entrada_cache));
+    nueva->pid = pid;
+    nueva->pagina = pagina;
+    nueva->frame = frame;
+    nueva->bit_uso = true;
+    nueva->bit_modificado = modificado;
+
+    if (list_size(cache) < entradas_cache) {
+        list_add(cache, nueva);
+    } else {
+        reemplazar_entrada_cache(nueva);  
+    }
+
+    log_info(loggerCpu, "CACHE AGREGAR - PID: %d - Página: %d - Marco: %d - Modificado: %d", pid, pagina, frame, modificado);
+}
+
+int consultar_cache(int pid, int pagina) {
+    if (cache == NULL) return -1;
+
+    for (int i = 0; i < list_size(cache); i++) {
+        entrada_cache* entrada = list_get(cache, i);
+        if (entrada->pid == pid && entrada->pagina == pagina) {
+            entrada->uso = true;  // Marca como recientemente usada
+            log_info(loggerCpu, "CACHE HIT - PID: %d - Página: %d → Marco: %d", pid, pagina, entrada->marco);
+            return entrada->marco;
+        }
+    }
+
+    log_info(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
+    return -1;
 }

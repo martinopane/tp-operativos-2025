@@ -1,7 +1,6 @@
 #include "main.h"
 
 
-int pid_counter = 1;
 
 void* atender_cpu(void* args) {
 
@@ -224,20 +223,28 @@ void* atender_kernel(void* args) {
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
         log_info(loggerMemoria, "Se requieren %d páginas para el proceso", paginas_necesarias);
 
-        int pid_asignado = 0;
+       
 
         if (hay_espacio_para(paginas_necesarias,cant_paginas)) {
-            pid_asignado = pid_counter++;
-            // ⚠️ Falta implementar: reservar páginas y guardar datos reales
-            guardar_proceso(pid_asignado, proceso->path, proceso->tamanio, paginas_necesarias);
-            log_info(loggerMemoria, "Se asignó PID %d", pid_asignado);
+            
+            
+            guardar_proceso(proceso->PID, proceso->path, proceso->tamanio, paginas_necesarias);
+            char* mensaje_ok = "OK";
+            uint32_t len = strlen(mensaje_ok) + 1;
 
-            // TODO: guardar en tabla de procesos si tenés una
+            send(cliente_fd, &len, sizeof(uint32_t), 0);  // Primero el tamaño del mensaje
+            send(cliente_fd, mensaje_ok, len, 0);
+                    
         } else {
-            log_warning(loggerMemoria, "No hay espacio para el proceso. Se devuelve PID 0.");
+            log_warning(loggerMemoria, "No hay espacio para el proceso.");
+            char* mensaje_error = "ERROR";
+            uint32_t len = strlen(mensaje_error) + 1;
+
+            send(cliente_fd, &len, sizeof(uint32_t), 0);
+            send(cliente_fd, mensaje_error, len, 0);
         }
 
-        send(cliente_fd, &pid_asignado, sizeof(int), 0);
+        
         destruir_proceso(proceso);
         config_destroy(configMemoria);
     }
