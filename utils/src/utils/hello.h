@@ -222,3 +222,19 @@ typedef struct{
     uint32_t tiempo_uso_IO;
 }t_info_IO;
 
+//*IO desde Kernel
+
+typedef struct
+{
+    int pid;
+    uint32_t tiempo_uso_IO;
+    struct t_peticiones_IO *siguiente; 
+}t_peticiones_IO;
+typedef struct{
+    int socketCLiente;
+    char nombreDispIO[25];
+    struct t_lista_disp_IO *peticiones;
+    struct t_peticiones_IO *siguienteSublista;
+}t_lista_disp_IO;
+
+

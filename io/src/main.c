@@ -5,36 +5,36 @@ int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argume
 {   
     if (argc < 2)
     {   
-        printf("Se ingresaron menos argumentos que los esperados");
+        printf("Se ingresaron menos argumentos que los esperados\n");
         return EXIT_FAILURE;
     }
-    char *nombreDispIO=argv[1]; //guardamos el nombre de la IO
-
+    
     t_config *config = config_create("io.config");
-        if (!config) {
-            printf("Error al leer io.config\n");
-            return EXIT_FAILURE;
+    if (!config) {
+        printf("Error al leer io.config\n");
+        return EXIT_FAILURE;
         }
     
-    //TODO hacer loggers para los dis IO
-
-    t_log *logger = log_create();
+    char *nombreDispIO=argv[1];
+    char *nombreLog=string_from_format("%s.log",argv[1]); //para que sea un .log
+    t_log *logger = log_create(nombreLog,"crearlogger" ,1,LOG_LEVEL_INFO);
     
-    logger = log_create(nombreDispIO,"crearlogger" ,1,LOG_LEVEL_INFO);
+    log_info(logger, "Iniciando dispositivo de IO: %s", nombreDispIO);
 
-    if (logger == NULL) 
-		{
-			abort();
-		}
+    if (logger == NULL) {
+		    printf("Error al crear el log\n");
+            return EXIT_FAILURE;		  
+        }
 
     conectar_Disp_IO_Kernel(nombreDispIO,config,logger);
 
     config_destroy(config);
-
+    log_destroy(logger);
+    free(nombreLog);
     return EXIT_SUCCESS;
 }
 
-void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log logger);
+void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log *logger)
 {
     int conexionKernel;
     char *ipKernel;
