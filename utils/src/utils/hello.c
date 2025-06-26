@@ -3,91 +3,91 @@
 t_log * logger;
 
 
-void* serializar_pcb(PCB* pcb, int* bytes) {
-    int desplazamiento = 0;
+// void* serializar_pcb(PCB* pcb, int* bytes) {
+//     int desplazamiento = 0;
     
-    // Calculamos los bytes necesarios
-    *bytes = sizeof(int)                  // PID
-           + sizeof(int)                  // PC
-           + sizeof(int) * 5              // MT
-           + 5 * (sizeof(int) + sizeof(int)) // Cada Estado tiene un tipo y un contador
-		   + sizeof(estado);
+//     // Calculamos los bytes necesarios
+//     *bytes = sizeof(int)                  // PID
+//            + sizeof(int)                  // PC
+//            + sizeof(int) * 5              // MT
+//            + 5 * (sizeof(int) + sizeof(int)) // Cada Estado tiene un tipo y un contador
+// 		   + sizeof(estado);
 
-    void* stream = malloc(*bytes);
+//     void* stream = malloc(*bytes);
 
-    // 1. PID
-    memcpy(stream + desplazamiento, &pcb->PID, sizeof(int));
-    desplazamiento += sizeof(int);
+//     // 1. PID
+//     memcpy(stream + desplazamiento, &pcb->PID, sizeof(int));
+//     desplazamiento += sizeof(int);
 
-    // 2. PC
-    memcpy(stream + desplazamiento, &pcb->PC, sizeof(int));
-    desplazamiento += sizeof(int);
+//     // 2. PC
+//     memcpy(stream + desplazamiento, &pcb->PC, sizeof(int));
+//     desplazamiento += sizeof(int);
 
-    // 3. MT
-    memcpy(stream + desplazamiento, pcb->MT, sizeof(int) * 5);
-    desplazamiento += sizeof(int) * 5;
+//     // 3. MT
+//     memcpy(stream + desplazamiento, pcb->MT, sizeof(int) * 5);
+//     desplazamiento += sizeof(int) * 5;
 
-    // 4. ME: serializamos cada Estado (tipo y cantidad)
-    for (int i = 0; i < 5; i++) {
-        int tipo = pcb->ME[i] ? pcb->ME[i]->tipo : -1; // -1 si está vacío
-        int cantidad = pcb->ME[i] ? pcb->ME[i]->cantidadDeVecesQueEntro : 0;
+//     // 4. ME: serializamos cada Estado (tipo y cantidad)
+//     for (int i = 0; i < 5; i++) {
+//         int tipo = pcb->ME[i] ? pcb->ME[i]->tipo : -1; // -1 si está vacío
+//         int cantidad = pcb->ME[i] ? pcb->ME[i]->cantidadDeVecesQueEntro : 0;
 
-        memcpy(stream + desplazamiento, &tipo, sizeof(int));
-        desplazamiento += sizeof(int);
+//         memcpy(stream + desplazamiento, &tipo, sizeof(int));
+//         desplazamiento += sizeof(int);
 
-        memcpy(stream + desplazamiento, &cantidad, sizeof(int));
-        desplazamiento += sizeof(int);
-    }
+//         memcpy(stream + desplazamiento, &cantidad, sizeof(int));
+//         desplazamiento += sizeof(int);
+//     }
 
-	// 5. estadoActual
-	memcpy(stream + desplazamiento, &pcb->estadoActual, sizeof(estado));
-    desplazamiento += sizeof(estado);
+// 	// 5. estadoActual
+// 	memcpy(stream + desplazamiento, &pcb->estadoActual, sizeof(estado));
+//     desplazamiento += sizeof(estado);
 
-    return stream;
-}
+//     return stream;
+// }
 
-PCB* deserializar_pcb(void* stream) {
-    int desplazamiento = 0;
-    PCB* pcb = malloc(sizeof(PCB));
+// PCB* deserializar_pcb(void* stream) {
+//     int desplazamiento = 0;
+//     PCB* pcb = malloc(sizeof(PCB));
 
-    // 1. PID
-    memcpy(&pcb->PID, stream + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
+//     // 1. PID
+//     memcpy(&pcb->PID, stream + desplazamiento, sizeof(int));
+//     desplazamiento += sizeof(int);
 
-    // 2. PC
-    memcpy(&pcb->PC, stream + desplazamiento, sizeof(int));
-    desplazamiento += sizeof(int);
+//     // 2. PC
+//     memcpy(&pcb->PC, stream + desplazamiento, sizeof(int));
+//     desplazamiento += sizeof(int);
 
-    // 3. MT
-    memcpy(pcb->MT, stream + desplazamiento, sizeof(int) * 5);
-    desplazamiento += sizeof(int) * 5;
+//     // 3. MT
+//     memcpy(pcb->MT, stream + desplazamiento, sizeof(int) * 5);
+//     desplazamiento += sizeof(int) * 5;
 
-    // 4. ME
-    for (int i = 0; i < 5; i++) {
-        int tipo;
-        int cantidad;
+//     // 4. ME
+//     for (int i = 0; i < 5; i++) {
+//         int tipo;
+//         int cantidad;
 
-        memcpy(&tipo, stream + desplazamiento, sizeof(int));
-        desplazamiento += sizeof(int);
+//         memcpy(&tipo, stream + desplazamiento, sizeof(int));
+//         desplazamiento += sizeof(int);
 
-        memcpy(&cantidad, stream + desplazamiento, sizeof(int));
-        desplazamiento += sizeof(int);
+//         memcpy(&cantidad, stream + desplazamiento, sizeof(int));
+//         desplazamiento += sizeof(int);
 
-        if (tipo != -1) {
-            pcb->ME[i] = malloc(sizeof(Estado));
-            pcb->ME[i]->tipo = tipo;
-            pcb->ME[i]->cantidadDeVecesQueEntro = cantidad;
-        } else {
-            pcb->ME[i] = NULL;
-        }
-    }
+//         if (tipo != -1) {
+//             pcb->ME[i] = malloc(sizeof(Estado));
+//             pcb->ME[i]->tipo = tipo;
+//             pcb->ME[i]->cantidadDeVecesQueEntro = cantidad;
+//         } else {
+//             pcb->ME[i] = NULL;
+//         }
+//     }
 
-	// 5. estadoActual
-	memcpy(&pcb->estadoActual, stream + desplazamiento, sizeof(estado));
-    desplazamiento += sizeof(estado);
+// 	// 5. estadoActual
+// 	memcpy(&pcb->estadoActual, stream + desplazamiento, sizeof(estado));
+//     desplazamiento += sizeof(estado);
 
-    return pcb;
-}
+//     return pcb;
+// }
 
 // void destruir_lista_estado(listaEstado* lista) {
 //     listaEstado* actual = lista;
@@ -131,6 +131,15 @@ void destruir_proceso(Proceso* proceso) {
     free(proceso);
 }
 
+void recivir_proceso(int socket, Proceso* proceso){
+	uint32_t largoPath;
+    recv(socket,&largoPath,sizeof(uint32_t),0);
+    void* buffer = malloc(largoPath + sizeof(int) + sizeof(long));
+    recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
+    proceso = deserializar_proceso(buffer, largoPath);
+	free(buffer);
+}
+
 void* serializar_proceso(Proceso* p, uint32_t* bytes) {
     uint32_t path_len = strlen(p->path) + 1;  // incluye '\0'
 
@@ -158,14 +167,10 @@ void* serializar_proceso(Proceso* p, uint32_t* bytes) {
     return buffer;
 }
 
-Proceso* deserializar_proceso(void* buffer) {
+Proceso* deserializar_proceso(void* buffer,uint32_t path_len) {
     int offset = 0;
 
     Proceso* p = malloc(sizeof(Proceso));
-
-    uint32_t path_len;
-    memcpy(&path_len, buffer + offset, sizeof(uint32_t));
-    offset += sizeof(uint32_t);
 
     p->path = malloc(path_len);
     memcpy(p->path, buffer + offset, path_len);

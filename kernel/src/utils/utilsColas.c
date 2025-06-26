@@ -9,6 +9,15 @@ ColaNew* getColaNew(){
     return colaNewReturn;
 }
 
+void ponerPrimero(ColaNew* colaNew, Proceso* proceso){
+
+    SubColaNew* aux = malloc(sizeof(SubColaNew));
+    aux->proceso=proceso;
+    aux->siguiente = colaNew->primero;
+    colaNew->primero = aux;
+
+}
+
 Proceso* colaNewDequeue(ColaNew* colaNewDequeue) {
     
     SubColaNew* aux = colaNewDequeue->primero;

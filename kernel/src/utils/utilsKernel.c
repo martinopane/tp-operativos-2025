@@ -13,6 +13,10 @@ ColaReady* colaReady = NULL;
 sem_t semaforoColaReady;
 sem_t mutexReady;
 
+t_queue* colaSuspReady;
+sem_t semaforoSuspReady;
+sem_t mutexSuspReady;
+
 ColaExit* colaExit = NULL;
 sem_t semaforoColaExit;
 sem_t mutexExit;
@@ -139,15 +143,16 @@ void* conectar_kernel_memoria(void *arg){
     return NULL;
 }
 
-PCB inicializarPCB(int PID, int estimacionInicial){
+PCB inicializarPCB(int estimacionInicial, Proceso* proceso){
 
     PCB pcbActual;
 
-    pcbActual.PID = PID;
+    pcbActual.proceso = proceso;
+    pcbActual.PID = proceso->PID;
     pcbActual.PC=0;
     pcbActual.rafagaEstimada = estimacionInicial;
-    
-    for (int i = 0; i < 5; i++) {
+
+    for (int i = 0; i < 6; i++) {
         pcbActual.MT[i] = 0;
 
         pcbActual.ME[i] = 0;

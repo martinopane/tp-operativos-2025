@@ -7,6 +7,7 @@
 #include<commons/log.h>
 #include<commons/string.h>
 #include<commons/config.h>
+#include <commons/collections/queue.h>
 #include<readline/readline.h>
 #include <utils/hello.h>
 #include <pthread.h>
@@ -24,6 +25,10 @@ extern sem_t mutexNew;
 extern ColaReady* colaReady;
 extern sem_t semaforoColaReady;
 extern sem_t mutexReady;
+
+extern t_queue* colaSuspReady;
+extern sem_t semaforoSuspReady;
+extern sem_t mutexSuspReady;
 
 extern ColaExit* colaExit;
 extern sem_t semaforoColaExit;
@@ -60,9 +65,9 @@ typedef struct
 void mandarPCBALiberar(char*,char*,int PID);
 int preguntarEspacioMemoria(Proceso*,char*,char*);
 MandarCPU mandarACPU(PCB pcb,int socketDispatch);
-PCB inicializarPCB(int PID, int estimacionInicial);
+PCB inicializarPCB(int estimacionInicial, Proceso*);
 void freePCB(PCB);
-void insertarEnReady(int inicializarPID, void (*estrategia)(ColaReady*, PCB));
+void insertarEnReady(void (*estrategia)(ColaReady*, PCB), Proceso* proceso);
 void* recienIngresados(void* arg);
 
 // void leer_consola(t_log*);
@@ -78,6 +83,7 @@ ColaNew* getColaNew();
 void colaNewEnqueue(ColaNew*,Proceso*);
 Proceso* colaNewDequeue(ColaNew*);
 void orderedInsertColaNew(ColaNew*,Proceso*);
+void ponerPrimero(ColaNew* colaNew, Proceso* proceso);
 
 ColaReady* getColaReady();
 void colaReadyEnqueue(ColaReady*,PCB);
@@ -96,5 +102,7 @@ void DUMP_MEMORY(PCB*);
 MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
 void recibirParametrosIO();
 void* hiloInterrupt(void*);
+
+void imprimir_proceso(Proceso* p);
 
 #endif 

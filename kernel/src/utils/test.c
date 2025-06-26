@@ -1,58 +1,50 @@
 #include "main.h"
 
-int main() {
-    // Creo el logger global
-    logger = log_create("kernel_test.log", "testLogger", true, LOG_LEVEL_TRACE);
-    if (!logger) {
-        printf("Error creando logger\n");
-        return 1;
-    }
+// int main() {
+//     // Crear proceso original
+//     Proceso original;
+//     original.path = strdup("/usr/bin/ejemplo");
+//     original.tamanio = 4096;
+//     original.PID = 42;
 
-    // Creo un PCB de prueba
-    PCB pcb;
-    pcb.PID = 42;
-    pcb.estadoActual = NEW;
+//     printf("Original:\n");
+//     imprimir_proceso(&original);
 
-    // Inicializo métricas de estado para mostrarMetricasDeEstado
-    for (int i = 0; i < 5; i++) {
-        pcb.ME[i] = 0;  // ejemplo
-        pcb.MT[i] = i * 100; // ejemplo tiempo en ms
-    }
+//     // Serializar
+//     uint32_t bytes_totales;
+//     void* buffer_completo = serializar_proceso(&original, &bytes_totales);
 
-    printf("Probando syscallRecibida\n");
-    syscallRecibida(pcb, "read");
+//     // Extraer path_len del principio del buffer
+//     uint32_t path_len;
+//     memcpy(&path_len, buffer_completo, sizeof(uint32_t));
 
-    printf("Probando cambioDeEstado\n");
-    cambioDeEstado(&pcb, READY);
+//     // Calcular puntero al "resto" del buffer (donde empieza path)
+//     void* buffer_datos = buffer_completo + sizeof(uint32_t);
 
-    printf("Probando motivoDeBloqueo\n");
-    motivoDeBloqueo(pcb, "DISCO");
+//     // Deserializar
+//     Proceso* copia = deserializar_proceso(buffer_datos, path_len);
 
-    printf("Probando finDeIO\n");
-    finDeIO(pcb);
+//     printf("\nDeserializado:\n");
+//     imprimir_proceso(copia);
 
-    printf("Probando desalojoCPU\n");
-    desalojoCPU(pcb);
+//     // Liberar memoria
+//     free(original.path);
+//     free(buffer_completo);
+//     free(copia->path);
+//     free(copia);
 
-    printf("Probando finDeProceso\n");
-    finDeProceso(pcb);
+//     return 0;
+// }
 
-    printf("Probando mostrarMetricasDeEstado\n");
-    mostrarMetricasDeEstado(logger, pcb);
-
-    // Limpio
-    for (int i = 0; i < 5; i++) {
-        free(pcb.ME[i]);
-    }
-
-    log_destroy(logger);
-
-    printf("Test finalizado, revisá kernel_test.log\n");
-    return 0;
+void imprimir_proceso(Proceso* p) {
+    printf("Proceso:\n");
+    printf("  Path: %s\n", p->path);
+    printf("  Tamanio: %ld\n", p->tamanio);
+    printf("  PID: %d\n", p->PID);
 }
 
 /*int main(){
-    //**inicializar TODAS las cosas
+    //inicializar TODAS las cosas
         //Iniciar las colas
             colaNew=getColaNew();
             colaReady=getColaReady();
@@ -82,15 +74,15 @@ int main() {
 
         colaRecienIngresados = getColaNew();
 
-    //** hacer largo plazo entrada
+    // hacer largo plazo entrada
         pthread_t hiloLargoPlazo;
         pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,NULL);
 
-    //** hacer largo plazo EXIT
+    // hacer largo plazo EXIT
         pthread_t hiloLargoPlazoExit;
         pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
 
-    //** meter el path del psudocogigo en new
+    // meter el path del psudocogigo en new
         for(int j = 0; j<5; j++){
             Proceso proceso;
             colaNewEnqueue(colaNew,proceso);
@@ -112,43 +104,69 @@ int main() {
     planificaionCortoPlazo(parametro);
 }*/
 
-/*int main(){
+int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
-    ProcesoReady* procesoReady = malloc(sizeof(ProcesoReady));
-    procesoReady->IP = "111";
-    procesoReady->PUERTO = "111";
-    procesoReady->tipoDeProtocoloNew = "FIFO";
-    procesoReady->tipoDeProtocoloReady = "FIFO";
 
-    PCB pcbGenerico;
-    Proceso procesoGenerico;
+    protocoloNew = "FIFO";
+    protocoloReady = "FIFO";
+
+    Proceso* procesoGenerico = malloc(sizeof(Proceso));
+    procesoGenerico->PID = 1;
+    Proceso* procesoGenerico2 = malloc(sizeof(Proceso));
+    procesoGenerico2->PID = 2;
+    Proceso* procesoGenerico3 = malloc(sizeof(Proceso));
+    procesoGenerico3->PID = 3;
+    Proceso* procesoGenerico4 = malloc(sizeof(Proceso));
+    procesoGenerico4->PID = 4;
+    Proceso* procesoGenerico5 = malloc(sizeof(Proceso));
+    procesoGenerico5->PID = 5;
+    Proceso* procesoGenerico6 = malloc(sizeof(Proceso));
+    procesoGenerico6->PID = 6;
+
+    PCB pcbGenerico = inicializarPCB(0,procesoGenerico4);
+    pcbGenerico.ME[SUSP]++;
+    PCB pcbGenerico2 = inicializarPCB(0,procesoGenerico5);
+    pcbGenerico2.ME[SUSP]++;
+    PCB pcbGenerico3 = inicializarPCB(0,procesoGenerico6);
+    pcbGenerico3.ME[SUSP]++;
+
     colaNew=getColaNew();
     colaReady=getColaReady();
     colaExit=getColaExit();
+    colaSuspReady = queue_create();
     sem_init(&semaforoColaNew, 0, 0);
     sem_init(&semaforoColaReady, 0, 0);
+    sem_init(&semaforoSuspReady, 0, 0);
     sem_init(&semaforoColaExit, 0, 0);
     sem_init(&mutexReady, 0, 1);
+    sem_init(&mutexSuspReady, 0, 1);
     sem_init(&mutexNew, 0, 1);
     sem_init(&mutexExit, 0, 1);
 
-    colaNewEnqueue(colaNew,pcbGenerico,procesoGenerico);
+    colaNewEnqueue(colaNew,procesoGenerico);
     sem_post(&semaforoColaNew);
-    colaNewEnqueue(colaNew,pcbGenerico,procesoGenerico);
+    colaNewEnqueue(colaNew,procesoGenerico2);
     sem_post(&semaforoColaNew);
-    colaNewEnqueue(colaNew,pcbGenerico,procesoGenerico);
+    colaNewEnqueue(colaNew,procesoGenerico3);
     sem_post(&semaforoColaNew);
+
+    queue_push(colaSuspReady, &pcbGenerico);
+    sem_post(&semaforoSuspReady);
+    queue_push(colaSuspReady, &pcbGenerico2);
+    sem_post(&semaforoSuspReady);
+    queue_push(colaSuspReady, &pcbGenerico3);
+    sem_post(&semaforoSuspReady);
 
     pthread_t hiloLargoPlazo;
-    pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,procesoReady);
+    pthread_create(&hiloLargoPlazo,NULL,planificacionLargoPlazoMemoria,NULL);
 
-    LiberarPCB* arg = malloc(sizeof(LiberarPCB));
-    arg->IP = "hola";
-    arg->PUERTO = "mundo";
-    arg->logLevel = 0;
+    // LiberarPCB* arg = malloc(sizeof(LiberarPCB));
+    // arg->IP = "hola";
+    // arg->PUERTO = "mundo";
+    // arg->logLevel = 0;
 
-    pthread_t hiloLargoPlazoExit;
-    pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,arg);
+    // pthread_t hiloLargoPlazoExit;
+    // pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,arg);
 
     while(1){
         sem_wait(&semaforoColaReady);
@@ -158,7 +176,7 @@ int main() {
         mostrarMetricasDeEstado(logger,pcbMostrar);
     }
 
-}*/
+}
 
 /*int main() {
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);

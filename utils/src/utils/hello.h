@@ -81,23 +81,6 @@ typedef struct {
 } hilo_servidor;
 
 
-//PCB===================================================================
-typedef enum {
-    NEW, READY, SUSP, BLOCK, EXEC, EXIT
-} estado;
-
-const char* nombre_estado(estado est);
-
-typedef struct {
-    int PID;
-    int PC;
-    int MT[6];
-    int* ME[6];
-    estado estadoActual;
-    int rafagaEstimada;
-} PCB;
-//PCB===============================================================================
-
 //KERNEL MEMORIA CONEXION===========================================================
 
 typedef struct 
@@ -108,7 +91,8 @@ typedef struct
 }Proceso;
 
 void* serializar_proceso(Proceso* p, uint32_t* bytes);
-Proceso* deserializar_proceso(void* buffer);
+Proceso* deserializar_proceso(void* buffer, uint32_t);
+void recivir_proceso(int socket, Proceso* Proceso);
 void destruir_proceso(Proceso* proceso);
 
 typedef struct SubColaNew {
@@ -127,6 +111,23 @@ typedef struct{
     char* IP;
 } ProcesoReady;
 
+//PCB===================================================================
+typedef enum {
+    NEW, READY, SUSP, BLOCK, EXEC, EXIT
+} estado;
+
+const char* nombre_estado(estado est);
+
+typedef struct {
+    int PID;
+    int PC;
+    int MT[6];
+    int ME[6];
+    estado estadoActual;
+    int rafagaEstimada;
+    Proceso* proceso;
+} PCB;
+//PCB===============================================================================
 
 typedef struct SubColaExit{
 

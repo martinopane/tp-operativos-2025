@@ -255,12 +255,8 @@ void recibirParametrosIO(int socket){
 Proceso* recibirParametrosINIT_PROC(int socket){
     
     Proceso* proceso = malloc(sizeof(Proceso));
-    uint32_t largoPath;
-    recv(socket,&largoPath,sizeof(uint32_t),0);
-    void* buffer = malloc(largoPath + sizeof(int) + sizeof(long));
-    recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
-    proceso = deserializar_proceso(buffer);
-    free(buffer);
+
+    recivir_proceso(socket, proceso);
 
     return proceso;
 
