@@ -12,7 +12,12 @@
 #include <utils/hello.h>
 #include <pthread.h>
 #include <semaphore.h>
-#include "utils/logsMinimos.h"
+#include "utils/logs/logsMinimos.h"
+#include "utils/colas/utilsColas.h"
+#include "utils/cortoPlazo/cortoPlazo.h"
+#include "utils/largoPlazo/largoPlazo.h"
+
+extern bool suspReadyVacio;
 
 extern ColaNew* colaRecienIngresados; 
 extern sem_t semaforoColaRecienIngresados;
@@ -62,46 +67,15 @@ typedef struct
     t_log_level logLevel;
 }LiberarPCB;
 
-void mandarPCBALiberar(char*,char*,int PID);
-int preguntarEspacioMemoria(Proceso*,char*,char*);
-MandarCPU mandarACPU(PCB pcb,int socketDispatch);
 PCB inicializarPCB(int estimacionInicial, Proceso*);
 void freePCB(PCB);
-void insertarEnReady(void (*estrategia)(ColaReady*, PCB), Proceso* proceso);
-void* recienIngresados(void* arg);
+
 
 // void leer_consola(t_log*);
 void *conectar_kernel_memoria(void *arg);
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log);
 void* funcion_servidorCPU(void* arg);
 
-void* planificacionLargoPlazoMemoria(void* arg);
-void* planificacionLargoPlazoLiberar(void* arg);
-void* planificaionCortoPlazo(void* arg);
-
-ColaNew* getColaNew();
-void colaNewEnqueue(ColaNew*,Proceso*);
-Proceso* colaNewDequeue(ColaNew*);
-void orderedInsertColaNew(ColaNew*,Proceso*);
-void ponerPrimero(ColaNew* colaNew, Proceso* proceso);
-
-ColaReady* getColaReady();
-void colaReadyEnqueue(ColaReady*,PCB);
-PCB colaReadyDequeue(ColaReady*);
-void orderedInsertColaReady(ColaReady*, PCB);
-
-ColaExit* getColaExit();
-void colaExitEnqueue(ColaExit*,PCB);
-PCB colaExitDequeue(ColaExit*);
-
-void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt);
-
-Proceso* recibirParametrosINIT_PROC();
-void init_proc(Proceso* proceso);
-void DUMP_MEMORY(PCB*);
-MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
-void recibirParametrosIO();
-void* hiloInterrupt(void*);
 
 void imprimir_proceso(Proceso* p);
 

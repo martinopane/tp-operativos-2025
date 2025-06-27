@@ -99,15 +99,15 @@ t_log * logger;
 // }
 
 void destruir_pcb(PCB* pcb) {
-    if (pcb == NULL) return;
+//     if (pcb == NULL) return;
 
-    for (int i = 0; i < 5; i++) {
-        if (pcb->ME[i] != NULL) {
-            free(pcb->ME[i]);
-        }
-    }
+//     for (int i = 0; i < 5; i++) {
+//         if (pcb->ME[i] != NULL) {
+//             free(pcb->ME[i]);
+//         }
+//     }
 
-    free(pcb);
+//     free(pcb);
 }
 
 const char* nombre_estado(estado est){

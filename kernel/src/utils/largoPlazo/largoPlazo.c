@@ -1,0 +1,147 @@
+#include "largoPlazo.h"
+
+void* planificacionLargoPlazoMemoria(void* arg){
+
+    void (*estrategiaDeEncolado)(ColaReady*, PCB);
+    if(strcmp(protocoloReady, "FIFO") == 0){
+        estrategiaDeEncolado = colaReadyEnqueue;
+    }
+    else{
+        estrategiaDeEncolado = orderedInsertColaReady;
+    }
+
+    if (strcmp(protocoloNew, "FIFO") == 0){
+        free(arg);
+
+        while(1){
+
+            sem_wait(&mutexSuspReady);
+            while(!queue_is_empty(colaSuspReady)){
+                sem_post(&mutexSuspReady);
+
+                largoPlazoSuspReady(estrategiaDeEncolado);
+
+                sem_wait(&mutexSuspReady);
+            }
+
+            while(queue_is_empty(colaSuspReady)){
+                sem_post(&mutexSuspReady);
+
+                largoPlazoFIFO(estrategiaDeEncolado);
+
+                sem_wait(&mutexSuspReady);
+            }
+            sem_post(&mutexSuspReady);
+        }
+    }
+    else if (strcmp(protocoloNew, "PMCP") == 0){
+
+        while(1){
+
+            sem_wait(&mutexSuspReady);
+            while(!queue_is_empty(colaSuspReady)){
+                sem_post(&mutexSuspReady);
+
+                suspReadyVacio = false;
+
+                largoPlazoSuspReady(estrategiaDeEncolado);
+
+                sem_wait(&mutexSuspReady);
+            }
+
+            if(queue_is_empty(colaSuspReady)){
+
+                suspReadyVacio = true;
+                pthread_t hiloRecienIngresados;
+                pthread_create(&hiloRecienIngresados,NULL,recienIngresados,arg);
+            }
+
+            while(queue_is_empty(colaSuspReady)){
+                sem_post(&mutexSuspReady);
+
+                largoPlazoPMCP(estrategiaDeEncolado);
+                    
+                sem_wait(&mutexSuspReady);
+            }
+        }
+    }
+    else{
+        t_log* logger = log_create("kernel.log","logErrorLargoPLazo",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Error en la planificacion de la cola NEW, protocolo invalido");
+        log_destroy(logger);
+        abort();
+    }
+
+}
+
+int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){ 
+
+    // int socketMemoria = crear_conexion(IP,PUERTO);
+    // int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,socketMemoria);
+    // int buffer;
+
+    // if(confirmacion != 1){
+    //     t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
+    //     log_error(logger,"Algo malio sal al intentar liberar el PCB");
+    //     log_destroy(logger);
+    //     close(socketMemoria);
+    //     buffer = 0;
+    // }
+    // else{
+    //     uint32_t bytes = 0;
+    //     void* aMandar = serializar_proceso(proceso,&bytes);
+    //     send(socketMemoria,aMandar,bytes,0);
+    //     free(aMandar);
+
+    //     recv(socketMemoria, &buffer, sizeof(int), 0);
+    //     close(socketMemoria);
+    // }
+
+    //return buffer;
+    return 1;
+}
+
+//!================================================================================================================
+
+void* planificacionLargoPlazoLiberar(void* arg){
+
+    t_log* logger = log_create("kernel.log","loggerExit",1,logLevel);
+
+    while(1){
+        sem_wait(&semaforoColaExit);
+        sem_wait(&mutexExit);
+        PCB pcb = colaExitDequeue(colaExit);
+        sem_post(&mutexExit);
+        
+        mandarPCBALiberar(IPMemoria,puertoMemoria,pcb.PID);
+
+        mostrarMetricasDeEstado(logger,pcb);
+        finDeProceso(pcb);
+
+        freePCB(pcb);
+
+        int val;
+        sem_getvalue(&semaforoSeLiberoMemoria, &val);
+        if(val == 0){
+            sem_post(&semaforoSeLiberoMemoria);
+        }
+    }
+}
+
+void mandarPCBALiberar(char* IP, char* PUERTO,int PID){
+
+    int socket = crear_conexion(IP,PUERTO);
+    int respuesta = mandarHandshake("Kernel","Emisor", ver,socket);
+    if(respuesta != 1){
+        t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Algo malio sal al intentar liberar el PCB");
+        log_destroy(logger);
+        close(socket);
+    }
+    else{
+
+        send(socket,&PID,sizeof(int),0);
+        close(socket);
+    }
+
+}

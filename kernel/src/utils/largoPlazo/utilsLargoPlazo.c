@@ -1,0 +1,130 @@
+#include "largoPlazo.h"
+
+void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
+
+    Proceso* procesoActual;
+    bool hayEspacio;
+
+    int val;
+    sem_getvalue(&semaforoColaRecienIngresados, &val);
+    while(val != 0){
+        sem_getvalue(&semaforoColaRecienIngresados, &val);
+    }
+
+    sem_wait(&semaforoColaNew);
+    sem_wait(&mutexNew);
+    procesoActual = colaNewDequeue(colaNew);
+    sem_post(&mutexNew);
+
+    hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+                    
+    if(hayEspacio){
+        sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
+
+        insertarEnReady(estrategiaDeEncolado, procesoActual);
+    }
+    else{
+        sem_wait(&mutexNew);
+        orderedInsertColaNew(colaNew, procesoActual);
+        sem_post(&mutexNew);
+        sem_post(&semaforoColaNew);
+    }
+}
+
+void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
+
+    sem_wait(&semaforoColaNew);
+    sem_wait(&mutexNew);
+    Proceso* procesoActual = colaNewDequeue(colaNew);
+    sem_post(&mutexNew);
+
+    bool hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+
+    if(!hayEspacio){
+        sem_wait(&mutexNew);
+        ponerPrimero(colaNew, procesoActual);
+        sem_post(&mutexNew);
+        sem_post(&semaforoColaNew);
+    }
+    else{
+        sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
+
+        insertarEnReady(estrategiaDeEncolado, procesoActual);
+    }
+}
+
+void largoPlazoSuspReady(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
+
+    sem_wait(&semaforoSuspReady);
+    sem_wait(&mutexSuspReady);
+    PCB* pcbActual = queue_pop(colaSuspReady);
+    sem_post(&mutexSuspReady);
+
+    bool hayEspacio = preguntarEspacioMemoria(pcbActual->proceso,IPMemoria,puertoMemoria);
+
+    while(!hayEspacio){
+        sem_wait(&semaforoSeLiberoMemoria);
+        hayEspacio = preguntarEspacioMemoria(pcbActual->proceso, IPMemoria,puertoMemoria);
+    }
+    sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
+
+    cambioDeEstado(pcbActual, READY);
+    sem_wait(&mutexReady);
+    estrategiaDeEncolado(colaReady, *pcbActual);
+    sem_post(&mutexReady);
+    sem_post(&semaforoColaReady);
+}
+
+void* recienIngresados(void* arg){
+
+    void (*estrategiaDeEncolado)(ColaReady*, PCB);
+    if(strcmp(protocoloReady, "FIFO") == 0){
+        estrategiaDeEncolado = colaReadyEnqueue;
+    }
+    else{
+        estrategiaDeEncolado = orderedInsertColaReady;
+    }
+
+    while(suspReadyVacio){
+
+        sem_wait(&semaforoColaRecienIngresados);
+        sem_wait(&mutexRecienIngresados);
+        Proceso* procesoActual = colaNewDequeue(colaRecienIngresados);
+        sem_post(&mutexRecienIngresados);
+
+        sem_wait(&mutexNew);
+        
+        if(colaNew->primero->proceso->tamanio < procesoActual->tamanio){
+
+            orderedInsertColaNew(colaNew, procesoActual);
+            sem_post(&mutexNew);
+            sem_post(&semaforoColaNew);
+        }
+        else{
+            sem_post(&mutexNew);
+
+            int inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria);
+
+            if(inicializarPID == 0){
+                sem_wait(&mutexNew);
+                orderedInsertColaNew(colaNew, procesoActual);
+                sem_post(&mutexNew);
+                sem_post(&semaforoColaNew);
+            }
+            else{
+                insertarEnReady(estrategiaDeEncolado, procesoActual);
+            }
+        }
+    }
+}
+
+void insertarEnReady(void (*estrategia)(ColaReady*, PCB), Proceso* proceso){
+
+    PCB pcbActual = inicializarPCB(rafagaEstimadaInicial, proceso);
+    cambioDeEstado(&pcbActual, READY);
+    sem_wait(&mutexReady);
+    estrategia(colaReady, pcbActual);
+    sem_post(&mutexReady);
+    sem_post(&semaforoColaReady);
+
+}

@@ -1,6 +1,8 @@
 #include "main.h"
 #define ver "v1.0"
 
+bool suspReadyVacio = true;
+
 ColaNew* colaRecienIngresados = NULL; 
 sem_t semaforoColaRecienIngresados;
 sem_t mutexRecienIngresados;
@@ -165,9 +167,5 @@ PCB inicializarPCB(int estimacionInicial, Proceso* proceso){
 }
 
 void freePCB(PCB pcb) {
-    for (int i = 0; i < 5; i++) {
-        if (pcb.ME[i] != NULL) {
-            free(pcb.ME[i]);
-        }
-    }
+    //TODO
 }

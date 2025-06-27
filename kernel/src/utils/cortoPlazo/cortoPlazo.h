@@ -1,0 +1,12 @@
+#include <utils/hello.h>
+#include "main.h"
+#define ver "v1.0"
+
+void* planificaionCortoPlazo(void* arg);
+MandarCPU mandarACPU(PCB pcb,int socketDispatch);
+MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
+void* hiloInterrupt(void*);
+void init_proc(Proceso* proceso);
+void recibirParametrosIO();
+Proceso* recibirParametrosINIT_PROC();
+void DUMP_MEMORY(PCB*);

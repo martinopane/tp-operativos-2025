@@ -107,21 +107,33 @@ void imprimir_proceso(Proceso* p) {
 int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
 
-    protocoloNew = "FIFO";
+    protocoloNew = "PMCP";
     protocoloReady = "FIFO";
 
     Proceso* procesoGenerico = malloc(sizeof(Proceso));
     procesoGenerico->PID = 1;
+    procesoGenerico->tamanio = 10;
     Proceso* procesoGenerico2 = malloc(sizeof(Proceso));
     procesoGenerico2->PID = 2;
+    procesoGenerico2->tamanio = 12;
     Proceso* procesoGenerico3 = malloc(sizeof(Proceso));
     procesoGenerico3->PID = 3;
+    procesoGenerico3->tamanio = 13;
     Proceso* procesoGenerico4 = malloc(sizeof(Proceso));
     procesoGenerico4->PID = 4;
     Proceso* procesoGenerico5 = malloc(sizeof(Proceso));
     procesoGenerico5->PID = 5;
     Proceso* procesoGenerico6 = malloc(sizeof(Proceso));
     procesoGenerico6->PID = 6;
+    Proceso* procesoGenerico7 = malloc(sizeof(Proceso));
+    procesoGenerico7->PID = 7;
+    procesoGenerico7->tamanio = 19;
+    Proceso* procesoGenerico8 = malloc(sizeof(Proceso));
+    procesoGenerico8->PID = 8;
+    procesoGenerico8->tamanio = 5;
+    Proceso* procesoGenerico9 = malloc(sizeof(Proceso));
+    procesoGenerico9->PID = 9;
+    procesoGenerico9->tamanio = 17;
 
     PCB pcbGenerico = inicializarPCB(0,procesoGenerico4);
     pcbGenerico.ME[SUSP]++;
@@ -131,16 +143,19 @@ int main(){
     pcbGenerico3.ME[SUSP]++;
 
     colaNew=getColaNew();
+    colaRecienIngresados=getColaNew();
     colaReady=getColaReady();
     colaExit=getColaExit();
     colaSuspReady = queue_create();
     sem_init(&semaforoColaNew, 0, 0);
+    sem_init(&semaforoColaRecienIngresados, 0, 0);
     sem_init(&semaforoColaReady, 0, 0);
     sem_init(&semaforoSuspReady, 0, 0);
     sem_init(&semaforoColaExit, 0, 0);
     sem_init(&mutexReady, 0, 1);
     sem_init(&mutexSuspReady, 0, 1);
     sem_init(&mutexNew, 0, 1);
+    sem_init(&mutexRecienIngresados, 0, 1);
     sem_init(&mutexExit, 0, 1);
 
     colaNewEnqueue(colaNew,procesoGenerico);
@@ -149,6 +164,13 @@ int main(){
     sem_post(&semaforoColaNew);
     colaNewEnqueue(colaNew,procesoGenerico3);
     sem_post(&semaforoColaNew);
+
+    colaNewEnqueue(colaRecienIngresados,procesoGenerico7);
+    sem_post(&semaforoColaRecienIngresados);
+    colaNewEnqueue(colaRecienIngresados,procesoGenerico8);
+    sem_post(&semaforoColaRecienIngresados);
+    colaNewEnqueue(colaRecienIngresados,procesoGenerico9);
+    sem_post(&semaforoColaRecienIngresados);
 
     queue_push(colaSuspReady, &pcbGenerico);
     sem_post(&semaforoSuspReady);
@@ -173,7 +195,7 @@ int main(){
         sem_wait(&mutexReady);
         PCB pcbMostrar = colaReadyDequeue(colaReady);
         sem_post(&mutexReady);
-        mostrarMetricasDeEstado(logger,pcbMostrar);
+        log_trace(logger, "PID: %d", pcbMostrar.PID);
     }
 
 }

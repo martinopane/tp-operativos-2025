@@ -214,7 +214,6 @@ void iterator(char* value);
 void terminar_programa(int conexion, t_log* logger, t_config* config);
 
 void* funcion_servidor(void* arg);
-#endif
 
 //*IO
 typedef struct{
@@ -236,5 +235,9 @@ typedef struct{
     struct t_lista_disp_IO *peticiones;
     struct t_peticiones_IO *siguienteSublista;
 }t_lista_disp_IO;
+
+
+#endif
+
 
 
