@@ -66,13 +66,16 @@ void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log *logger)
     {   
         t_info_IO info_IO;
         int flag=0;
-        int bytesRecibidos = recv(conexionKernel,&info_IO,sizeof(t_info_IO),0);
+        uint32_t tiempo;
+        int pid;
+        
+        int bytesRecibidos_1 = recv(conexionKernel,&tiempo,sizeof(uint32_t),0);
+        int bytesRecibidos_2 = recv(conexionKernel,&pid,sizeof(int),0);
 
-        if (bytesRecibidos == sizeof(t_info_IO)) //comprobamos si devuelve correctamente
+        if ((bytesRecibidos_1 == sizeof(uint32_t)) && (bytesRecibidos_2 == sizeof(int))) //comprobamos si devuelve correctamente
         {   
-            flag=1;
-            uint32_t tiempo = info_IO.tiempo_uso_IO;
             usleep(tiempo); //* simulamos operación 
+            flag=1;
             send(conexionKernel,&flag,sizeof(flag),0);
         }
     } 

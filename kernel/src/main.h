@@ -16,7 +16,7 @@
 #include "utils/colas/utilsColas.h"
 #include "utils/cortoPlazo/cortoPlazo.h"
 #include "utils/largoPlazo/largoPlazo.h"
-
+#include "utils/IO/manejoIO.h"
 extern bool suspReadyVacio;
 
 extern ColaNew* colaRecienIngresados; 
@@ -48,12 +48,14 @@ extern char* IPMemoria;
 extern char* puertoMemoria;
 extern char* puertoDispatch;
 extern char* puertoInterrupt;
+extern char* puertoIO;
 extern t_log_level logLevel;
 
 extern int contadorPID;
 
 extern ListaInterrupt* listaDeInterrupt;
 extern sem_t mutexInterrupt;
+extern t_dictionary* dispositivoIO;
 typedef struct 
 {
     int socketDispatch;

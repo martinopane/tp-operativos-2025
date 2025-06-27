@@ -1,5 +1,10 @@
 {
     "files.associations": {
-        "string.h": "c"
+        "string.h": "c",
+        "logsminimos.h": "c",
+        "queue.h": "c",
+        "largoplazo.h": "c",
+        "manejoio.h": "c",
+        "main.h": "c"
     }
 }

@@ -13,6 +13,7 @@
 #include<commons/log.h>
 #include<commons/string.h>
 #include<commons/config.h>
+#include <commons/collections/queue.h>
 #include<commons/collections/list.h>
 #include<commons/collections/dictionary.h>
 #include<assert.h>
@@ -217,24 +218,18 @@ void* funcion_servidor(void* arg);
 
 //*IO
 typedef struct{
-    int pid;
+    PCB pcb;
     uint32_t tiempo_uso_IO;
 }t_info_IO;
 
 //*IO desde Kernel
 
-typedef struct
-{
-    int pid;
-    uint32_t tiempo_uso_IO;
-    struct t_peticiones_IO *siguiente; 
-}t_peticiones_IO;
 typedef struct{
     int socketCLiente;
-    char nombreDispIO[25];
-    struct t_lista_disp_IO *peticiones;
-    struct t_peticiones_IO *siguienteSublista;
-}t_lista_disp_IO;
+    t_queue *peticiones;
+    sem_t semaforoPeticiones;
+    sem_t mutex;
+}nodoIO;
 
 
 #endif
