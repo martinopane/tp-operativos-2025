@@ -64,4 +64,5 @@ void reemplazar_entrada_cache(entrada_cache* nueva);
 void liberar_entrada_cache(entrada_cache* e);
 void agregar_a_cache(int pid, int pagina, int marco, bool modificado);
 int consultar_cache(int pid, int pagina);
+void escribir_en_cache(int pid, int direccion_logica, const char* valor);
 #endif
