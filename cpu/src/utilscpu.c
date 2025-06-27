@@ -624,3 +624,47 @@ int consultar_cache(int pid, int pagina) {
     log_info(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
     return -1;
 }
+
+
+
+void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
+    int pagina = direccion_logica / tam_pagina;
+    int offset = direccion_logica % tam_pagina;
+    int longitud = strlen(valor) + 1;  // para copiar también el '\0'
+
+    if (offset + longitud > tam_pagina) {
+        log_error(loggerCpu, "WRITE inválido: el valor excede los límites de la página");
+        return;
+    }
+
+    int indice = consultar_cache(pid, pagina);
+    entrada_cache* entrada;
+
+    if (indice != -1) {
+        // HIT: la página ya está en la caché
+        entrada = list_get(cache, indice);
+        log_info(loggerCpu, "CACHE HIT - Modificando página en caché: PID %d - Página %d", pid, pagina);
+    } else {
+        // MISS: hay que pedir la página a Memoria y agregarla
+        log_info(loggerCpu, "CACHE MISS - Pidiendo página a Memoria: PID %d - Página %d", pid, pagina);
+
+        // Pedimos página completa a Memoria
+        char* contenido = pedir_pagina_completa_a_memoria(pid, pagina); // ✴️ deberías tener esta función
+        if (!contenido) {
+            log_error(loggerCpu, "No se pudo obtener la página de Memoria");
+            return;
+        }
+
+        agregar_a_cache(pid, pagina, -1, false);  // marco no importa acá
+        indice = consultar_cache(pid, pagina);
+        entrada = list_get(cache, indice);
+        entrada->contenido = contenido;
+    }
+
+    // Modificamos el contenido dentro de la página
+    memcpy(entrada->contenido + offset, valor, longitud);
+    entrada->bit_modificado = true;
+    entrada->bit_uso = true;
+
+    log_info(loggerCpu, "CACHE WRITE - PID: %d - Página: %d - Offset: %d - Valor: %s", pid, pagina, offset, valor);
+}
