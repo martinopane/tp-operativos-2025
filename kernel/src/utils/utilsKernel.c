@@ -148,29 +148,36 @@ void* conectar_kernel_memoria(void *arg){
     return NULL;
 }
 
-PCB inicializarPCB(int estimacionInicial, Proceso* proceso){
+PCB* inicializarPCB(int estimacionInicial, Proceso* proceso){
 
-    PCB pcbActual;
+    PCB* pcbActual = malloc(sizeof(PCB));
 
-    pcbActual.proceso = proceso;
-    pcbActual.PID = proceso->PID;
-    pcbActual.PC=0;
-    pcbActual.rafagaEstimada = estimacionInicial;
+    pcbActual->proceso = proceso;
+    pcbActual->PID = proceso->PID;
+    pcbActual->PC=0;
+    pcbActual->rafagaEstimada = estimacionInicial;
 
     for (int i = 0; i < 6; i++) {
-        pcbActual.MT[i] = 0;
-
-        pcbActual.ME[i] = 0;
+        pcbActual->MT[i] = temporal_create();
+        temporal_stop(pcbActual->MT[i]);
+        pcbActual->ME[i] = 0;
     }
 
-    pcbActual.ME[NEW]++;
-    pcbActual.estadoActual = NEW;
+	temporal_resume (pcbActual->MT[NEW]);
+
+    pcbActual->ME[NEW]++;
+    pcbActual->estadoActual = NEW;
 
     return pcbActual;
 }
 
-void freePCB(PCB pcb) {
-    //TODO
+void freePCB(PCB* pcb) {
+    for (int i = 0; i < 6; i++) {
+        temporal_destroy(pcb->MT[i]);
+    }
+
+    free(pcb->proceso);  
+    free(pcb);           
 }
 
 void* funcion_servidorIO(void* arg){

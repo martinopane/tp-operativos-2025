@@ -13,6 +13,7 @@
 #include<commons/log.h>
 #include<commons/string.h>
 #include<commons/config.h>
+#include <commons/temporal.h>
 #include <commons/collections/queue.h>
 #include<commons/collections/list.h>
 #include<commons/collections/dictionary.h>
@@ -20,6 +21,7 @@
 #include <readline/readline.h>
 #include <math.h>
 #include <sys/time.h>
+#include <semaphore.h>
 
 typedef struct {
     int pid;
@@ -122,7 +124,7 @@ const char* nombre_estado(estado est);
 typedef struct {
     int PID;
     int PC;
-    int MT[6];
+    t_temporal* MT[6];
     int ME[6];
     estado estadoActual;
     int rafagaEstimada;
@@ -132,7 +134,7 @@ typedef struct {
 
 typedef struct SubColaExit{
 
-    PCB datoPCB;
+    PCB* datoPCB;
     struct SubColaExit *siguiente; // ✅ puntero a sí misma
 }SubColaExit;
 
@@ -148,7 +150,7 @@ typedef struct
 
 typedef struct{
     char* nombreCPU;
-    PCB pcbEjecutandose;
+    PCB* pcbEjecutandose;
     int socketInterrupt;
     bool inProcess;
 }Interrupt;
@@ -166,7 +168,7 @@ typedef struct {
 
 typedef struct SubColaReady{
 
-    PCB datoPCB;
+    PCB* datoPCB;
     struct SubColaReady *siguiente; // ✅ puntero a sí misma
 }SubColaReady;
 
@@ -178,7 +180,7 @@ typedef struct
 
 typedef struct
 {
-    PCB pcb;
+    PCB* pcb;
     char motivo[20];
 }MandarCPU;
 

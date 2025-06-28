@@ -93,7 +93,7 @@ ColaReady* getColaReady(){
     return colaReadyReturn;
 }
 
-void colaReadyEnqueue(ColaReady* colaReadyEnqueue,PCB pcb){
+void colaReadyEnqueue(ColaReady* colaReadyEnqueue,PCB* pcb){
 
     SubColaReady* subColaReadyEnqueue = malloc(sizeof(SubColaReady));
     subColaReadyEnqueue->datoPCB = pcb;
@@ -109,15 +109,15 @@ void colaReadyEnqueue(ColaReady* colaReadyEnqueue,PCB pcb){
     }
 }
 
-PCB colaReadyDequeue(ColaReady* colaReadyDequeue) {
+PCB* colaReadyDequeue(ColaReady* colaReadyDequeue) {
     SubColaReady* subColaReadyReturn = colaReadyDequeue->primero;
     colaReadyDequeue->primero = subColaReadyReturn->siguiente;
-    PCB pcbADevolver = subColaReadyReturn->datoPCB;
+    PCB* pcbADevolver = subColaReadyReturn->datoPCB;
     free(subColaReadyReturn);
     return pcbADevolver;
 }
 
-void orderedInsertColaReady(ColaReady* colaNewEnqueue, PCB pcb){
+void orderedInsertColaReady(ColaReady* colaNewEnqueue, PCB* pcb){
     SubColaReady *subcolaActual = colaNewEnqueue->primero;
     SubColaReady *subcolaAnterior = NULL;
     SubColaReady *aux = malloc(sizeof(SubColaReady));
@@ -132,7 +132,7 @@ void orderedInsertColaReady(ColaReady* colaNewEnqueue, PCB pcb){
     }
 
     // Insertar al inicio si el proceso es más pequeño
-    if (subcolaActual->datoPCB.rafagaEstimada > pcb.rafagaEstimada) {
+    if (subcolaActual->datoPCB->rafagaEstimada > pcb->rafagaEstimada) {
         aux->siguiente = subcolaActual;
         colaNewEnqueue->primero = aux;
         return;
@@ -143,7 +143,7 @@ void orderedInsertColaReady(ColaReady* colaNewEnqueue, PCB pcb){
     subcolaActual = subcolaActual->siguiente;
 
     while (subcolaActual != NULL) {
-        if (subcolaActual->datoPCB.rafagaEstimada > pcb.rafagaEstimada) {
+        if (subcolaActual->datoPCB->rafagaEstimada > pcb->rafagaEstimada) {
             aux->siguiente = subcolaActual;
             subcolaAnterior->siguiente = aux;
             return;
@@ -167,7 +167,7 @@ ColaExit* getColaExit(){
     return colaExitReturn;
 }
 
-void colaExitEnqueue(ColaExit* colaExitEnqueue,PCB pcb){
+void colaExitEnqueue(ColaExit* colaExitEnqueue,PCB* pcb){
 
     SubColaExit* subColaExitEnqueue = malloc(sizeof(SubColaExit));
     subColaExitEnqueue->datoPCB = pcb;
@@ -183,11 +183,11 @@ void colaExitEnqueue(ColaExit* colaExitEnqueue,PCB pcb){
     }
 }
 
-PCB colaExitDequeue(ColaExit* colaExitDequeue) {
+PCB* colaExitDequeue(ColaExit* colaExitDequeue) {
     
     SubColaExit* subColaExitReturn = colaExitDequeue->primero;
     colaExitDequeue->primero = subColaExitReturn->siguiente;
-    PCB pcbADevolver = subColaExitReturn->datoPCB;
+    PCB* pcbADevolver = subColaExitReturn->datoPCB;
     free(subColaExitReturn);
     return pcbADevolver;
     

@@ -8,7 +8,7 @@ void* planificaionCortoPlazo(void* arg){
 
     handshake* saludo = recibirHandshake(socketDispatch,ver);
     bool iniciarProceso = false;
-    PCB pcbDeque;
+    PCB* pcbDeque;
 
     if (strcmp(protocoloReady, "SRT") == 0) {
         while(1){
@@ -20,7 +20,7 @@ void* planificaionCortoPlazo(void* arg){
                 sem_post(&mutexReady);
             }
 
-            cambioDeEstado(&pcbDeque,EXEC);
+            cambioDeEstado(pcbDeque,EXEC);
             
 
             MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
@@ -28,7 +28,7 @@ void* planificaionCortoPlazo(void* arg){
             if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
                 desalojoCPU(mandarCPU.pcb);
-                cambioDeEstado(&mandarCPU.pcb, READY);
+                cambioDeEstado(mandarCPU.pcb, READY);
 
                 sem_wait(&mutexReady);
                 orderedInsertColaReady(colaReady, mandarCPU.pcb);
@@ -39,7 +39,7 @@ void* planificaionCortoPlazo(void* arg){
             }
             else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                cambioDeEstado(&mandarCPU.pcb, EXIT);
+                cambioDeEstado(mandarCPU.pcb, EXIT);
 
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
@@ -63,7 +63,7 @@ void* planificaionCortoPlazo(void* arg){
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
                 syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
 
-                DUMP_MEMORY(&mandarCPU.pcb);
+                DUMP_MEMORY(mandarCPU.pcb);
 
                 iniciarProceso = false;
             }
@@ -75,17 +75,16 @@ void* planificaionCortoPlazo(void* arg){
 
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
-            PCB pcbDeque = colaReadyDequeue(colaReady);
+            PCB* pcbDeque = colaReadyDequeue(colaReady);
             sem_post(&mutexReady);
 
-            pcbDeque.estadoActual = EXEC;
-            pcbDeque.ME[EXEC]++;
+            cambioDeEstado(pcbDeque,EXEC);
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
             if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-                cambioDeEstado(&mandarCPU.pcb, EXIT);
+                cambioDeEstado(mandarCPU.pcb, EXIT);
 
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit,mandarCPU.pcb);
@@ -98,13 +97,14 @@ void* planificaionCortoPlazo(void* arg){
                 //Ejecutar IO
             }
             else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                //Proceso init_proc = recibirParametrosINIT_PROC();
-                //Ejecutar Crear nuevo proceso 
+                syscallRecibida(mandarCPU.pcb, "INIT_PROC");
+                Proceso* nuevoProceso = recibirParametrosINIT_PROC();
+                init_proc(nuevoProceso);
             }
             else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
 
                 syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
-                DUMP_MEMORY(&mandarCPU.pcb);
+                DUMP_MEMORY(mandarCPU.pcb);
                 //Ejecutar DUMP MEMORY 
             }
         }
@@ -114,10 +114,10 @@ void* planificaionCortoPlazo(void* arg){
         while(1){
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
-            PCB pcbDeque = colaReadyDequeue(colaReady);
+            PCB* pcbDeque = colaReadyDequeue(colaReady);
             sem_post(&mutexReady);
 
-            cambioDeEstado(&pcbDeque, EXEC);
+            cambioDeEstado(pcbDeque, EXEC);
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
@@ -137,7 +137,7 @@ void* hiloInterrupt(void* arg){
 
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
-            if(colaReady->primero->datoPCB.rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose.rafagaEstimada){
+            if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
                 uint32_t mensajeInterrumpir = 100;
                 send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
             }

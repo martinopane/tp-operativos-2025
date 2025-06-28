@@ -3,8 +3,8 @@
 #define ver "v1.0"
 
 void* planificaionCortoPlazo(void* arg);
-MandarCPU mandarACPU(PCB pcb,int socketDispatch);
-MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt);
+MandarCPU mandarACPU(PCB* pcb,int socketDispatch);
+MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInterrupt);
 void* hiloInterrupt(void*);
 void init_proc(Proceso* proceso);
 void recibirParametrosIO();

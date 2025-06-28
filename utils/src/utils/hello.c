@@ -110,14 +110,15 @@ void destruir_pcb(PCB* pcb) {
 //     free(pcb);
 }
 
-const char* nombre_estado(estado est){
+const char* nombre_estado(estado est) {
     switch (est) {
-        case NEW:  return "NEW";
-        case READY:return "READY";
-        case SUSP: return "SUSP";
-        case EXEC: return "EXEC";
-        case EXIT: return "EXIT";
-        default:   return "DESCONOCIDO";
+        case NEW:   return "NEW";
+        case READY: return "READY";
+        case SUSP:  return "SUSP";
+        case BLOCK: return "BLOCK";
+        case EXEC:  return "EXEC";
+        case EXIT:  return "EXIT";
+        default:    return "DESCONOCIDO";
     }
 }
 

@@ -4,14 +4,10 @@
 
 #include<stdio.h>
 #include<stdlib.h>
-#include<commons/log.h>
-#include<commons/string.h>
-#include<commons/config.h>
-#include <commons/collections/queue.h>
 #include<readline/readline.h>
 #include <utils/hello.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include <inttypes.h>
 #include "utils/logs/logsMinimos.h"
 #include "utils/colas/utilsColas.h"
 #include "utils/cortoPlazo/cortoPlazo.h"
@@ -69,8 +65,8 @@ typedef struct
     t_log_level logLevel;
 }LiberarPCB;
 
-PCB inicializarPCB(int estimacionInicial, Proceso*);
-void freePCB(PCB);
+PCB* inicializarPCB(int estimacionInicial, Proceso*);
+void freePCB(PCB*);
 
 
 // void leer_consola(t_log*);

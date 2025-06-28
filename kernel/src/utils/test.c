@@ -135,12 +135,15 @@ int main(){
     procesoGenerico9->PID = 9;
     procesoGenerico9->tamanio = 17;
 
-    PCB pcbGenerico = inicializarPCB(0,procesoGenerico4);
-    pcbGenerico.ME[SUSP]++;
-    PCB pcbGenerico2 = inicializarPCB(0,procesoGenerico5);
-    pcbGenerico2.ME[SUSP]++;
-    PCB pcbGenerico3 = inicializarPCB(0,procesoGenerico6);
-    pcbGenerico3.ME[SUSP]++;
+    PCB* pcbGenerico = inicializarPCB(0,procesoGenerico4);
+    pcbGenerico->ME[SUSP]++;
+    pcbGenerico->estadoActual = SUSP;
+    PCB* pcbGenerico2 = inicializarPCB(0,procesoGenerico5);
+    pcbGenerico2->ME[SUSP]++;
+    pcbGenerico2->estadoActual = SUSP;
+    PCB* pcbGenerico3 = inicializarPCB(0,procesoGenerico6);
+    pcbGenerico3->ME[SUSP]++;
+    pcbGenerico3->estadoActual = SUSP;
 
     colaNew=getColaNew();
     colaRecienIngresados=getColaNew();
@@ -172,11 +175,11 @@ int main(){
     colaNewEnqueue(colaRecienIngresados,procesoGenerico9);
     sem_post(&semaforoColaRecienIngresados);
 
-    queue_push(colaSuspReady, &pcbGenerico);
+    queue_push(colaSuspReady, pcbGenerico);
     sem_post(&semaforoSuspReady);
-    queue_push(colaSuspReady, &pcbGenerico2);
+    queue_push(colaSuspReady, pcbGenerico2);
     sem_post(&semaforoSuspReady);
-    queue_push(colaSuspReady, &pcbGenerico3);
+    queue_push(colaSuspReady, pcbGenerico3);
     sem_post(&semaforoSuspReady);
 
     pthread_t hiloLargoPlazo;
@@ -187,16 +190,25 @@ int main(){
     // arg->PUERTO = "mundo";
     // arg->logLevel = 0;
 
-    // pthread_t hiloLargoPlazoExit;
-    // pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,arg);
+    CortoPlazo* arg = malloc(sizeof(CortoPlazo));
+    arg->socketDispatch=1;
+    arg->datosInterrupt = malloc(sizeof(Interrupt));
 
-    while(1){
-        sem_wait(&semaforoColaReady);
-        sem_wait(&mutexReady);
-        PCB pcbMostrar = colaReadyDequeue(colaReady);
-        sem_post(&mutexReady);
-        log_trace(logger, "PID: %d", pcbMostrar.PID);
-    }
+    pthread_t hiloCortoPlazo;
+    pthread_create(&hiloCortoPlazo,NULL,planificaionCortoPlazo,arg);
+
+    pthread_t hiloLargoPlazoExit;
+    pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
+
+    // while(1){
+    //     sem_wait(&semaforoColaReady);
+    //     sem_wait(&mutexReady);
+    //     PCB pcbMostrar = colaReadyDequeue(colaReady);
+    //     sem_post(&mutexReady);
+    //     log_trace(logger, "PID: %d", pcbMostrar.PID);
+    // }
+
+    while(1){}
 
 }
 

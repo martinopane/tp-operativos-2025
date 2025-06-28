@@ -2,7 +2,7 @@
 
 void* planificacionLargoPlazoMemoria(void* arg){
 
-    void (*estrategiaDeEncolado)(ColaReady*, PCB);
+    void (*estrategiaDeEncolado)(ColaReady*, PCB*);
     if(strcmp(protocoloReady, "FIFO") == 0){
         estrategiaDeEncolado = colaReadyEnqueue;
     }
@@ -76,29 +76,28 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
 int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){ 
 
-    // int socketMemoria = crear_conexion(IP,PUERTO);
-    // int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,socketMemoria);
-    // int buffer;
+    int socketMemoria = crear_conexion(IP,PUERTO);
+    int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,socketMemoria);
+    int buffer;
 
-    // if(confirmacion != 1){
-    //     t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
-    //     log_error(logger,"Algo malio sal al intentar liberar el PCB");
-    //     log_destroy(logger);
-    //     close(socketMemoria);
-    //     buffer = 0;
-    // }
-    // else{
-    //     uint32_t bytes = 0;
-    //     void* aMandar = serializar_proceso(proceso,&bytes);
-    //     send(socketMemoria,aMandar,bytes,0);
-    //     free(aMandar);
+    if(confirmacion != 1){
+        t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
+        log_error(logger,"Algo malio sal al intentar liberar el PCB");
+        log_destroy(logger);
+        close(socketMemoria);
+        buffer = 0;
+    }
+    else{
+        uint32_t bytes = 0;
+        void* aMandar = serializar_proceso(proceso,&bytes);
+        send(socketMemoria,aMandar,bytes,0);
+        free(aMandar);
 
-    //     recv(socketMemoria, &buffer, sizeof(int), 0);
-    //     close(socketMemoria);
-    // }
+        recv(socketMemoria, &buffer, sizeof(int), 0);
+        close(socketMemoria);
+    }
 
-    //return buffer;
-    return 1;
+    return buffer;
 }
 
 //!================================================================================================================
@@ -110,15 +109,13 @@ void* planificacionLargoPlazoLiberar(void* arg){
     while(1){
         sem_wait(&semaforoColaExit);
         sem_wait(&mutexExit);
-        PCB pcb = colaExitDequeue(colaExit);
+        PCB* pcb = colaExitDequeue(colaExit);
         sem_post(&mutexExit);
         
-        mandarPCBALiberar(IPMemoria,puertoMemoria,pcb.PID);
+        mandarPCBALiberar(IPMemoria,puertoMemoria,pcb->PID);
 
         mostrarMetricasDeEstado(logger,pcb);
         finDeProceso(pcb);
-
-        freePCB(pcb);
 
         int val;
         sem_getvalue(&semaforoSeLiberoMemoria, &val);

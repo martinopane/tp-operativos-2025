@@ -8,12 +8,12 @@ void orderedInsertColaNew(ColaNew*,Proceso*);
 
 
 ColaReady* getColaReady();
-void colaReadyEnqueue(ColaReady*,PCB);
-PCB colaReadyDequeue(ColaReady*);
-void orderedInsertColaReady(ColaReady*, PCB);
+void colaReadyEnqueue(ColaReady*,PCB*);
+PCB* colaReadyDequeue(ColaReady*);
+void orderedInsertColaReady(ColaReady*, PCB*);
 
 ColaExit* getColaExit();
-void colaExitEnqueue(ColaExit*,PCB);
-PCB colaExitDequeue(ColaExit*);
+void colaExitEnqueue(ColaExit*,PCB*);
+PCB* colaExitDequeue(ColaExit*);
 
 void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt);

@@ -1,6 +1,6 @@
 #include "largoPlazo.h"
 
-void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
+void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
 
     Proceso* procesoActual;
     bool hayEspacio;
@@ -31,7 +31,7 @@ void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
     }
 }
 
-void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
+void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
 
     sem_wait(&semaforoColaNew);
     sem_wait(&mutexNew);
@@ -53,7 +53,7 @@ void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
     }
 }
 
-void largoPlazoSuspReady(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
+void largoPlazoSuspReady(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
 
     sem_wait(&semaforoSuspReady);
     sem_wait(&mutexSuspReady);
@@ -70,14 +70,14 @@ void largoPlazoSuspReady(void (*estrategiaDeEncolado)(ColaReady*, PCB)){
 
     cambioDeEstado(pcbActual, READY);
     sem_wait(&mutexReady);
-    estrategiaDeEncolado(colaReady, *pcbActual);
+    estrategiaDeEncolado(colaReady, pcbActual);
     sem_post(&mutexReady);
     sem_post(&semaforoColaReady);
 }
 
 void* recienIngresados(void* arg){
 
-    void (*estrategiaDeEncolado)(ColaReady*, PCB);
+    void (*estrategiaDeEncolado)(ColaReady*, PCB*);
     if(strcmp(protocoloReady, "FIFO") == 0){
         estrategiaDeEncolado = colaReadyEnqueue;
     }
@@ -118,10 +118,10 @@ void* recienIngresados(void* arg){
     }
 }
 
-void insertarEnReady(void (*estrategia)(ColaReady*, PCB), Proceso* proceso){
+void insertarEnReady(void (*estrategia)(ColaReady*, PCB*), Proceso* proceso){
 
-    PCB pcbActual = inicializarPCB(rafagaEstimadaInicial, proceso);
-    cambioDeEstado(&pcbActual, READY);
+    PCB* pcbActual = inicializarPCB(rafagaEstimadaInicial, proceso);
+    cambioDeEstado(pcbActual, READY);
     sem_wait(&mutexReady);
     estrategia(colaReady, pcbActual);
     sem_post(&mutexReady);

@@ -1,6 +1,6 @@
 #include "cortoPlazo.h"
 
-MandarCPU mandarACPU(PCB pcb,int socketDispatch){
+MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     
     send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
     send(socketDispatch,&pcb.PC,sizeof(pcb.PC),0);
@@ -32,10 +32,10 @@ MandarCPU mandarACPU(PCB pcb,int socketDispatch){
     return mandarACpu;
 }
 
-MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterrupt){
+MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInterrupt){
     
-    send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
-    send(socketDispatch,&pcb.PC,sizeof(pcb.PC),0);
+    send(socketDispatch,&pcb->PID,sizeof(int),0);
+    send(socketDispatch,&pcb->PC,sizeof(int),0);
 
     sem_wait(&mutexInterrupt);
     datosInterrupt->pcbEjecutandose = pcb;
@@ -43,19 +43,19 @@ MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterr
     sem_post(&mutexInterrupt);
 
     int recvPID;
-    recv(socketDispatch,&recvPID,sizeof(pcb.PID),0);
+    recv(socketDispatch,&recvPID,sizeof(int),0);
 
     sem_wait(&mutexInterrupt);
     datosInterrupt->inProcess = false;
     sem_post(&mutexInterrupt);
 
     int recvPC;
-    recv(socketDispatch,&recvPC,sizeof(pcb.PC),0);
+    recv(socketDispatch,&recvPC,sizeof(int),0);
 
     char motivo[20];
     recv(socketDispatch,motivo,sizeof(char[20]),0);
 
-    if(pcb.PID != recvPID)
+    if(pcb->PID != recvPID)
     {
         t_log* logger = log_create("kernel.log","logErrorCPU",1,LOG_LEVEL_ERROR);
         log_error(logger,"Los PID no coinciden");
@@ -64,13 +64,13 @@ MandarCPU mandarACPUInterrupt(PCB pcb,int socketDispatch, Interrupt* datosInterr
         abort();
     }
     
-    pcb.PC=recvPC;
+    pcb->PC=recvPC;
 
-    MandarCPU mandarACpu;
-    strcpy(mandarACpu.motivo,motivo);
-    mandarACpu.pcb=pcb;
+    MandarCPU mandarCpu;
+    strcpy(mandarCpu.motivo,motivo);
+    mandarCpu.pcb=pcb;
 
-    return mandarACpu;
+    return mandarCpu;
 }
 
 void init_proc(Proceso* proceso){
