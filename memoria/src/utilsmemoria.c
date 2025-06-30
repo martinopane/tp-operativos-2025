@@ -575,3 +575,131 @@ int buscar_frame_en_tablas(int pid, int pagina) {
 
     return nivel2->nro_frame;
 }
+
+void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer){
+
+    uint32_t cantPaginas = contar_paginas_presentes(aSerializar);
+
+    *tamanioBuffer += sizeof(uint32_t); // para cantPaginas
+    *tamanioBuffer += cantPaginas * (sizeof(uint32_t) + tam_pagina); // por página: nro_pagina + contenido
+
+    void* buffer = malloc(*tamanioBuffer);
+    size_t offset = 0;
+
+    //Agrego la cantidad de paginas presentes
+        memcpy(buffer + offset, &cantPaginas, sizeof(uint32_t));
+        offset += sizeof(uint32_t);
+
+    for(int i = 0; i < ENTRADAS_POR_TABLA; i++){
+
+        EntradaPrimerNivel* entradaPrimerNivelActual = list_get (aSerializar->tabla_1er_nivel, i);
+
+        for(int j = 0; j < ENTRADAS_POR_TABLA; j++){
+
+            EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, j);
+
+            if(entradaSegundoNivelActual->presente){
+
+                uint32_t numeroDePagina = calcular_numero_pagina(entradaPrimerNivelActual->entrada_1er_nivel, entradaSegundoNivelActual->entrada_2do_nivel);
+
+                //Agrego los datos de la pagina
+                    memcpy(buffer + offset, &numeroDePagina, sizeof(uint32_t));
+                    offset += sizeof(uint32_t);
+
+                    void* valor = valor_en_frame(entradaSegundoNivelActual->nro_frame);
+                    memcpy(buffer + offset, valor, tam_pagina);
+                    offset += tam_pagina;
+
+                //Ya no estarian presentes
+                    entradaSegundoNivelActual->presente = false;
+            }
+        }
+    }
+
+    return buffer;
+}
+
+uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel) {
+    return (uint32_t)(entrada_1er_nivel * ENTRADAS_POR_TABLA + entrada_2do_nivel);
+}
+
+uint32_t cantidad_de_paginas_presentes(ProcesoEnMemoria* proceso){
+
+    uint32_t cantDePaginas = 0;
+        
+    for(int i = 0; i < ENTRADAS_POR_TABLA; i++){
+
+        EntradaPrimerNivel* entradaPrimerNivelActual = list_get (proceso->tabla_1er_nivel, i);
+
+        for(int j = 0; j < ENTRADAS_POR_TABLA; j++){
+
+            EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, j);
+
+            if(entradaSegundoNivelActual->presente){
+                 cantDePaginas++;
+            }
+
+        }
+
+    }
+    return cantDePaginas;
+}
+
+void suspension_de_proceso(ProcesoEnMemoria* proceso){
+
+    size_t tamanioBuffer = 0;
+    void* buffer = serializar_para_swap(proceso, &tamanioBuffer);
+
+    FILE* archivoSwap = fopen("swapfile.bin", "rb+");
+
+    fseek(archivoSwap, 0, SEEK_END); //Voy al final
+    long posicion_inicio = ftell(archivoSwap); //Veo el offset
+    fwrite(buffer, 1, tamanioBuffer, archivoSwap);
+
+    long* pos_ptr = malloc(sizeof(long));
+    *pos_ptr = posicion_inicio;
+    dictionary_put(offsetSwap, string_itoa(proceso->pid), pos_ptr); //Digo en que parte del swap estan los datos del pid
+
+    fclose(archivoSwap);
+}
+
+void des_suspension_de_proceso(ProcesoEnMemoria* proceso, t_list* listaDeFrames){
+
+    FILE* archivoSwap = fopen("swapfile.bin", "rb+");
+
+    char* key = string_itoa(proceso->pid);
+    long* posicionSwap = dictionary_get(offsetSwap, key);
+    free(key);
+    size_t cantPaginas = 0;
+
+    fseek(archivoSwap, *posicionSwap, SEEK_SET); //Voy a donde escribi las cosas
+    fread(&cantPaginas, sizeof(uint32_t), 1, archivoSwap);
+
+    for(int i = 0; i < cantPaginas; i++){
+
+        uint32_t numeroDePagina = 0;
+        fread(&numeroDePagina, sizeof(uint32_t), 1, archivoSwap);
+
+        void* valor = malloc(tam_pagina);
+        fread(valor, tam_pagina, 1, archivoSwap);
+
+        uint32_t entrada_1er_nivel = numeroDePagina / ENTRADAS_POR_TABLA;
+        uint32_t entrada_2do_nivel = numeroDePagina % ENTRADAS_POR_TABLA;
+
+        EntradaPrimerNivel* entradaPrimerNivelActual = list_get(proceso->tabla_1er_nivel, entrada_1er_nivel);
+        EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, entrada_2do_nivel);
+
+        entradaSegundoNivelActual->presente = true;
+        int* frame = list_get(listaDeFrames, i);
+        entradaSegundoNivelActual->nro_frame = *frame;
+        asignar_valor_en_frame(entradaSegundoNivelActual->nro_frame, valor);
+    }
+
+    liberar_espacio_swap(archivoSwap, proceso->pid);
+
+    fclose(archivoSwap);
+}
+
+void liberar_espacio_swap(FILE* archivoSwap, int pid){
+
+}

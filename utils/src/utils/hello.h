@@ -17,6 +17,7 @@
 #include <commons/collections/queue.h>
 #include<commons/collections/list.h>
 #include<commons/collections/dictionary.h>
+#include <commons/string.h>
 #include<assert.h>
 #include <readline/readline.h>
 #include <math.h>

@@ -15,7 +15,9 @@ extern char* memoria;
 extern int tam_memoria;
 extern int tam_pagina;
 extern int cant_paginas;
+extern int ENTRADAS_POR_TABLA;
 extern t_log* loggerMemoria;
+extern t_dictionary* offsetSwap;
 
 
 typedef struct {
@@ -58,4 +60,33 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
 int traducir_direccion_logica(int pid, int direccion_logica);
 int buscar_frame_en_tablas(int pid, int pagina);
 
+/**
+ 
+ *  El buffer va a tener la estructura de {(tamanioPath - path) - cantDePaginas - (nro pagina - valor)}, tambien setea presente en false, ya que la funcion esta hecha para swap
+    //TODO necesito confirmar si libero el ProcesoEnMemoria o se reutiliza
+
+    @param aSerializar Proceso a serializar
+    @param tamanioBuffer donde se va a guardar el tamanio del buffer para chequeos y escrituras
+
+    @param return buffer con las paginas y valores serializados
+*/
+void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer);
+
+void suspension_de_proceso(ProcesoEnMemoria* proceso);
+uint32_t cantidad_de_paginas_presentes(ProcesoEnMemoria* proceso);
+void* valor_en_frame(int frame); //TODO Deberia dar el valor/pagina en ese frame, y si lo saca de ahi me sirve para swap
+void asignar_valor_en_frame(int frame, void* valor); //TODO Deberia asignar el valor en ese frame
+
+/**
+
+ *  Saca de swap los datos, y los mete en las tablas, ademas mete el valor en el frame
+
+    @param proceso Donde se van a actualizar los datos
+    @param listaDeFrames Lista con los frames donde se guardal los valores
+    
+*/
+void des_suspension_de_proceso(ProcesoEnMemoria* proceso, t_list* listaDeFrames);
+uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel);
+ uint32_t contar_paginas_presentes(ProcesoEnMemoria* aSerializar);
+ void liberar_espacio_swap(FILE* archivoSwap, int pid);
 #endif
