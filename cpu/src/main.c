@@ -1,6 +1,23 @@
-#include "main.h"
-#define ver "v1.0"
 
+#define ver "v1.0"
+#include "main.h"
+
+int conexionMemoria;
+int conexionKernelDispatch;
+int conexionKernelInterrupt;
+t_log* loggerCpu;
+
+t_list* tlb;
+int entradas_tlb;
+char* algoritmo_reemplazo;
+
+t_list* cache;
+int entradas_cache;
+int tam_pagina;
+
+char* algoritmo_cache;
+int retardo_cache;
+int puntero_cache;
 
 int main(void) {
 

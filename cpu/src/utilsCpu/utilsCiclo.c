@@ -1,0 +1,221 @@
+#include "utilsCiclo.h"
+#include "../main.h"
+
+
+void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
+    bool terminar = false;
+
+    while (!terminar) {
+        if (check_interrupt()) {
+            terminar = true;
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "REPLANIFICAR");
+            break;
+        }
+
+        log_info(loggerCpu, "## PID: %d - FETCH - PC: %d", pid, pc);
+
+        char* instruccion = pedir_instruccion_a_memoria(pid, pc);
+        log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pid, instruccion);
+
+        if (strncmp(instruccion, "NOOP", 4) == 0) {
+            usleep(1000 * 1000);
+        } 
+        else if (strncmp(instruccion, "EXIT", 4) == 0) {
+            terminar = true;
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
+            eliminar_entradas_tlb_de_pid(pid);
+        } 
+        else if (strncmp(instruccion, "IO", 2) == 0) {
+            terminar = true;
+            manejar_syscall_io(socket_kernel_dispatch, pid, pc, instruccion);
+        } 
+        else if (strncmp(instruccion, "GOTO", 4) == 0) {
+            sscanf(instruccion + 5, "%d", &pc); // cambia PC directamente
+        } 
+        else if (strncmp(instruccion, "INIT_PROC", 9) == 0) {
+            terminar = true;
+            manejar_syscall_init_proc(socket_kernel_dispatch, pid, pc, instruccion);
+        } 
+        else if (strncmp(instruccion, "DUMP_MEMORY", 11) == 0) {
+            terminar = true;
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
+        } 
+        else if (strncmp(instruccion, "READ", 4) == 0) {
+            int direccion_logica, cantidad;
+            sscanf(instruccion + 5, "%d %d", &direccion_logica, &cantidad);
+
+            int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
+            if (direccion_fisica == -1) {
+                log_error(loggerCpu, "Error al traducir dirección en READ");
+                terminar = true;
+                break;
+            }
+
+            // Enviar pedido de READ con dirección física ya calculada
+            realizar_read_en_memoria(pid, direccion_fisica, cantidad);
+        }
+        else if (strncmp(instruccion, "WRITE", 5) == 0) {
+            int direccion_logica;
+            char valor[64];
+            sscanf(instruccion + 6, "%d %s", &direccion_logica, valor);
+
+            int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
+            if (direccion_fisica == -1) {
+                log_error(loggerCpu, "Error al traducir dirección en WRITE");
+                terminar = true;
+                break;
+            }
+
+            realizar_write_en_memoria(pid, direccion_fisica, valor);
+        }
+
+        if (!terminar && strncmp(instruccion, "GOTO", 4) != 0) {
+            pc++;
+        }
+
+        free(instruccion);
+    }
+}
+
+void enviar_pid_pc_motivo(int socket, int pid, int pc, const char* motivo) {
+    char buffer[28];
+    int offset = 0;
+
+    memcpy(buffer + offset, &pid, sizeof(int));
+    offset += sizeof(int);
+
+    memcpy(buffer + offset, &pc, sizeof(int));
+    offset += sizeof(int);
+
+    memset(buffer + offset, 0, 20); 
+    strncpy(buffer + offset, motivo, 19); 
+
+    send(socket, buffer, sizeof(buffer), 0);
+}
+
+void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor) {
+    escribir_en_cache(pid, direccion_logica, valor);
+}
+
+void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
+    int pagina = direccion_logica / tam_pagina;
+    int offset = direccion_logica % tam_pagina;
+
+    if (offset + cantidad > tam_pagina) {
+        log_error(loggerCpu, "READ inválido: excede los límites de la página");
+        return;
+    }
+
+    entrada_cache* entrada = consultar_cache(pid, pagina);
+
+    if (!entrada) {
+        // MISS
+        log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: PID %d - Página %d", pid, pagina);
+        char* contenido = pedir_pagina_completa_a_memoria(pid, pagina);
+        if (!contenido) {
+            log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
+            return;
+        }
+
+        entrada = malloc(sizeof(entrada_cache));
+        entrada->pid = pid;
+        entrada->pagina = pagina;
+        entrada->contenido = contenido;
+        entrada->bit_modificado = false;
+        entrada->bit_uso = true;
+
+        if (list_size(cache) < entradas_cache) {
+            list_add(cache, entrada);
+        } else {
+            reemplazar_entrada_cache(entrada);
+        }
+    }
+
+    // Leer valor desde la página cacheada
+    char* resultado = malloc(cantidad + 1);
+    memcpy(resultado, entrada->contenido + offset, cantidad);
+    resultado[cantidad] = '\0';
+
+    log_info(loggerCpu, "CACHE READ - PID %d - Dirección lógica %d → Valor: %s",
+             pid, direccion_logica, resultado);
+
+    free(resultado);
+}
+
+bool check_interrupt() {
+    uint32_t cod_op;
+    int resultado = recv(conexionKernelInterrupt, &cod_op, sizeof(uint32_t), MSG_DONTWAIT); // no bloquea
+
+    if (resultado > 0 && cod_op == 100) { // 100: código de interrupción (definilo)
+        log_info(loggerCpu, "Interrupción recibida desde Kernel.");
+        return true;
+    }
+
+    return false;
+}
+
+void manejar_syscall_io(int socket_kernel_dispatch, int pid, int pc, const char* instruccion) {
+    char dispositivo[256];
+    int tiempo;
+
+    if (sscanf(instruccion, "IO %s %d", dispositivo, &tiempo) != 2) {
+        log_error(loggerCpu, "Instrucción IO inválida: %s", instruccion);
+        return;
+    }
+
+    enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "IO");
+
+    uint32_t len = strlen(dispositivo) + 1;
+    send(socket_kernel_dispatch, &len, sizeof(uint32_t), 0);            
+    send(socket_kernel_dispatch, dispositivo, len, 0);                   
+    send(socket_kernel_dispatch, &tiempo, sizeof(int), 0);             
+}
+
+void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, const char* instruccion) {
+    char archivo[256];
+    long tamanio;
+
+    if (sscanf(instruccion, "INIT_PROC %s %ld", archivo, &tamanio) != 2) {
+        log_error(loggerCpu, "Instrucción INIT_PROC inválida: %s", instruccion);
+        return;
+    }
+
+    enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
+
+    Proceso* proc = malloc(sizeof(Proceso));
+    proc->path = strdup(archivo);
+    proc->tamanio = tamanio;
+
+    uint32_t bytes;
+    void* stream = serializar_proceso(proc, &bytes);  // función ya definida en tu código
+
+    send(socket_kernel_dispatch, &bytes, sizeof(int), 0);
+    send(socket_kernel_dispatch, stream, bytes, 0);
+
+    free(stream);
+    destruir_proceso(proc);  // liberás path y el struct
+}
+
+char* pedir_instruccion_a_memoria(int pid, int program_counter) {
+    t_pedido_instruccion pedido = { .pid = pid, .program_counter = program_counter };
+
+    uint32_t size = sizeof(t_pedido_instruccion);
+    void* buffer = malloc(size);
+    memcpy(buffer, &pedido, size);
+
+    uint32_t op_code = PEDIR_INSTRUCCION;
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+    send(conexionMemoria, &size, sizeof(uint32_t), 0);
+    send(conexionMemoria, buffer, size, 0);
+    free(buffer);
+
+    uint32_t tamanio_instr;
+    recv(conexionMemoria, &tamanio_instr, sizeof(uint32_t), 0);
+
+    char* instruccion = malloc(tamanio_instr);
+    recv(conexionMemoria, instruccion, tamanio_instr, 0);
+
+    log_info(loggerCpu, "PID: %d - FETCH - Instrucción recibida: %s", pid, instruccion);
+
+    return instruccion;
+}

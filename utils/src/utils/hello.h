@@ -15,7 +15,7 @@
 #include<commons/config.h>
 #include <commons/temporal.h>
 #include <commons/collections/queue.h>
-#include<commons/collections/list.h>
+#include <commons/collections/list.h>
 #include<commons/collections/dictionary.h>
 #include <commons/string.h>
 #include<assert.h>
@@ -148,7 +148,20 @@ typedef struct
 //KERNEL MEMORIA CONEXION===========================================================
 
 //KERNEL CPU CONEXION===========================================================
+typedef struct {
+    int pid;
+    int pagina;
+    int marco;
+    uint64_t timestamp;
+} entrada_tlb;
 
+typedef struct {
+    int pid;
+    int pagina;
+    char* contenido;           
+    bool bit_modificado;       
+    bool bit_uso;
+} entrada_cache;
 typedef struct{
     char* nombreCPU;
     PCB* pcbEjecutandose;
