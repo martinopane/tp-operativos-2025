@@ -76,7 +76,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
 int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){ 
 
-    int socketMemoria = crear_conexion(IP,PUERTO);
+    /*int socketMemoria = crear_conexion(IP,PUERTO);
     int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,socketMemoria);
     int buffer;
 
@@ -97,7 +97,8 @@ int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){
         close(socketMemoria);
     }
 
-    return buffer;
+    return buffer;*/
+    return 1;
 }
 
 //!================================================================================================================
@@ -112,7 +113,7 @@ void* planificacionLargoPlazoLiberar(void* arg){
         PCB* pcb = colaExitDequeue(colaExit);
         sem_post(&mutexExit);
         
-        mandarPCBALiberar(IPMemoria,puertoMemoria,pcb->PID);
+        //mandarPCBALiberar(IPMemoria,puertoMemoria,pcb->PID);
 
         mostrarMetricasDeEstado(logger,pcb);
         finDeProceso(pcb);

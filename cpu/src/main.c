@@ -1,4 +1,3 @@
-
 #define ver "v1.0"
 #include "main.h"
 

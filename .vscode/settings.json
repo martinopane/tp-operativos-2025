@@ -7,6 +7,9 @@
         "manejoio.h": "c",
         "main.h": "c",
         "hello.h": "c",
-        "utilscolas.h": "c"
+        "utilscolas.h": "c",
+        "pthread.h": "c",
+        "inttypes.h": "c",
+        "cortoplazo.h": "c"
     }
 }

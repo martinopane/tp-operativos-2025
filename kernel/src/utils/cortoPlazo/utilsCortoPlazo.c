@@ -2,7 +2,7 @@
 
 MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     
-    send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
+    /*send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
     send(socketDispatch,&pcb.PC,sizeof(pcb.PC),0);
 
     int recvPID;
@@ -27,9 +27,12 @@ MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
 
     MandarCPU mandarACpu;
     strcpy(mandarACpu.motivo,motivo);
+    mandarACpu.pcb=pcb;*/
+    MandarCPU mandarACpu;
+    strcpy(mandarACpu.motivo,"EXIT");    
     mandarACpu.pcb=pcb;
-
     return mandarACpu;
+    
 }
 
 MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInterrupt){
@@ -121,3 +124,29 @@ void DUMP_MEMORY(PCB* pcb){
     
     //TODO poner en cola blocked
 }
+
+//interrupcion IO
+void INTERRUPCION_IO(datosSyscallIO datos){
+    nodoIO *nodo=dictionary_get(dispositivoIO,datos.nombreIO);
+
+    if(nodo==NULL){
+        cambioDeEstado(datos.peticion->pcb, EXIT); 
+
+        sem_wait(&mutexExit);
+
+        colaExitEnqueue(colaExit,datos.peticion->pcb);
+
+        sem_post(&mutexExit);
+
+        sem_post(&semaforoColaExit);
+    }
+    else{
+        sem_wait(&(nodo->mutex));
+
+        queue_push(nodo->peticiones,datos.peticion);
+
+        sem_post(&(nodo->semaforoPeticiones));
+        
+        sem_post(&(nodo->mutex));
+    }
+}       

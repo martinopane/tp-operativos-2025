@@ -112,16 +112,41 @@ void* planificaionCortoPlazo(void* arg){
     }
     else if(strcmp(protocoloReady, "SJF") == 0){
         while(1){
+
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
             PCB* pcbDeque = colaReadyDequeue(colaReady);
             sem_post(&mutexReady);
 
-            cambioDeEstado(pcbDeque, EXEC);
+            cambioDeEstado(pcbDeque,EXEC);
 
             MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
 
-            //Ejecuto segun los motivos que mande CPU
+            if(strcmp(mandarCPU.motivo, "EXIT") == 0){
+
+                cambioDeEstado(mandarCPU.pcb, EXIT);
+
+                sem_wait(&mutexExit);
+                colaExitEnqueue(colaExit,mandarCPU.pcb);
+                sem_post(&mutexExit);
+                sem_post(&semaforoColaExit);
+            }
+            else if(strcmp(mandarCPU.motivo, "IO") == 0){
+                syscallRecibida(mandarCPU.pcb, "IO");
+                //recibirParametrosIO();
+                //Ejecutar IO
+            }
+            else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
+                syscallRecibida(mandarCPU.pcb, "INIT_PROC");
+                Proceso* nuevoProceso = recibirParametrosINIT_PROC();
+                init_proc(nuevoProceso);
+            }
+            else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
+
+                syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
+                DUMP_MEMORY(mandarCPU.pcb);
+                //Ejecutar DUMP MEMORY 
+            }
         }
     }
     return NULL;

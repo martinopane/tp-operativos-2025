@@ -234,7 +234,7 @@ void* funcion_servidor(void* arg);
 
 //*IO
 typedef struct{
-    PCB pcb;
+    PCB *pcb;
     uint32_t tiempo_uso_IO;
 }t_info_IO;
 
@@ -243,9 +243,21 @@ typedef struct{
 typedef struct{
     int socketCLiente;
     t_queue *peticiones;
+    t_info_IO *peticionActual;
     sem_t semaforoPeticiones;
     sem_t mutex;
 }nodoIO;
+
+/**
+ * Estructura que recibira kernel, para agregar a la cola la nueva interrupcion al IO pedido
+ * @param peticion contiene los datos para la interrupcion
+ * @param nombreIO nombre del dispositivo
+*/
+typedef struct 
+{
+    char nombreIO[20];
+    t_info_IO *peticion;
+}datosSyscallIO;
 
 
 #endif
