@@ -5,6 +5,8 @@
         "queue.h": "c",
         "largoplazo.h": "c",
         "manejoio.h": "c",
-        "main.h": "c"
+        "main.h": "c",
+        "hello.h": "c",
+        "utilscolas.h": "c"
     }
 }

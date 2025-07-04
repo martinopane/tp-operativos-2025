@@ -14,7 +14,7 @@ void* atenderIO(void* arg){
 
         // send(argumentos->socketCLiente,peticiones->tiempo_uso_IO,sizeof(uint32_t),0);
         // send(argumentos->socketCLiente,peticiones->pcb.PID,sizeof(int),0);
-
+        //! corregir sends
         int flag; //!! yo (santi) lo puse para poder testear otras cosas, sino no compila
 
         int tamanioRecv = recv(argumentos->socketCLiente,&flag,sizeof(flag),0);
