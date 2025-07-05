@@ -28,9 +28,9 @@ sem_t semaforoSeLiberoMemoria;
 ListaInterrupt* listaDeInterrupt = NULL;
 sem_t mutexInterrupt;
 
-t_dictionary *dispositivosIO;
+t_dictionary* dispositivoIO;
 
-int rafagaEstimadaInicial;
+float rafagaEstimadaInicial;
 char* protocoloNew;
 char* protocoloReady;
 char* IPMemoria;
@@ -38,6 +38,7 @@ char* puertoMemoria;
 char* puertoDispatch;
 char* puertoInterrupt;
 char* puertoIO;
+float alfaRafaga;
 t_log_level logLevel;
 
 int contadorPID = 0;
@@ -165,6 +166,9 @@ PCB* inicializarPCB(int estimacionInicial, Proceso* proceso){
 
 	temporal_resume (pcbActual->MT[NEW]);
 
+    pcbActual->tiempoEjecucionCPU = temporal_create();
+    temporal_stop(pcbActual->tiempoEjecucionCPU);
+
     pcbActual->ME[NEW]++;
     pcbActual->estadoActual = NEW;
 
@@ -194,11 +198,11 @@ void* funcion_servidorIO(void* arg){
             }
 
             handshake* saludo = recibirHandshake(clienteIO_fd,ver);
-            nodoIO* nodo_IO;
+            nodoIO* nodo_IO = malloc(sizeof(nodoIO));
             nodo_IO->socketCLiente=clienteIO_fd;
             nodo_IO->peticiones=queue_create();
             
-            dictionary_put (dispositivosIO, saludo->identificador, nodo_IO);
+            dictionary_put (dispositivoIO, saludo->identificador, nodo_IO);
 
             pthread_t threadServidorIO;
             pthread_create(&threadServidorIO, NULL, atenderIO, nodo_IO);

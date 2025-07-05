@@ -62,7 +62,7 @@ int buscar_frame_en_tablas(int pid, int pagina);
 
 /**
  
- *  El buffer va a tener la estructura de {(tamanioPath - path) - cantDePaginas - (nro pagina - valor)}, tambien setea presente en false, ya que la funcion esta hecha para swap
+ *  El buffer va a tener la estructura de {cantDePaginas - (nro pagina - valor)}, tambien setea presente en false, ya que la funcion esta hecha para swap
     //TODO necesito confirmar si libero el ProcesoEnMemoria o se reutiliza
 
     @param aSerializar Proceso a serializar
@@ -85,7 +85,7 @@ void asignar_valor_en_frame(int frame, void* valor); //TODO Deberia asignar el v
     @param listaDeFrames Lista con los frames donde se guardal los valores
     
 */
-void des_suspension_de_proceso(ProcesoEnMemoria* proceso, t_list* listaDeFrames);
+void des_suspension_de_proceso(ProcesoEnMemoria* proceso);
 uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel);
  uint32_t contar_paginas_presentes(ProcesoEnMemoria* aSerializar);
  void liberar_espacio_swap(FILE* archivoSwap, int pid);

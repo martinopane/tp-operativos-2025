@@ -107,8 +107,10 @@ void imprimir_proceso(Proceso* p) {
 int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
 
-    protocoloNew = "PMCP";
-    protocoloReady = "FIFO";
+    protocoloNew = "FIFO";
+    protocoloReady = "SJF";
+    alfaRafaga = 0.5;
+    rafagaEstimadaInicial = 1;
 
     Proceso* procesoGenerico = malloc(sizeof(Proceso));
     procesoGenerico->PID = 1;

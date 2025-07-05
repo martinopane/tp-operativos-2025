@@ -128,8 +128,9 @@ typedef struct {
     t_temporal* MT[6];
     int ME[6];
     estado estadoActual;
-    int rafagaEstimada;
+    float rafagaEstimada;
     Proceso* proceso;
+    t_temporal* tiempoEjecucionCPU;
 } PCB;
 //PCB===============================================================================
 

@@ -149,4 +149,14 @@ void INTERRUPCION_IO(datosSyscallIO datos){
         
         sem_post(&(nodo->mutex));
     }
-}       
+}   
+
+void calculoEstimadoRafaga(PCB* pcb){
+
+    pcb->rafagaEstimada = pcb-> rafagaEstimada * alfaRafaga + (1 - alfaRafaga) * temporal_gettime (pcb->tiempoEjecucionCPU);
+
+    temporal_destroy (pcb->tiempoEjecucionCPU);
+
+    pcb->tiempoEjecucionCPU = temporal_create();
+    temporal_stop(pcb->tiempoEjecucionCPU);
+}

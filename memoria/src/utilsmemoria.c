@@ -619,6 +619,12 @@ void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer)
     return buffer;
 }
 
+void* valor_en_frame(int frame) {
+
+    paginas_ocupadas[frame] = false;  // Marcar el frame como libre
+    return memoria + (frame * tam_pagina);  // Devuelvo puntero al contenido
+}
+
 uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel) {
     return (uint32_t)(entrada_1er_nivel * ENTRADAS_POR_TABLA + entrada_2do_nivel);
 }
@@ -636,7 +642,7 @@ uint32_t cantidad_de_paginas_presentes(ProcesoEnMemoria* proceso){
             EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, j);
 
             if(entradaSegundoNivelActual->presente){
-                 cantDePaginas++;
+                cantDePaginas++;
             }
 
         }
@@ -660,11 +666,13 @@ void suspension_de_proceso(ProcesoEnMemoria* proceso){
     *pos_ptr = posicion_inicio;
     dictionary_put(offsetSwap, string_itoa(proceso->pid), pos_ptr); //Digo en que parte del swap estan los datos del pid
 
+    free(buffer);
     fclose(archivoSwap);
 }
 
-void des_suspension_de_proceso(ProcesoEnMemoria* proceso, t_list* listaDeFrames){
+void des_suspension_de_proceso(ProcesoEnMemoria* proceso){
 
+    int frame = 0;
     FILE* archivoSwap = fopen("swapfile.bin", "rb+");
 
     char* key = string_itoa(proceso->pid);
@@ -690,14 +698,23 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso, t_list* listaDeFrames)
         EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, entrada_2do_nivel);
 
         entradaSegundoNivelActual->presente = true;
-        int* frame = list_get(listaDeFrames, i);
-        entradaSegundoNivelActual->nro_frame = *frame;
+        while(paginas_ocupadas[frame]){
+            frame++;
+        }
+
+        entradaSegundoNivelActual->nro_frame = frame;
         asignar_valor_en_frame(entradaSegundoNivelActual->nro_frame, valor);
+        free(valor);
     }
 
     liberar_espacio_swap(archivoSwap, proceso->pid);
-
     fclose(archivoSwap);
+}
+
+void asignar_valor_en_frame(int frame, void* valor) {
+    void* destino = memoria + (frame * tam_pagina);
+    memcpy(destino, valor, tam_pagina);
+    paginas_ocupadas[frame] = true;
 }
 
 void liberar_espacio_swap(FILE* archivoSwap, int pid){

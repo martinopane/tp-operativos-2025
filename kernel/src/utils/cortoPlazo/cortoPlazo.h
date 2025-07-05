@@ -10,3 +10,4 @@ void init_proc(Proceso* proceso);
 void recibirParametrosIO();
 Proceso* recibirParametrosINIT_PROC();
 void DUMP_MEMORY(PCB*);
+void calculoEstimadoRafaga(PCB*);

@@ -37,7 +37,7 @@ extern sem_t mutexExit;
 
 extern sem_t semaforoSeLiberoMemoria;
 
-extern int rafagaEstimadaInicial;
+extern float rafagaEstimadaInicial;
 extern char* protocoloNew;
 extern char* protocoloReady;
 extern char* IPMemoria;
@@ -45,6 +45,7 @@ extern char* puertoMemoria;
 extern char* puertoDispatch;
 extern char* puertoInterrupt;
 extern char* puertoIO;
+extern float alfaRafaga;
 extern t_log_level logLevel;
 
 extern int contadorPID;

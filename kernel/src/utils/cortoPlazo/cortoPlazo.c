@@ -9,146 +9,79 @@ void* planificaionCortoPlazo(void* arg){
     handshake* saludo = recibirHandshake(socketDispatch,ver);
     bool iniciarProceso = false;
     PCB* pcbDeque;
+    
+    while(1){
 
-    if (strcmp(protocoloReady, "SRT") == 0) {
-        while(1){
+        MandarCPU mandarCPU;
 
-            if(!iniciarProceso){
-                sem_wait(&semaforoColaReady);
-                sem_wait(&mutexReady);
-                pcbDeque = colaReadyDequeue(colaReady);
-                sem_post(&mutexReady);
-            }
+        if(!iniciarProceso){
+            sem_wait(&semaforoColaReady);
+            sem_wait(&mutexReady);
+            pcbDeque = colaReadyDequeue(colaReady);
+            sem_post(&mutexReady);
 
             cambioDeEstado(pcbDeque,EXEC);
+            temporal_resume(pcbDeque->tiempoEjecucionCPU);
+        }
             
-
-            MandarCPU mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
-
-            if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
-                
-                desalojoCPU(mandarCPU.pcb);
-                cambioDeEstado(mandarCPU.pcb, READY);
-
-                sem_wait(&mutexReady);
-                orderedInsertColaReady(colaReady, mandarCPU.pcb);
-                sem_post(&mutexReady);
-                sem_post(&semaforoColaReady);
-
-                iniciarProceso = false;
-            }
-            else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
-
-                cambioDeEstado(mandarCPU.pcb, EXIT);
-
-                sem_wait(&mutexExit);
-                colaExitEnqueue(colaExit,mandarCPU.pcb);
-                sem_post(&mutexExit);
-                sem_post(&semaforoColaExit);
-
-                iniciarProceso = false;
-            }
-            else if(strcmp(mandarCPU.motivo, "IO") == 0){
-                syscallRecibida(mandarCPU.pcb, "IO");
-                //recibirParametrosIO();
-                    //Ejecutar IO
-                iniciarProceso = false;
-            }
-            else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                // Proceso procesoAIniciar = recibirParametrosINIT_PROC();
-                // init_proc(procesoAIniciar);
-                pcbDeque = mandarCPU.pcb;
-                iniciarProceso = true;
-            }
-            else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
-                syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
-
-                DUMP_MEMORY(mandarCPU.pcb);
-
-                iniciarProceso = false;
-            }
+        if (strcmp(protocoloReady, "SRT") == 0) { //? Deberiamos discriminar o estaria bueno q sean el mismo?
         
-        }
-    }
-    else if(strcmp(protocoloReady, "FIFO") == 0){
-        while(1){
+            mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
+        }  
+        else{
+        
+            mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
+        } 
+        
 
-            sem_wait(&semaforoColaReady);
+        if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
+                
+            desalojoCPU(mandarCPU.pcb);
+            cambioDeEstado(mandarCPU.pcb, READY);
+
             sem_wait(&mutexReady);
-            PCB* pcbDeque = colaReadyDequeue(colaReady);
+            orderedInsertColaReady(colaReady, mandarCPU.pcb);
             sem_post(&mutexReady);
+            sem_post(&semaforoColaReady);
 
-            cambioDeEstado(pcbDeque,EXEC);
-
-            MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
-
-            if(strcmp(mandarCPU.motivo, "EXIT") == 0){
-
-                cambioDeEstado(mandarCPU.pcb, EXIT);
-
-                sem_wait(&mutexExit);
-                colaExitEnqueue(colaExit,mandarCPU.pcb);
-                sem_post(&mutexExit);
-                sem_post(&semaforoColaExit);
-            }
-            else if(strcmp(mandarCPU.motivo, "IO") == 0){
-                syscallRecibida(mandarCPU.pcb, "IO");
-                //recibirParametrosIO();
-                //Ejecutar IO
-            }
-            else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                syscallRecibida(mandarCPU.pcb, "INIT_PROC");
-                Proceso* nuevoProceso = recibirParametrosINIT_PROC();
-                init_proc(nuevoProceso);
-            }
-            else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
-
-                syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
-                DUMP_MEMORY(mandarCPU.pcb);
-                //Ejecutar DUMP MEMORY 
-            }
+            iniciarProceso = false;
         }
-        return NULL;
-    }
-    else if(strcmp(protocoloReady, "SJF") == 0){
-        while(1){
+        else if(strcmp(mandarCPU.motivo, "EXIT") == 0){
 
-            sem_wait(&semaforoColaReady);
-            sem_wait(&mutexReady);
-            PCB* pcbDeque = colaReadyDequeue(colaReady);
-            sem_post(&mutexReady);
+            cambioDeEstado(mandarCPU.pcb, EXIT);
+            
+            sem_wait(&mutexExit);
+            colaExitEnqueue(colaExit,mandarCPU.pcb);
+            sem_post(&mutexExit);
+            sem_post(&semaforoColaExit);
 
-            cambioDeEstado(pcbDeque,EXEC);
-
-            MandarCPU mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
-
-            if(strcmp(mandarCPU.motivo, "EXIT") == 0){
-
-                cambioDeEstado(mandarCPU.pcb, EXIT);
-
-                sem_wait(&mutexExit);
-                colaExitEnqueue(colaExit,mandarCPU.pcb);
-                sem_post(&mutexExit);
-                sem_post(&semaforoColaExit);
-            }
-            else if(strcmp(mandarCPU.motivo, "IO") == 0){
-                syscallRecibida(mandarCPU.pcb, "IO");
-                //recibirParametrosIO();
-                //Ejecutar IO
-            }
-            else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-                syscallRecibida(mandarCPU.pcb, "INIT_PROC");
-                Proceso* nuevoProceso = recibirParametrosINIT_PROC();
-                init_proc(nuevoProceso);
-            }
-            else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
-
-                syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
-                DUMP_MEMORY(mandarCPU.pcb);
-                //Ejecutar DUMP MEMORY 
-            }
+            iniciarProceso = false;
         }
+        else if(strcmp(mandarCPU.motivo, "IO") == 0){
+            syscallRecibida(mandarCPU.pcb, "IO");
+            calculoEstimadoRafaga(mandarCPU.pcb);
+
+            //recibirParametrosIO();
+            //Ejecutar IO
+            iniciarProceso = false;
+        }
+        else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
+            // Proceso procesoAIniciar = recibirParametrosINIT_PROC();
+            // init_proc(procesoAIniciar);
+            pcbDeque = mandarCPU.pcb;
+            iniciarProceso = true;
+        }
+        else if(strcmp(mandarCPU.motivo, "DUMP_MEMORY") == 0){
+            syscallRecibida(mandarCPU.pcb, "DUMP_MEMORY");
+            calculoEstimadoRafaga(mandarCPU.pcb);
+
+            DUMP_MEMORY(mandarCPU.pcb);
+
+            iniciarProceso = false;
+        }
+        
     }
+
     return NULL;
 }
 
