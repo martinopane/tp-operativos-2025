@@ -563,6 +563,8 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 		memcpy(&saludo->timestamp, buffer + offset, sizeof(long));
 		offset += sizeof(long);
 
+		free(buffer);
+
 		if(strcmp(saludo->version, version) == 0){
 			int valor = 1;
 			send(fd_conexion, &valor, sizeof(int), 0); //* Todo joya
@@ -580,6 +582,7 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 		int valor = 0;
 		send(fd_conexion, &valor, sizeof(int), 0); //!No se mando handshake, ERROR:0
 		printf("no se mando el handshake");
+		free(buffer);
 		return NULL;
 	}
  }

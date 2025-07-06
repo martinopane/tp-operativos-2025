@@ -176,12 +176,29 @@ PCB* inicializarPCB(int estimacionInicial, Proceso* proceso){
 }
 
 void freePCB(PCB* pcb) {
+
     for (int i = 0; i < 6; i++) {
-        temporal_destroy(pcb->MT[i]);
+        if (pcb->MT[i] != NULL) {
+            temporal_destroy(pcb->MT[i]);
+            pcb->MT[i] = NULL;
+        }
     }
 
-    free(pcb->proceso);  
-    free(pcb);           
+    if (pcb->tiempoEjecucionCPU != NULL) {
+        temporal_destroy(pcb->tiempoEjecucionCPU);
+        pcb->tiempoEjecucionCPU = NULL;
+    }
+
+    if (pcb->proceso != NULL) {
+        if (pcb->proceso->path != NULL) {
+            free(pcb->proceso->path);
+            pcb->proceso->path = NULL;
+        }
+        free(pcb->proceso);
+        pcb->proceso = NULL;
+    }
+
+    free(pcb);
 }
 
 void* funcion_servidorIO(void* arg){

@@ -14,6 +14,7 @@
 #include "utils/largoPlazo/largoPlazo.h"
 #include "utils/IO/manejoIO.h"
 extern bool suspReadyVacio;
+extern int terminarTest;
 
 extern ColaNew* colaRecienIngresados; 
 extern sem_t semaforoColaRecienIngresados;
