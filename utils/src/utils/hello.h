@@ -146,6 +146,41 @@ typedef struct
     SubColaExit *ultimo;
 }ColaExit;
 
+typedef struct SubColaSuspReady{
+    PCB* datoPCB;
+    struct SubColaSuspReady *siguiente;
+}SubColaSuspReady
+
+typedef struct 
+{
+    SubColaSuspReady *primero;
+    SubColaSuspReady *ultimo;
+}ColaSuspReady;
+
+typedef struct SubColaSuspBlocked{
+    PCB* datoPCB;
+    struct SubColaSuspBlocked *siguiente;
+}SubColaSuspBlocked;
+
+typedef struct 
+{
+    SubColaSuspBlocked *primero;
+    SubColaSuspBlocked *ultimo;
+}ColaSuspBlocked;
+
+
+typedef struct SubColaBlocked{
+    PCB* datoPCB;
+    struct SubColaBlocked *siguiente;
+}SubColaBlocked;
+
+typedef struct
+{
+    SubColaBlocked *primero;
+    SubColaBlocked *ultimo;
+}ColaBlocked;
+
+
 //KERNEL MEMORIA CONEXION===========================================================
 
 //KERNEL CPU CONEXION===========================================================
