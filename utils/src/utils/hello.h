@@ -117,7 +117,7 @@ typedef struct{
 
 //PCB===================================================================
 typedef enum {
-    NEW, READY, SUSP, BLOCK, EXEC, EXIT
+    NEW, READY, SUSP, BLOCK, EXEC, EXIT, SUSP_READY, SUSP_BLOCKED
 } estado;
 
 const char* nombre_estado(estado est);
@@ -134,6 +134,12 @@ typedef struct {
 } PCB;
 //PCB===============================================================================
 
+typedef struct {
+    t_temporal* tiempoBlocked; 
+    PCB* pcb;
+    sem_t mutexBlocked;
+}NodoMedianoPlazo;
+
 typedef struct SubColaExit{
 
     PCB* datoPCB;
@@ -145,6 +151,18 @@ typedef struct
     SubColaExit *primero;
     SubColaExit *ultimo;
 }ColaExit;
+
+typedef struct SubColaBlocked{
+    PCB* datoPCB;
+    struct SubColaBlocked *siguiente;
+}SubColaBlocked;
+
+typedef struct
+{
+    SubColaBlocked *primero;
+    SubColaBlocked *ultimo;
+}ColaBlocked;
+
 
 //KERNEL MEMORIA CONEXION===========================================================
 

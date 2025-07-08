@@ -105,7 +105,7 @@ void imprimir_proceso(Proceso* p) {
 }*/
 
 int main(){
-    t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
+    t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_INFO);
 
     protocoloNew = "FIFO";
     protocoloReady = "SJF";

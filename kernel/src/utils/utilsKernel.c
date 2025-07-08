@@ -43,6 +43,12 @@ t_log_level logLevel;
 
 int contadorPID = 0;
 
+t_list* listaBlocked;
+
+pthread_mutex_t elementosEnBlocked;
+
+sem_t mutexBlocked;
+
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log){
     hilo_servidor* kernelHilo = malloc(sizeof(hilo_servidor));
     kernelHilo->PUERTO = puerto;

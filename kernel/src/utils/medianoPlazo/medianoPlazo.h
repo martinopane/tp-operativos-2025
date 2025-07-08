@@ -3,5 +3,4 @@
 #define ver "v1.0"
 
 void* planificacionMedianoPlazo(void* arg);
-void informarMemoriaSuspension(Proceso* proceso);
-void verificarEspacioEnMemoria();
+void informarMemoriaSuspension(PCB* pcb);

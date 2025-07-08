@@ -12,7 +12,11 @@
 #include "utils/colas/utilsColas.h"
 #include "utils/cortoPlazo/cortoPlazo.h"
 #include "utils/largoPlazo/largoPlazo.h"
+#include "utils/medianoPlazo/medianoPlazo.h"
 #include "utils/IO/manejoIO.h"
+#include <commons/collections/list.h>
+#include <semaphore.h>
+
 extern bool suspReadyVacio;
 
 extern ColaNew* colaRecienIngresados; 
@@ -36,6 +40,10 @@ extern sem_t semaforoColaExit;
 extern sem_t mutexExit;
 
 extern sem_t semaforoSeLiberoMemoria;
+
+extern t_list* listaBlocked;
+extern pthread_mutex_t elementosEnBlocked;
+extern sem_t mutexBlocked;
 
 extern float rafagaEstimadaInicial;
 extern char* protocoloNew;
@@ -65,6 +73,8 @@ typedef struct
     char* PUERTO;
     t_log_level logLevel;
 }LiberarPCB;
+
+
 
 PCB* inicializarPCB(int estimacionInicial, Proceso*);
 void freePCB(PCB*);
