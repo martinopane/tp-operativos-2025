@@ -75,7 +75,8 @@ void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer)
 
 void suspension_de_proceso(ProcesoEnMemoria* proceso);
 void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap) ;
-uint32_t cantidad_de_paginas_presentes(ProcesoEnMemoria* proceso);
+uint32_t contar_paginas_presentes(ProcesoEnMemoria* proceso);
+uint32_t cantidad_de_paginas_presentes(t_list* nivel_actual, int nivel, int niveles_totales);
 void* valor_en_frame(int frame); //TODO Deberia dar el valor/pagina en ese frame, y si lo saca de ahi me sirve para swap
 void asignar_valor_en_frame(int frame, void* valor); //TODO Deberia asignar el valor en ese frame
 
@@ -90,6 +91,8 @@ void asignar_valor_en_frame(int frame, void* valor); //TODO Deberia asignar el v
 void des_suspension_de_proceso(ProcesoEnMemoria* proceso);
 void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int paginas_a_recuperar);
 uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel);
- uint32_t contar_paginas_presentes(ProcesoEnMemoria* aSerializar);
- void liberar_espacio_swap(FILE* archivoSwap, int pid);
+uint32_t contar_paginas_presentes(ProcesoEnMemoria* aSerializar);
+void liberar_espacio_swap(FILE* archivoSwap, int pid);
+void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_restantes);
+void destruir_nivel(t_list* nivel, int nivel_actual, int niveles_totales);
 #endif
