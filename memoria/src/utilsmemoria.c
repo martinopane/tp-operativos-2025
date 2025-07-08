@@ -204,14 +204,14 @@ void* atender_kernel(void* args) {
         }
 
         void* buffer = malloc(size);
-        if (recv(cliente_fd, buffer, size, 0) <= 0) {
+        if (recv(cliente_fd, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {
             log_error(loggerMemoria, "Error al recibir el Proceso serializado");
             free(buffer);
             close(cliente_fd);
             return NULL;
         }
 
-        Proceso* proceso = deserializar_proceso(buffer);
+        Proceso* proceso = deserializar_proceso(buffer,size);
         free(buffer);
         log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
@@ -396,151 +396,73 @@ bool hay_espacio_para(int paginas_necesarias,int cant_paginas) {
 
     return false;
 }
-
 void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias) {
+    t_config* config = iniciar_config("memoria.config");
+    
+    config_destroy(config);
 
-    t_config* configMemoria = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/memoria/memoria.config");
-    int entradas_por_tabla = config_get_int_value(configMemoria, "ENTRADAS_POR_TABLA");
-    config_destroy(configMemoria);
-    // Creamos el proceso
     ProcesoEnMemoria* proceso = malloc(sizeof(ProcesoEnMemoria));
     proceso->pid = pid;
     proceso->path = strdup(path_archivo);
     proceso->tamanio = tamanio;
-    proceso->tabla_1er_nivel = list_create();
-
-    proceso->metricas = malloc(sizeof(Metricas));
-    proceso->metricas->accesos_tabla_paginas = 0;
-    proceso->metricas->instrucciones_solicitadas = 0;
-    proceso->metricas->bajadas_a_swap = 0;
-    proceso->metricas->subidas_a_memoria = 1;
-    proceso->metricas->lecturas_memoria = 0;
-    proceso->metricas->escrituras_memoria = 0;
+    proceso->metricas = calloc(1, sizeof(Metricas));
 
     int paginas_restantes = paginas_necesarias;
-    int entrada_1er = 0;
 
-    while (paginas_restantes > 0) {
-        EntradaPrimerNivel* entrada1 = malloc(sizeof(EntradaPrimerNivel));
-        entrada1->entrada_1er_nivel = entrada_1er++;
-        entrada1->tabla_2do_nivel = list_create();
+    proceso->tabla_1er_nivel = crear_tabla_nivel(1, cantidad_niveles, &paginas_restantes);
 
-        for (int e2 = 0; e2 < entradas_por_tabla && paginas_restantes > 0; e2++) {
-            int frame = -1;
-
-            for (int i = 0; i < cant_paginas; i++) {
-                if (!paginas_ocupadas[i]) {
-                    paginas_ocupadas[i] = true;
-                    frame = i;
-                    break;
-                }
-            }
-
-            if (frame == -1) {
-                log_error(loggerMemoria, "Sin marcos disponibles para PID %d", pid);
-                // Libera todo lo reservado hasta ahora
-                destruir_procesoEnMemoria(proceso); // función que libera recursivamente
-                return;
-            }
-
-            EntradaSegundoNivel* entrada2 = malloc(sizeof(EntradaSegundoNivel));
-            entrada2->entrada_2do_nivel = e2;
-            entrada2->nro_frame = frame;
-            entrada2->presente = true;
-
-            list_add(entrada1->tabla_2do_nivel, entrada2);
-            paginas_restantes--;
-        }
-
-        list_add(proceso->tabla_1er_nivel, entrada1);
+    if (paginas_restantes > 0) {
+        log_error(loggerMemoria, "Error al asignar todas las páginas para PID %d", pid);
+        destruir_procesoEnMemoria(proceso);  // Asegurate de liberar memoria correctamente
+        return;
     }
 
-    // Guardar en la tabla de procesos
     char* clave = string_itoa(pid);
     dictionary_put(tablaProcesos, clave, proceso);
     free(clave);
 
-    log_info(loggerMemoria, "Proceso %d guardado con paginación multinivel", pid);
+    log_info(loggerMemoria, "Proceso %d cargado en memoria con paginación de %d niveles", pid, cantidad_niveles);
 }
 
 void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso) {
-
     Metricas* m = proceso->metricas;
     log_info(loggerMemoria,
-    "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
-    proceso->pid,
-    m->accesos_tabla_paginas,
-    m->instrucciones_solicitadas,
-    m->bajadas_a_swap,
-    m->subidas_a_memoria,
-    m->lecturas_memoria,
-    m->escrituras_memoria
+        "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
+        proceso->pid,
+        m->accesos_tabla_paginas,
+        m->instrucciones_solicitadas,
+        m->bajadas_a_swap,
+        m->subidas_a_memoria,
+        m->lecturas_memoria,
+        m->escrituras_memoria
     );
 
-    for (t_link_element* e1 = proceso->tabla_1er_nivel->head; e1 != NULL; e1 = e1->next) {
-        EntradaPrimerNivel* tabla1 = e1->data;
-        list_destroy_and_destroy_elements(tabla1->tabla_2do_nivel, free);
-        free(tabla1);
-    }
-    list_destroy(proceso->tabla_1er_nivel);
+    destruir_nivel(proceso->tabla_1er_nivel, 0, cantidad_niveles);  // <-- este valor lo tenés en config
+
     free(proceso->path);
     free(proceso->metricas);
     free(proceso);
-
 }
 
-int traducir_direccion_logica(int pid, int direccion_logica) {
-    // Obtener info de configuración
-    t_config* configMemoria = iniciar_config("memoria.config");
-    int entradas_por_tabla = config_get_int_value(configMemoria, "ENTRADAS_POR_TABLA");
-    int tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");
-    config_destroy(configMemoria);
+void destruir_nivel(t_list* nivel, int nivel_actual, int niveles_totales) {
+    for (int i = 0; i < list_size(nivel); i++) {
+        void* entrada = list_get(nivel, i);
 
-    // Cálculo de índices
-    int entradas_bits = (int) log2(entradas_por_tabla);
-    int offset_bits = (int) log2(tam_pagina);
-
-    int desplazamiento = direccion_logica & ((1 << offset_bits) - 1); // offset
-    int entrada_2do = (direccion_logica >> offset_bits) & ((1 << entradas_bits) - 1);
-    int entrada_1er = direccion_logica >> (offset_bits + entradas_bits);
-
-    log_info(loggerMemoria, "PID %d - Dirección lógica: %d → E1: %d, E2: %d, offset: %d",
-             pid, direccion_logica, entrada_1er, entrada_2do, desplazamiento);
-
-    // Buscar el proceso
-    char* clave = string_itoa(pid);
-    ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
-    free(clave);
-
-    if (!proceso) {
-        log_error(loggerMemoria, "PID %d no encontrado en tabla de procesos", pid);
-        return -1;
+        if (nivel_actual == niveles_totales - 1) {
+            // Último nivel: liberar entrada final
+            EntradaFinal* entradaFinal = (EntradaFinal) entrada;
+            free(entradaFinal);
+        } else {
+            // Nivel intermedio
+            EntradaNivel entradaIntermedia = (EntradaNivel*) entrada;
+            destruir_nivel(entradaIntermedia->siguiente_nivel, nivel_actual + 1, niveles_totales);
+            list_destroy(entradaIntermedia->siguiente_nivel);
+            free(entradaIntermedia);
+        }
     }
 
-    // Obtener entrada de primer nivel
-    EntradaPrimerNivel* tabla1 = list_get(proceso->tabla_1er_nivel, entrada_1er);
-    proceso->metricas->accesos_tabla_paginas++;
-    if (!tabla1) {
-        log_error(loggerMemoria, "Entrada de 1er nivel %d no válida", entrada_1er);
-        return -1;
-    }
-
-    // Obtener entrada de segundo nivel
-    EntradaSegundoNivel* entrada = list_get(tabla1->tabla_2do_nivel, entrada_2do);
-     proceso->metricas->accesos_tabla_paginas++;
-    if (!entrada || !entrada->presente) {
-        log_error(loggerMemoria, "Entrada de 2do nivel %d no válida o no presente", entrada_2do);
-        return -1;
-    }
-
-    int frame = entrada->nro_frame;
-    int direccion_fisica = frame * tam_pagina + desplazamiento;
-
-    log_info(loggerMemoria, "PID %d - Dirección física traducida: %d", pid, direccion_fisica);
-
-    return direccion_fisica;
+    list_destroy(nivel);  // destruye la lista actual
 }
-
 
 int buscar_frame_en_tablas(int pid, int pagina) {
     char* clave = string_itoa(pid);
@@ -548,77 +470,86 @@ int buscar_frame_en_tablas(int pid, int pagina) {
     free(clave);
 
     if (!proceso) {
-        log_error(loggerMemoria, "PID %d no encontrado para traducción", pid);
+        log_error(loggerMemoria, "PID %d no encontrado", pid);
         return -1;
     }
 
-    t_config* config = iniciar_config("memoria.config");
-    int entradas_por_tabla = config_get_int_value(config, "ENTRADAS_POR_TABLA");
-    config_destroy(config);
+   
 
-    int entrada_1er = pagina / entradas_por_tabla;
-    int entrada_2do = pagina % entradas_por_tabla;
+    int pagina_actual = pagina;
+    t_list* nivel_actual = proceso->tabla_1er_nivel;
 
-    proceso->metricas->accesos_tabla_paginas++;  // Acceso 1er nivel
-    EntradaPrimerNivel* nivel1 = list_get(proceso->tabla_1er_nivel, entrada_1er);
-    if (!nivel1) {
-        log_error(loggerMemoria, "Entrada 1er nivel inválida (%d)", entrada_1er);
-        return -1;
+    for (int nivel = 1; nivel <= cantidad_niveles; nivel++) {
+        int indice = pagina_actual % ENTRADAS_POR_TABLA;
+        pagina_actual /= ENTRADAS_POR_TABLA;
+
+        EntradaNivel* entrada = list_get(nivel_actual, indice);
+        if (!entrada) {
+            log_error(loggerMemoria, "Entrada inválida en nivel %d para PID %d", nivel, pid);
+            return -1;
+        }
+
+        if (nivel == cantidad_niveles) {
+            EntradaFinal* final = list_get(entrada->siguiente_nivel, 0); // solo tiene 1 entrada
+            if (final && final->presente)
+                return final->nro_frame;
+            else {
+                log_warning(loggerMemoria, "Página no presente - PID %d - Página %d", pid, pagina);
+                return -1;
+            }
+        } else {
+            nivel_actual = entrada->siguiente_nivel;
+        }
     }
 
-    proceso->metricas->accesos_tabla_paginas++;  // Acceso 2do nivel
-    EntradaSegundoNivel* nivel2 = list_get(nivel1->tabla_2do_nivel, entrada_2do);
-    if (!nivel2 || !nivel2->presente) {
-        log_error(loggerMemoria, "Entrada 2do nivel inválida o no presente (%d)", entrada_2do);
-        return -1;
-    }
-
-    return nivel2->nro_frame;
+    log_error(loggerMemoria, "No se encontró frame válido para PID %d", pid);
+    return -1;
 }
 
-void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer){
-
+void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer) {
     uint32_t cantPaginas = contar_paginas_presentes(aSerializar);
 
-    *tamanioBuffer += sizeof(uint32_t); // para cantPaginas
-    *tamanioBuffer += cantPaginas * (sizeof(uint32_t) + tam_pagina); // por página: nro_pagina + contenido
+    // Calculamos tamaño necesario para el buffer:
+    // 1 uint32_t para la cantidad de páginas +
+    // Por cada página: 1 uint32_t para número de página + contenido de la página
+    tamanioBuffer = sizeof(uint32_t) + cantPaginas (sizeof(uint32_t) + tam_pagina);
 
-    void* buffer = malloc(*tamanioBuffer);
+    void* buffer = malloc(tamanioBuffer);
     size_t offset = 0;
 
-    //Agrego la cantidad de paginas presentes
-        memcpy(buffer + offset, &cantPaginas, sizeof(uint32_t));
-        offset += sizeof(uint32_t);
+    // Escribimos la cantidad de páginas
+    memcpy(buffer + offset, &cantPaginas, sizeof(uint32_t));
+    offset += sizeof(uint32_t);
 
-    for(int i = 0; i < ENTRADAS_POR_TABLA; i++){
+    for (int i = 0; i < list_size(aSerializar->tabla_1er_nivel); i++) {
+        EntradaNivel entradaNivel1 = list_get(aSerializar->tabla_1er_nivel, i);
 
-        EntradaPrimerNivel* entradaPrimerNivelActual = list_get (aSerializar->tabla_1er_nivel, i);
+        for (int j = 0; j < list_size(entradaNivel1->siguiente_nivel); j++) {
+            void* posible_nivel = list_get(entradaNivel1->siguiente_nivel, j);
 
-        for(int j = 0; j < ENTRADAS_POR_TABLA; j++){
+            // Llegamos al nivel final (EntradaFinal)
+            EntradaFinal* entradaFinal = (EntradaFinal) posible_nivel;
 
-            EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, j);
+            if (entradaFinal->presente) {
+                uint32_t numeroDePagina = calcular_numero_pagina(i, j);  // Podés cambiar esto si tenés niveles dinámicos
 
-            if(entradaSegundoNivelActual->presente){
+                // Guardamos número de página
+                memcpy(buffer + offset, &numeroDePagina, sizeof(uint32_t));
+                offset += sizeof(uint32_t);
 
-                uint32_t numeroDePagina = calcular_numero_pagina(entradaPrimerNivelActual->entrada_1er_nivel, entradaSegundoNivelActual->entrada_2do_nivel);
+                // Guardamos contenido de página
+                void valor = valor_en_frame(entradaFinal->nro_frame);
+                memcpy(buffer + offset, valor, tam_pagina);
+                offset += tam_pagina;
 
-                //Agrego los datos de la pagina
-                    memcpy(buffer + offset, &numeroDePagina, sizeof(uint32_t));
-                    offset += sizeof(uint32_t);
-
-                    void* valor = valor_en_frame(entradaSegundoNivelActual->nro_frame);
-                    memcpy(buffer + offset, valor, tam_pagina);
-                    offset += tam_pagina;
-
-                //Ya no estarian presentes
-                    entradaSegundoNivelActual->presente = false;
+                // Marcamos como no presente
+                entradaFinal->presente = false;
             }
         }
     }
 
     return buffer;
 }
-
 void* valor_en_frame(int frame) {
 
     paginas_ocupadas[frame] = false;  // Marcar el frame como libre
@@ -629,86 +560,139 @@ uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel) {
     return (uint32_t)(entrada_1er_nivel * ENTRADAS_POR_TABLA + entrada_2do_nivel);
 }
 
-uint32_t cantidad_de_paginas_presentes(ProcesoEnMemoria* proceso){
+//uint32_t cantidad_de_paginas_presentes(ProcesoEnMemoria* proceso){
 
-    uint32_t cantDePaginas = 0;
+   // uint32_t cantDePaginas = 0;
         
-    for(int i = 0; i < ENTRADAS_POR_TABLA; i++){
+  //  for(int i = 0; i < ENTRADAS_POR_TABLA; i++){
 
-        EntradaPrimerNivel* entradaPrimerNivelActual = list_get (proceso->tabla_1er_nivel, i);
+   //     EntradaPrimerNivel* entradaPrimerNivelActual = list_get (proceso->tabla_1er_nivel, i);
 
-        for(int j = 0; j < ENTRADAS_POR_TABLA; j++){
+  //      for(int j = 0; j < ENTRADAS_POR_TABLA; j++){
 
-            EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, j);
+  //          EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, j);
 
-            if(entradaSegundoNivelActual->presente){
-                cantDePaginas++;
-            }
+ //           if(entradaSegundoNivelActual->presente){
+ //               cantDePaginas++;
+ //           }
 
-        }
+ //       }
 
-    }
-    return cantDePaginas;
-}
+  //  }
+ //   return cantDePaginas;
+//}
+void suspension_de_proceso(ProcesoEnMemoria* proceso) {
+    FILE* archivoSwap = fopen("swapfile.bin", "ab+");
+    if (!archivoSwap) return;
 
-void suspension_de_proceso(ProcesoEnMemoria* proceso){
+    long offset = ftell(archivoSwap);
+    long* offset_ptr = malloc(sizeof(long));
+    *offset_ptr = offset;
+    dictionary_put(offsetSwap, string_itoa(proceso->pid), offset_ptr);
 
-    size_t tamanioBuffer = 0;
-    void* buffer = serializar_para_swap(proceso, &tamanioBuffer);
+    // Placeholder: escribimos después cuántas páginas guardamos
+    int placeholder = 0;
+    long pos_cant = ftell(archivoSwap);
+    fwrite(&placeholder, sizeof(int), 1, archivoSwap);
 
-    FILE* archivoSwap = fopen("swapfile.bin", "rb+");
+    int paginas_guardadas = 0;
+    suspender_paginas(proceso->tabla_1er_nivel, 0, 0, archivoSwap, &paginas_guardadas);
 
-    fseek(archivoSwap, 0, SEEK_END); //Voy al final
-    long posicion_inicio = ftell(archivoSwap); //Veo el offset
-    fwrite(buffer, 1, tamanioBuffer, archivoSwap);
+    // Volvemos y escribimos cantidad real
+    fseek(archivoSwap, pos_cant, SEEK_SET);
+    fwrite(&paginas_guardadas, sizeof(int), 1, archivoSwap);
 
-    long* pos_ptr = malloc(sizeof(long));
-    *pos_ptr = posicion_inicio;
-    dictionary_put(offsetSwap, string_itoa(proceso->pid), pos_ptr); //Digo en que parte del swap estan los datos del pid
-
-    free(buffer);
     fclose(archivoSwap);
 }
 
-void des_suspension_de_proceso(ProcesoEnMemoria* proceso){
 
-    int frame = 0;
-    FILE* archivoSwap = fopen("swapfile.bin", "rb+");
+void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap) {
+    
 
+    for (int i = 0; i < list_size(nivel); i++) {
+        void* entrada = list_get(nivel, i);
+
+        if (nivel_actual == cantidad_niveles - 1) {
+            // Llegamos al último nivel → EntradaFinal
+            EntradaFinal* final = (EntradaFinal) entrada;
+            int pagina_logica = pagina_base + i;
+
+            fwrite(&pagina_logica, sizeof(int), 1, archivoSwap);
+            fwrite(memoria + final->nro_frame, tam_pagina, tam_pagina, 1, archivoSwap);
+
+            paginas_ocupadas[final->nro_frame] = false;
+            final->presente = false;
+
+        } else {
+            // Nivel intermedio → seguir descendiendo
+            EntradaNivel* intermedio = (EntradaNivel) entrada;
+            int nueva_base = pagina_base + i * (int)pow(ENTRADAS_POR_TABLA, cantidad_niveles - nivel_actual - 1);
+            suspender_paginas(intermedio->siguiente_nivel, nivel_actual + 1, nueva_base, archivoSwap);
+        }
+    }
+}
+
+void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
     char* key = string_itoa(proceso->pid);
-    long* posicionSwap = dictionary_get(offsetSwap, key);
+    long* offset_ptr = dictionary_get(offsetSwap, key);
     free(key);
-    size_t cantPaginas = 0;
 
-    fseek(archivoSwap, *posicionSwap, SEEK_SET); //Voy a donde escribi las cosas
-    fread(&cantPaginas, sizeof(uint32_t), 1, archivoSwap);
+    if (!offset_ptr) return;
 
-    for(int i = 0; i < cantPaginas; i++){
+    FILE* archivoSwap = fopen("swapfile.bin", "rb");
+    if (!archivoSwap) return;
 
-        uint32_t numeroDePagina = 0;
-        fread(&numeroDePagina, sizeof(uint32_t), 1, archivoSwap);
+    fseek(archivoSwap, *offset_ptr, SEEK_SET);
+    int cantidad_paginas;
+    fread(&cantidad_paginas, sizeof(int), 1, archivoSwap);
 
-        void* valor = malloc(tam_pagina);
-        fread(valor, tam_pagina, 1, archivoSwap);
+    desuspender_paginas(proceso, archivoSwap, cantidad_paginas);
 
-        uint32_t entrada_1er_nivel = numeroDePagina / ENTRADAS_POR_TABLA;
-        uint32_t entrada_2do_nivel = numeroDePagina % ENTRADAS_POR_TABLA;
+    fclose(archivoSwap);
+}
 
-        EntradaPrimerNivel* entradaPrimerNivelActual = list_get(proceso->tabla_1er_nivel, entrada_1er_nivel);
-        EntradaSegundoNivel* entradaSegundoNivelActual = list_get (entradaPrimerNivelActual->tabla_2do_nivel, entrada_2do_nivel);
+void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int paginas_a_recuperar) {
+   
 
-        entradaSegundoNivelActual->presente = true;
-        while(paginas_ocupadas[frame]){
-            frame++;
+    for (int p = 0; p < paginas_a_recuperar; p++) {
+        int pagina_logica;
+        fread(&pagina_logica, sizeof(int), 1, archivoSwap);
+
+        void* contenido = malloc(tam_pagina);
+        fread(contenido, tam_pagina, 1, archivoSwap);
+
+        // Buscar lugar libre
+        int frame = -1;
+        for (int i = 0; i < cant_paginas; i++) {
+            if (!paginas_ocupadas[i]) {
+                frame = i;
+                paginas_ocupadas[i] = true;
+                break;
+            }
         }
 
-        entradaSegundoNivelActual->nro_frame = frame;
-        asignar_valor_en_frame(entradaSegundoNivelActual->nro_frame, valor);
-        free(valor);
-    }
+        if (frame == -1) {
+            log_error(loggerMemoria, "No hay marcos libres para página %d", pagina_logica);
+            free(contenido);
+            continue;
+        }
 
-    liberar_espacio_swap(archivoSwap, proceso->pid);
-    fclose(archivoSwap);
+        // Acceder recursivamente al nivel final
+        t_list* nivel = proceso->tabla_1er_nivel;
+        for (int nivel_actual = 0; nivel_actual < cantidad_niveles - 1; nivel_actual++) {
+            int indice = (pagina_logica / (int)pow(ENTRADAS_POR_TABLA, cantidad_niveles - nivel_actual - 1)) % ENTRADAS_POR_TABLA;
+            EntradaNivel* entrada = list_get(nivel, indice);
+            nivel = entrada->siguiente_nivel;
+        }
+
+        int final_idx = pagina_logica % ENTRADAS_POR_TABLA;
+        EntradaFinal* final = list_get(nivel, final_idx);
+
+        final->presente = true;
+        final->nro_frame = frame;
+        memcpy(memoria + frame * tam_pagina, contenido, tam_pagina);
+        free(contenido);
+    }
 }
 
 void asignar_valor_en_frame(int frame, void* valor) {
@@ -719,4 +703,47 @@ void asignar_valor_en_frame(int frame, void* valor) {
 
 void liberar_espacio_swap(FILE* archivoSwap, int pid){
 
+}
+
+
+
+void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_restantes) {
+    t_list* tabla = list_create();
+
+    for (int i = 0; i < ENTRADAS_POR_TABLA && paginas_restantes > 0; i++) {
+        if (nivel_actual == niveles_totales) {
+            // Entrada Final
+            EntradaFinal final = malloc(sizeof(EntradaFinal));
+            final->entrada_nro = i;
+            final->nro_frame = -1;
+
+            // Buscar un frame libre
+            for (int j = 0; j < cant_paginas; j++) {
+                if (!paginas_ocupadas[j]) {
+                    paginas_ocupadas[j] = true;
+                    final->nro_frame = j;
+                    break;
+                }
+            }
+
+            if (final->nro_frame == -1) {
+                log_error(loggerMemoria, "No hay marcos disponibles");
+                free(final);
+                continue;
+            }
+
+            final->presente = true;
+            list_add(tabla, final);
+            (paginas_restantes)--;
+
+        } else {
+            // Entrada intermedia
+            EntradaNivel entrada = malloc(sizeof(EntradaNivel));
+            entrada->entrada_nro = i;
+            entrada->siguiente_nivel = crear_tabla_nivel(nivel_actual + 1, niveles_totales, paginas_restantes);
+            list_add(tabla, entrada);
+        }
+    }
+
+    return tabla;
 }

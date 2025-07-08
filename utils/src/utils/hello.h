@@ -149,9 +149,9 @@ typedef struct
 typedef struct SubColaSuspReady{
     PCB* datoPCB;
     struct SubColaSuspReady *siguiente;
-}SubColaSuspReady
+}SubColaSuspReady;
 
-typedef struct 
+typedef struct ColaSuspReady
 {
     SubColaSuspReady *primero;
     SubColaSuspReady *ultimo;
