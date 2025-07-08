@@ -645,6 +645,7 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
     fread(&cantidad_paginas, sizeof(int), 1, archivoSwap);
 
     desuspender_paginas(proceso, archivoSwap, cantidad_paginas);
+    liberar_espacio_swap(archivoSwap,proceso->pid);
 
     fclose(archivoSwap);
 }
@@ -700,7 +701,9 @@ void asignar_valor_en_frame(int frame, void* valor) {
 }
 
 void liberar_espacio_swap(FILE* archivoSwap, int pid){
-
+    char* key = string_itoa(pid);
+    dictionary_remove(offsetSwap,key);
+    free(key);
 }
 
 
