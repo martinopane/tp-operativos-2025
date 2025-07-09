@@ -5,6 +5,7 @@ int conexionMemoria;
 int conexionKernelDispatch;
 int conexionKernelInterrupt;
 t_log* loggerCpu;
+t_config* configCpu;
 
 t_list* tlb;
 int entradas_tlb;
@@ -21,22 +22,22 @@ int puntero_cache;
 int main(void) {
 
 
-    t_log* loggerCpu = iniciar_logger("cpu.log", "CPU_LOG");
+    loggerCpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
     t_config* configCpu;
     configCpu = iniciar_config("cpu.config"); //! Lo cambie para mi PC
     inicializar_tlb(configCpu);
     inicializar_cache(configCpu);
     pthread_t thread;
-
-    // Creo el hilo para que el kernel envie el pcb con las instrucciones
-       pthread_create(&thread, NULL, conectar_cpu_kernel_dispatch, configCpu);
-       pthread_join(thread, NULL);
+    
+        // Creo el hilo para que el kernel envie el pcb con las instrucciones
+       //pthread_create(&thread, NULL, conectar_cpu_kernel_dispatch, configCpu);
+      // pthread_join(thread, NULL);
 
     // Creo el hilo para que el kernel envie las interrupciones
-       pthread_create(&thread, NULL, conectar_cpu_kernel_interrupt, configCpu);
-       pthread_join(thread, NULL);
+       //pthread_create(&thread, NULL, conectar_cpu_kernel_interrupt, configCpu);
+       //pthread_join(thread, NULL);
 
-        log_info(loggerCpu,"Comienza memoria"); 
+        //log_info(loggerCpu,"Comienza memoria"); 
         //! ver porque siempre hay que esperar que termine kernel, para usar memoria,
         //! deberian correr en simultaneo
 

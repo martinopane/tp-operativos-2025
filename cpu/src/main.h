@@ -2,6 +2,9 @@
 #define MAINH
 #define TRADUCIR_PAGINA 50
 #define PEDIR_INSTRUCCION 1
+#define READ 2
+#define WRITE 3
+#define ESPERAR_PROCESO 4
 #define ver "v1.0"
 
 #include <stdio.h>
@@ -20,7 +23,7 @@ extern int conexionMemoria;
 extern int conexionKernelDispatch;
 extern int conexionKernelInterrupt;
 extern t_log* loggerCpu;
-
+extern t_config* configCpu;
 extern t_list* tlb;
 extern int entradas_tlb;
 extern char* algoritmo_reemplazo;

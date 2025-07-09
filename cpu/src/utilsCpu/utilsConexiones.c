@@ -8,7 +8,10 @@ void *conectar_cpu_memoria(void *arg){
        
 
     ipMemoria = config_get_string_value(arg, "IP_MEMORIA");
+    
     puertoMemoria = config_get_string_value(arg, "PUERTO_MEMORIA");
+    printf("IP Memoria: %s\n", ipMemoria);
+    printf("Puerto Memoria: %s\n", puertoMemoria);  
 
     conexionMemoria = crear_conexion(ipMemoria, puertoMemoria);
     int confirmacion = mandarHandshake("CPU","bidireccional",ver,conexionMemoria);
@@ -26,7 +29,8 @@ void *conectar_cpu_memoria(void *arg){
             printf("Error exception: Error desconocido a la hora de mandar el handshake\n");
             break;
     }
-
+    uint32_t cod_op = ESPERAR_PROCESO;  // Por ejemplo, definí esto como 100 o similar
+    send(conexionMemoria, &cod_op, sizeof(uint32_t), 0);
 
 
     return NULL;

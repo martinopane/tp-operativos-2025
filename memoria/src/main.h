@@ -6,6 +6,7 @@
 #include <math.h>
 #define ver "v1.0"
 #define PEDIR_INSTRUCCION 1
+#define ESPERAR_PROCESO 4
 #define READ 2
 #define WRITE 3
 #define TRADUCIR_PAGINA 50

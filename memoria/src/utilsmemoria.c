@@ -6,26 +6,42 @@ void* atender_cpu(void* args) {
 
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
-    //char* version = cliente->version;
+    char* version = cliente->version;
+    handshake* saludo = cliente->saludo;
+
+    free(cliente);  // liberás la estructura auxiliar
 
     if (loggerMemoria == NULL) {
-    printf("❌ loggerMemoria es NULL en atender_cpu\n");
-    close(cliente_fd);
-    return NULL;
+        printf("❌ loggerMemoria es NULL en atender_cpu\n");
+        close(cliente_fd);
+        return NULL;
     }
-    free(cliente);
 
-    log_info(loggerMemoria, "Atendiendo CPU en hilo (FD: %d)", cliente_fd);
+    if (saludo == NULL) {
+        log_error(loggerMemoria, "Handshake fallido con CPU");
+        close(cliente_fd);
+        return NULL;
+    }
+
+    log_info(loggerMemoria, "CPU conectado - Tipo: %s", saludo->conexionType);
+    free(saludo);  // ✅ liberar handshake ahora
 
 
     while (1) {
         uint32_t cod_op;
-         if (recv(cliente_fd, &cod_op, sizeof(uint32_t), 0) <= 0) {
-             log_error(loggerMemoria, "Fallo al recibir código de operación.");
-             break;
-         }
+        ssize_t bytes_recibidos = recv(cliente_fd, &cod_op, sizeof(uint32_t), 0);
+        if (bytes_recibidos == 0) {
+            log_info(loggerMemoria, "CPU cerró la conexión (FD %d)", cliente_fd);
+            break;
+        } else if (bytes_recibidos < 0) {
+            log_error(loggerMemoria, "Error al recibir código de operación (FD %d)", cliente_fd);
+            break;
+        }
 
         switch (cod_op) {
+            case ESPERAR_PROCESO:
+                log_info(loggerMemoria, "CPU listo y esperando proceso.");
+                break;
             case PEDIR_INSTRUCCION: {
                 uint32_t size;
                 if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
