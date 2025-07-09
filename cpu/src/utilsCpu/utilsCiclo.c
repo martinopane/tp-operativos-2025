@@ -93,13 +93,13 @@ void enviar_pid_pc_motivo(int socket, int pid, int pc, const char* motivo) {
     send(socket, buffer, sizeof(buffer), 0);
 }
 
-void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor) {
-    escribir_en_cache(pid, direccion_logica, valor);
+void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor) {
+    escribir_en_cache(pid, direccion_fisica, valor);
 }
 
-void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
-    int pagina = direccion_logica / tam_pagina;
-    int offset = direccion_logica % tam_pagina;
+void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
+    int pagina = direccion_fisica / tam_pagina;
+    int offset = direccion_fisica % tam_pagina;
 
     if (offset + cantidad > tam_pagina) {
         log_error(loggerCpu, "READ inválido: excede los límites de la página");

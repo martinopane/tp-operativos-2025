@@ -496,6 +496,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
     t_list* nivel_actual = proceso->tabla_1er_nivel;
 
     for (int nivel = 1; nivel <= cantidad_niveles; nivel++) {
+         proceso->metricas->accesos_tabla_paginas++; 
         int indice = pagina_actual % ENTRADAS_POR_TABLA;
         pagina_actual /= ENTRADAS_POR_TABLA;
 
