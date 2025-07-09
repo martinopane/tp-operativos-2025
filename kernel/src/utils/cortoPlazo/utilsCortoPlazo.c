@@ -98,9 +98,14 @@ void init_proc(Proceso* proceso){
 
 }
 
-void recibirParametrosIO(int socket){
+datosSyscallIO recibirParametrosIO(int socket){
+    uint32_t tamanioNombreIO;
+    recv(socket,&tamanioNombreIO,sizeof(uint32_t),0);
+    datosSyscallIO datosIO;
+    recv(socket,&(datosIO.nombreIO),tamanioNombreIO,0);
+    recv(socket,&(datosIO.peticion->tiempo_uso_IO),sizeof(uint32_t),0);
 
-
+    return datosIO;
 }
 
 Proceso* recibirParametrosINIT_PROC(int socket){
@@ -141,12 +146,23 @@ void INTERRUPCION_IO(datosSyscallIO datos){
         sem_post(&semaforoColaExit);
     }
     else{
-        sem_wait(&(nodo->mutex));
+        cambioDeEstado(datos.peticion->pcb,BLOCK);
 
-        queue_push(nodo->peticiones,datos.peticion);
+        NodoMedianoPlazo *nodoMP=malloc(sizeof(NodoMedianoPlazo));
+        nodoMP->pcb=datos.peticion->pcb;
 
-        sem_post(&(nodo->semaforoPeticiones));
+        sem_init(&(nodoMP->mutexBlocked),0,1);
+        nodoMP->tiempoBlocked=temporal_create();
         
+        sem_wait(&mutexBlocked);
+        list_add(listaBlocked,nodoMP);
+        sem_post(&mutexBlocked);
+        pthread_mutex_unlock(&elementosEnBlocked);
+        datos.peticion->nodoMP=nodoMP;
+
+        sem_wait(&(nodo->mutex));
+        queue_push(nodo->peticiones,datos.peticion);
+        sem_post(&(nodo->semaforoPeticiones));
         sem_post(&(nodo->mutex));
     }
 }   

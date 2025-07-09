@@ -255,6 +255,7 @@ void* funcion_servidor(void* arg);
 typedef struct{
     PCB *pcb;
     uint32_t tiempo_uso_IO;
+    NodoMedianoPlazo *nodoMP;
 }t_info_IO;
 
 //*IO desde Kernel

@@ -1,42 +1,61 @@
 #include "manejoIO.h"
 #define ver "v1.0"
 
-void *atenderIO(void *arg){
-    while (1){
-        nodoIO* argumentos = (nodoIO*) arg;
+void *atenderIO(void *arg)
+{
+    while (1)
+    {
+        nodoIO *argumentos = (nodoIO *)arg;
 
         sem_wait(&(argumentos->semaforoPeticiones));
         sem_wait(&(argumentos->mutex));
 
         argumentos->peticionActual = queue_pop(argumentos->peticiones);
-        
-        sem_post(&(argumentos->mutex));
-        
-        send(argumentos->socketCLiente,&(argumentos->peticionActual->tiempo_uso_IO),sizeof(uint32_t),0);
-        send(argumentos->socketCLiente,&(argumentos->peticionActual->pcb->PID),sizeof(int),0);
-        int flag; 
 
-        int tamanioRecv = recv(argumentos->socketCLiente,&flag,sizeof(flag),0);
-        if ((tamanioRecv>0) && (flag==1))
-        {
-            //TODO esperar mediano plazo, ya que es el handeler de los estados (susp/blocked/..)
+        sem_post(&(argumentos->mutex));
+
+        send(argumentos->socketCLiente, &(argumentos->peticionActual->tiempo_uso_IO), sizeof(uint32_t), 0);
+        send(argumentos->socketCLiente, &(argumentos->peticionActual->pcb->PID), sizeof(int), 0);
+        int flag;
+
+        int tamanioRecv = recv(argumentos->socketCLiente, &flag, sizeof(flag), 0);
+        if ((tamanioRecv > 0) && (flag == 1))
+        {   
+            sem_wait(&(argumentos->peticionActual->nodoMP->mutexBlocked));
+            if(argumentos->peticionActual->pcb->estadoActual==SUSP_BLOCKED){
+                cambioDeEstado(argumentos->peticionActual->pcb,SUSP_READY);
+                queue_push(colaSuspReady,argumentos->peticionActual->pcb);
+            }
+            else if (argumentos->peticionActual->pcb->estadoActual==BLOCK)
+            {
+                cambioDeEstado(argumentos->peticionActual->pcb,READY);
+
+                if(strcmp(protocoloReady, "FIFO") == 0)
+                {
+                    colaReadyEnqueue(colaReady,argumentos->peticionActual->pcb);
+                    
+                }
+                else{
+                    orderedInsertColaReady(colaReady,argumentos->peticionActual->pcb);
+                    } 
+            }
+            sem_post(&(argumentos->peticionActual->nodoMP->mutexBlocked));  
         }
-        else{
+        else
+        {
             sem_wait(&(argumentos->mutex));
 
-            cambioDeEstado(argumentos->peticionActual->pcb,EXIT);
+            cambioDeEstado(argumentos->peticionActual->pcb, EXIT);
 
-            sem_wait(&mutexExit);   
+            sem_wait(&mutexExit);
 
-            colaExitEnqueue(colaExit,argumentos->peticionActual->pcb);
+            colaExitEnqueue(colaExit, argumentos->peticionActual->pcb);
             argumentos->peticionActual->pcb = NULL;
 
-            sem_post(&mutexExit); 
-            
+            sem_post(&mutexExit);
+
             sem_post(&semaforoColaExit);
             sem_post(&(argumentos->mutex));
         }
-
     }
 }
-

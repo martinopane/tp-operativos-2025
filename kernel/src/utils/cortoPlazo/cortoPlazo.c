@@ -61,7 +61,8 @@ void* planificaionCortoPlazo(void* arg){
             syscallRecibida(mandarCPU.pcb, "IO");
             calculoEstimadoRafaga(mandarCPU.pcb);
 
-            //recibirParametrosIO();
+            datosSyscallIO datosIO=recibirParametrosIO();
+            INTERRUPCION_IO(datosIO);
             //Ejecutar IO
             iniciarProceso = false;
         }
