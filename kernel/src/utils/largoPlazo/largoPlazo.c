@@ -123,7 +123,6 @@ void* planificacionLargoPlazoLiberar(void* arg){
         if(val == 0){
             sem_post(&semaforoSeLiberoMemoria);
         }
-        terminarTest--;
     }
 
     log_destroy(logger);

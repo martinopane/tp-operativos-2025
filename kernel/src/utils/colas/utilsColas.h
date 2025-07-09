@@ -20,13 +20,4 @@ ColaBlocked* getColaBlocked();
 void colaBlockedEnqueue(ColaBlocked*,PCB*);
 PCB* colaBlockedDequeue(ColaBlocked*);
 
-ColaSuspReady* getColaSuspReady();//
-void colaSuspReadyEnqueue(ColaSuspReady*,PCB*);//TODO
-PCB* colaSuspReadyDequeue(ColaSuspReady*);//
-
-ColaSuspBlocked* getColaSuspBlocked();//
-void colaSuspBlockedEnqueue(ColaSuspBlocked*,PCB*);//TODO
-PCB* colaSuspBlockedDequeue(ColaSuspBlocked*);//
-
-
 void aniadirLista(ListaInterrupt** listaDeInterrupt, Interrupt* interrupt);

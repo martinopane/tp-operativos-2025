@@ -18,7 +18,6 @@
 #include <semaphore.h>
 
 extern bool suspReadyVacio;
-extern int terminarTest;
 
 extern ColaNew* colaRecienIngresados; 
 extern sem_t semaforoColaRecienIngresados;

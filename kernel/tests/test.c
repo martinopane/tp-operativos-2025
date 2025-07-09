@@ -104,12 +104,8 @@ void imprimir_proceso(Proceso* p) {
     planificaionCortoPlazo(parametro);
 }*/
 
-int terminarTest;
-
 int main(){
-    t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_INFO);
-
-    terminarTest = 6;
+    t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
 
     protocoloNew = "FIFO";
     protocoloReady = "SJF";
@@ -213,10 +209,8 @@ int main(){
     //     sem_post(&mutexReady);
     //     log_trace(logger, "PID: %d", pcbMostrar.PID);
     // }
-
-    while(terminarTest){}
     log_destroy(logger);
-    
+    while(1){}
 
 }
 
