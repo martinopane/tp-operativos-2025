@@ -8,6 +8,7 @@ int tam_memoria;
 int tam_pagina;
 int cant_paginas;
 int ENTRADAS_POR_TABLA;
+int cantidad_niveles;
 t_log* loggerMemoria;
 t_dictionary* offsetSwap; //Tiene de key los PID y de value el offset en archivo swap
 
@@ -22,7 +23,7 @@ int main(void) {
     tablaProcesos = dictionary_create();
 
 
-
+    cantidad_niveles = config_get_int_value(configMemoria, "CANTIDAD_NIVELES");
     tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
     tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");
 

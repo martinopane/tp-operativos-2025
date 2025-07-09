@@ -104,8 +104,12 @@ void imprimir_proceso(Proceso* p) {
     planificaionCortoPlazo(parametro);
 }*/
 
+int terminarTest;
+
 int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_INFO);
+
+    terminarTest = 6;
 
     protocoloNew = "FIFO";
     protocoloReady = "SJF";
@@ -210,7 +214,9 @@ int main(){
     //     log_trace(logger, "PID: %d", pcbMostrar.PID);
     // }
 
-    while(1){}
+    while(terminarTest){}
+    log_destroy(logger);
+    
 
 }
 
