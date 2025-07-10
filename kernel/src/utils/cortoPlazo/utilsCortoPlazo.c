@@ -89,8 +89,9 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
+    proceso->PID = contadorPID;
+    contadorPID++;
     creacionDeProceso(*proceso);
-
     if(strcmp(protocoloNew, "FIFO") == 0){
         sem_wait(&mutexNew);
         orderedInsertColaNew(colaNew, proceso);
@@ -102,7 +103,8 @@ void init_proc(Proceso* proceso){
         sem_post(&mutexRecienIngresados);
         sem_post(&semaforoColaRecienIngresados);
     }
-    printf("el path del proceso es: %s\n" ,proceso->path);
+   
+    //printf("el pid del proceso es: %s\n" ,proceso->PID);
     t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
     log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso->path, proceso->tamanio);
     log_destroy(logger);
@@ -118,18 +120,19 @@ Proceso* recibirParametrosINIT_PROC(int socket){
     printf("el tamanio es: %d\n" , size);
 
     void* buffer = malloc(size);
-    if (recv(socket, buffer, size, 0) <= 0) {  // ← NO sumes tamaño extra acá
+    if (recv(socket, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {  
         free(buffer);
         close(socket);
         return NULL;
     }
 
-    Proceso* p = deserializar_proceso(buffer, size - sizeof(long) - sizeof(int));
+    Proceso* p = deserializar_proceso(buffer, size);
     free(buffer);
 
-    printf("el path del proceso es: %s\n", p->path);
+    //printf("el path del proceso es: %s\n", p->path);
     return p;
 }
+
 datosSyscallIO recibirParametrosIO(int socket){
     uint32_t tamanioNombreIO;
     recv(socket,&tamanioNombreIO,sizeof(uint32_t),0);

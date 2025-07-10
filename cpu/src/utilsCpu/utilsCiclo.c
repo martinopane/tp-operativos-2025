@@ -184,10 +184,12 @@ void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, cons
     }
 
     enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
+
     Proceso* proc = malloc(sizeof(Proceso));
     proc -> path = strdup(archivo);
-    printf("el path del proceso es %s\n", proc->path);
     proc -> tamanio = tamanio;
+    proc -> PID = 3;
+
     uint32_t bytes = 0;
     void* aMandar = serializar_proceso(proc,&bytes);
     send(socket_kernel_dispatch,aMandar,bytes,0);
