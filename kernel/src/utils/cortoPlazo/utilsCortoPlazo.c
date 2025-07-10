@@ -2,19 +2,19 @@
 
 MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     
-    /*send(socketDispatch,&pcb.PID,sizeof(pcb.PID),0);
-    send(socketDispatch,&pcb.PC,sizeof(pcb.PC),0);
+    send(socketDispatch,&pcb->PID,sizeof(pcb->PID),0);
+    send(socketDispatch,&pcb->PC,sizeof(pcb->PC),0);
 
     int recvPID;
-    recv(socketDispatch,&recvPID,sizeof(pcb.PID),0);
+    recv(socketDispatch,&recvPID,sizeof(pcb->PID),0);
 
     int recvPC;
-    recv(socketDispatch,&recvPC,sizeof(pcb.PC),0);
+    recv(socketDispatch,&recvPC,sizeof(pcb->PC),0);
 
     char motivo[20];
     recv(socketDispatch,motivo,sizeof(char[20]),0);
 
-    if(pcb.PID != recvPID)
+    if(pcb->PID != recvPID)
     {
         t_log* logger = log_create("kernel.log","logErrorCPU",1,LOG_LEVEL_ERROR);
         log_error(logger,"Los PID no coinciden");
@@ -23,15 +23,11 @@ MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
         abort();
     }
     
-    pcb.PC=recvPC;
+    pcb->PC=recvPC;
 
     MandarCPU mandarACpu;
     strcpy(mandarACpu.motivo,motivo);
-    mandarACpu.pcb=pcb;*/
-    MandarCPU mandarACpu;
-    strcpy(mandarACpu.motivo,"EXIT");    
     mandarACpu.pcb=pcb;
-    return mandarACpu;
     
 }
 
@@ -127,7 +123,15 @@ void DUMP_MEMORY(PCB* pcb){
 
     send(conexionMemoria,&pcb->PID,sizeof(int),0);
     
-    //TODO poner en cola blocked
+    NodoMedianoPlazo *nodoMP=malloc(sizeof(NodoMedianoPlazo));
+    nodoMP->pcb=pcb;
+    sem_init(&(nodoMP->mutexBlocked),0,1);
+    nodoMP->tiempoBlocked=temporal_create();
+        
+    sem_wait(&mutexBlocked);
+    list_add(listaBlocked,nodoMP);
+    sem_post(&mutexBlocked);
+    pthread_mutex_unlock(&elementosEnBlocked);
 }
 
 //interrupcion IO

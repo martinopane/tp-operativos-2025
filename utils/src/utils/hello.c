@@ -331,7 +331,7 @@ int esperar_cliente(int socket_servidor,t_log*logger)
 	// Aceptamos un nuevo cliente
 		int socket_cliente = accept(socket_servidor, NULL, NULL);
 
-	log_info(logger, "Se conecto un cliente!"); //? Conexion con cliente exitosa
+	//log_info(logger, "Se conecto un cliente!"); //? Conexion con cliente exitosa
 
 	return socket_cliente;
 }

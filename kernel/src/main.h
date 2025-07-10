@@ -84,7 +84,7 @@ void freePCB(PCB*);
 void *conectar_kernel_memoria(void *arg);
 hilo_servidor* inicializar_hilo_servidor(char* puerto,t_log* log);
 void* funcion_servidorCPU(void* arg);
-
+void* funcion_servidorIO(void*);
 
 void imprimir_proceso(Proceso* p);
 

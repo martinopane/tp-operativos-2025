@@ -209,7 +209,7 @@ void freePCB(PCB* pcb) {
 
 void* funcion_servidorIO(void* arg){
 
-        t_log* log = NULL;
+        t_log* log = log_create("servidoreIO.log","crearlogger" ,1,LOG_LEVEL_INFO);
         
         int kernelIO_fd = iniciar_servidor(puertoIO,log);
         
@@ -224,6 +224,10 @@ void* funcion_servidorIO(void* arg){
             nodoIO* nodo_IO = malloc(sizeof(nodoIO));
             nodo_IO->socketCLiente=clienteIO_fd;
             nodo_IO->peticiones=queue_create();
+            nodo_IO->peticionActual = NULL;
+            nodo_IO->nombreDispositivo = strdup(saludo->identificador);
+            sem_init(&nodo_IO->semaforoPeticiones, 0, 0);
+            sem_init(&nodo_IO->mutex, 0, 1);
             
             dictionary_put (dispositivoIO, saludo->identificador, nodo_IO);
 

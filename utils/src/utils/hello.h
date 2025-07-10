@@ -266,6 +266,7 @@ typedef struct{
     t_info_IO *peticionActual;
     sem_t semaforoPeticiones;
     sem_t mutex;
+    char* nombreDispositivo;
 }nodoIO;
 
 /**

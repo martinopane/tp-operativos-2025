@@ -67,8 +67,8 @@ void* planificaionCortoPlazo(void* arg){
             iniciarProceso = false;
         }
         else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-            // Proceso procesoAIniciar = recibirParametrosINIT_PROC();
-            // init_proc(procesoAIniciar);
+            Proceso* procesoAIniciar = recibirParametrosINIT_PROC();
+            init_proc(procesoAIniciar);
             pcbDeque = mandarCPU.pcb;
             iniciarProceso = true;
         }

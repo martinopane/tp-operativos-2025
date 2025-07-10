@@ -1,6 +1,6 @@
 #include "main.h"
 
-int kernel(int argc, char *argv[]){
+int main(int argc, char *argv[]){
 
     //**Datos
         char* pseudocodigo = argv[1];
@@ -82,6 +82,34 @@ int kernel(int argc, char *argv[]){
         pthread_join(hiloCortoPlazo,NULL);
 
     return 0;
+}
+
+int testIO(){
+
+    puertoIO = "38962";
+    dispositivoIO = dictionary_create();
+
+    pthread_t hiloDeIO;
+    pthread_create(&hiloDeIO,NULL,funcion_servidorIO,NULL);
+
+    char* leido;	
+        leido = readline(">");
+        while (strcmp(leido,""))
+        {	
+            leido = readline(">");
+        }
+
+    nodoIO* nodo = dictionary_get(dispositivoIO,"DISCO");
+
+    t_info_IO info;
+    info.tiempo_uso_IO = 10;
+    Proceso* p = malloc(sizeof(Proceso));
+    info.pcb = inicializarPCB(1, p);
+
+    queue_push(nodo->peticiones, &info);
+    sem_post(&nodo->semaforoPeticiones);
+
+        while(1){}
 }
 
 /*int main(void) {

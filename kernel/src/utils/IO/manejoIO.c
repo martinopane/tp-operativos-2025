@@ -3,9 +3,11 @@
 
 void *atenderIO(void *arg)
 {
+
+    nodoIO *argumentos = (nodoIO *)arg;
+    t_log *loggerIO = log_create("KernelIO.log","KernelIO" ,1,LOG_LEVEL_INFO);
     while (1)
     {
-        nodoIO *argumentos = (nodoIO *)arg;
 
         sem_wait(&(argumentos->semaforoPeticiones));
         sem_wait(&(argumentos->mutex));
@@ -17,6 +19,9 @@ void *atenderIO(void *arg)
         send(argumentos->socketCLiente, &(argumentos->peticionActual->tiempo_uso_IO), sizeof(uint32_t), 0);
         send(argumentos->socketCLiente, &(argumentos->peticionActual->pcb->PID), sizeof(int), 0);
         int flag;
+
+        log_info(loggerIO, "## (%d) - Bloqueado por IO: %s", argumentos->peticionActual->pcb->PID, argumentos->nombreDispositivo);
+
 
         int tamanioRecv = recv(argumentos->socketCLiente, &flag, sizeof(flag), 0);
         if ((tamanioRecv > 0) && (flag == 1))
