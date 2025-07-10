@@ -3,43 +3,63 @@
 int main(int argc, char *argv[]){
 
     //**Datos
-        char* pseudocodigo = argv[1];
-        long tamanioPseudocodigo = strtol(argv[2], NULL, 10);
+        char* pseudocodigo = "./dev/SSOO/revenge-of-the-cth-pruebas/PLANI_CORTO_PLAZO";//argv[1];
+        long tamanioPseudocodigo = 0;//strtol(argv[2], NULL, 10);
+        char* configNombre = "kernel.config";//argv[3];
+
+    //TODO obtener parametros del config
+        t_config *configKernel = config_create(configNombre);
+        IPMemoria = config_get_string_value(configKernel,"IP_MEMORIA");
+        puertoMemoria = config_get_string_value(configKernel,"PUERTO_MEMORIA");
+        protocoloNew = config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
+        protocoloReady = config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
+        puertoDispatch = config_get_string_value(configKernel,"PUERTO_ESCUCHA_DISPATCH");
+        puertoInterrupt = config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
+        puertoIO = config_get_string_value(configKernel,"PUERTO_ESCUCHA_IO");
+        logLevel = log_level_from_string(config_get_string_value(configKernel,"LOG_LEVEL"));
 
     //**inicializar TODAS las cosas
         //Iniciar las colas
             colaNew=getColaNew();
             colaReady=getColaReady();
             colaExit=getColaExit();
+            colaSuspReady = queue_create();
+            dispositivoIO = dictionary_create();
+            listaBlocked = list_create();
 
         //Iniciar los semaforos
-            sem_init(&semaforoColaRecienIngresados, 0, 0);
             sem_init(&semaforoColaNew, 0, 0);
             sem_init(&semaforoColaReady, 0, 0);
             sem_init(&semaforoColaExit, 0, 0);
             sem_init(&semaforoSeLiberoMemoria, 0, 0);
+            sem_init(&semaforoSuspReady, 0, 0);
 
         //Iniciar los mutex
-            sem_init(&mutexRecienIngresados, 0, 1);
             sem_init(&mutexReady, 0, 1);
             sem_init(&mutexNew, 0, 1);
             sem_init(&mutexExit, 0, 1);
+            sem_init(&mutexSuspReady, 0, 1);
+            sem_init(&mutexInterrupt, 0, 1);
+            sem_init(&mutexBlocked, 0, 1);
+            pthread_mutex_init(&elementosEnBlocked, NULL);
 
-    //TODO obtener parametros del config
-        t_config *configKernel = config_create("kernel.config");
-        IPMemoria = config_get_string_value(configKernel,"IP_MEMORIA");
-        puertoMemoria = config_get_string_value(configKernel,"PUERTO_MEMORIA");
-        protocoloNew = config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
-        protocoloReady = config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
-        puertoDispatch = config_get_string_value(configKernel,"PUETO_ESCUCHA_DISPATCH");
-        puertoInterrupt = config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
-        logLevel = log_level_from_string(config_get_string_value(configKernel,"LOG_LEVEL"));
 
         if(strcmp(protocoloNew, "PMCP") == 0){
             colaRecienIngresados = getColaNew();
+            sem_init(&semaforoColaRecienIngresados, 0, 0);
+            sem_init(&mutexRecienIngresados, 0, 1);
+        }
+        printf("PMCP"); fflush(stdout);
+        if(strcmp(protocoloReady, "SJF") == 0){
+
+            //** hacer largo plazo entrada
+            pthread_t hiloDesalojo;
+            pthread_create(&hiloDesalojo,NULL,hiloInterrupt,NULL);
         }
 
-    //TODO GESTIONAR IO
+    //** hacer largo plazo entrada
+        pthread_t hiloIO;
+        pthread_create(&hiloIO,NULL,funcion_servidorIO,NULL);
     
     //** hacer largo plazo entrada
         pthread_t hiloLargoPlazo;
@@ -52,6 +72,10 @@ int main(int argc, char *argv[]){
     //** hacer largo plazo EXIT
         pthread_t hiloLargoPlazoExit;
         pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
+
+    //** hacer Medio plazo 
+        pthread_t hiloMedioPlazo;
+        pthread_create(&hiloMedioPlazo,NULL,planificacionMedianoPlazo,configKernel);
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
         char* leido;	
@@ -84,7 +108,7 @@ int main(int argc, char *argv[]){
     return 0;
 }
 
-int testIO(){
+/*int testIO(){
 
     puertoIO = "38962";
     dispositivoIO = dictionary_create();
@@ -110,7 +134,7 @@ int testIO(){
     sem_post(&nodo->semaforoPeticiones);
 
         while(1){}
-}
+}*/
 
 /*int main(void) {
 

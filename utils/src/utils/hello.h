@@ -2,6 +2,7 @@
 #define UTILS_HELLO_H_
 #define READ 2
 #define WRITE 3
+#include <errno.h>
 #include <pthread.h>
 #include <stdlib.h>
 #include <stdio.h>

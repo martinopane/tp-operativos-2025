@@ -8,7 +8,7 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 void* hiloInterrupt(void*);
 void init_proc(Proceso* proceso);
 datosSyscallIO recibirParametrosIO();
-Proceso* recibirParametrosINIT_PROC();
+Proceso* recibirParametrosINIT_PROC(int socket);
 void INTERRUPCION_IO(datosSyscallIO datos);
 void DUMP_MEMORY(PCB*);
 void calculoEstimadoRafaga(PCB*);

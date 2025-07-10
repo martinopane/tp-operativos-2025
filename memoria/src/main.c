@@ -12,11 +12,13 @@ int cantidad_niveles;
 t_log* loggerMemoria;
 t_dictionary* offsetSwap; 
 
-int main(void) {
+int main(int argc, char *argv[]) {
+
+    char* configNombre = "memoria.config";//argv[1];
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
 
 
-    t_config* configMemoria = iniciar_config("/home/utnso/tp-2025-1c-Mac-nnifico/memoria/memoria.config");
+    t_config* configMemoria = iniciar_config(configNombre);
     char* puerto_escucha = config_get_string_value(configMemoria, "PUERTO_ESCUCHA");
     int server_fd = iniciar_servidor(puerto_escucha, loggerMemoria);
 

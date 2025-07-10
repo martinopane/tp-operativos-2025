@@ -4,7 +4,6 @@ void* planificaionCortoPlazo(void* arg){
     CortoPlazo  cortoPlazo = *( CortoPlazo*) arg;
     Interrupt* datosInterrupt = cortoPlazo.datosInterrupt;
     int socketDispatch = cortoPlazo.socketDispatch;
-    free(arg);
 
     handshake* saludo = recibirHandshake(socketDispatch,ver);
     bool iniciarProceso = false;
@@ -67,7 +66,7 @@ void* planificaionCortoPlazo(void* arg){
             iniciarProceso = false;
         }
         else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
-            Proceso* procesoAIniciar = recibirParametrosINIT_PROC();
+            Proceso* procesoAIniciar = recibirParametrosINIT_PROC(socketDispatch);
             init_proc(procesoAIniciar);
             pcbDeque = mandarCPU.pcb;
             iniciarProceso = true;

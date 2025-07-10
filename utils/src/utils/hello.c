@@ -506,7 +506,7 @@ void iterator(char* value) {
 
 int mandarHandshake(char* identificador,char* connexionType, char* version,int fd_conexion){
 
-	int confirmacion;
+	int confirmacion = 0;
 
 	handshake* saludo = malloc(sizeof(handshake));
 	strncpy(saludo->identificador, identificador, sizeof(saludo->identificador) - 1);
@@ -525,8 +525,14 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 	memcpy(buffer + offset, &saludo->version, sizeof(char[20]));  offset += sizeof(char[20]);
 	memcpy(buffer + offset, &saludo->timestamp, sizeof(long));  offset += sizeof(long);
 
-	send(fd_conexion, buffer, size, 0);
-	recv(fd_conexion, &confirmacion, sizeof(int), MSG_WAITALL);
+	int RECV = send(fd_conexion, buffer, size, 0);
+	printf("Cantidad de bytes send: %d\n", RECV);
+	fflush(stdout);
+	int cantBytes = recv(fd_conexion, &confirmacion, sizeof(int), MSG_WAITALL);
+	printf("Cantidad de bytes: %d\n", cantBytes);
+	printf(" y socket: %d\n", fd_conexion);
+fflush(stdout);
+
 
 	free(saludo);
 	free(buffer);
@@ -540,15 +546,21 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 	uint8_t* buffer = malloc(size);
 	size_t offset = 0;
 
-	recv(fd_conexion, buffer, (sizeof(char[20])*4+sizeof(long)), MSG_WAITALL);
+	int RECV = recv(fd_conexion, buffer, (sizeof(char[20])*4+sizeof(long)), MSG_WAITALL);
+	if (RECV == -1) {
+    	printf("Error en recv: %s\n", strerror(errno));
+	}
+
+fflush(stdout);
 
 	char headerEsperado[20] = "handshake";
 	char header[20];
-	memcpy(header, buffer + offset, sizeof(char[20]));
-	offset += sizeof(char[20]);	
+	memcpy(header, buffer + offset, 20 * sizeof(char));
+	offset += 20 * sizeof(char);	
 
 	if(strncmp(header, headerEsperado, sizeof(header)) == 0){
 
+			printf("header bien"); fflush(stdout);
 		handshake* saludo = malloc(sizeof(handshake));
 
 		memcpy(saludo->identificador, buffer + offset, sizeof(char[20]));
@@ -566,6 +578,7 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 		free(buffer);
 
 		if(strcmp(saludo->version, version) == 0){
+			printf("handshaeke recibido"); fflush(stdout);
 			int valor = 1;
 			send(fd_conexion, &valor, sizeof(int), 0); //* Todo joya
 			return saludo;
@@ -573,15 +586,18 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 		else{
 			int valor = -1;
 			send(fd_conexion, &valor, sizeof(int), 0); //!No se esta en la misma version, ERROR:-1
-			printf("no coincide la version");
+			printf("no coincide la version"); fflush(stdout);
 			return NULL;
 		}
 	}
 
 	else{
 		int valor = 0;
+		printf(" y socket: %d\n", fd_conexion);
+fflush(stdout);
+		printf("el error aca"); fflush(stdout);
 		send(fd_conexion, &valor, sizeof(int), 0); //!No se mando handshake, ERROR:0
-		printf("no se mando el handshake");
+		printf("no se mando el handshake"); fflush(stdout);
 		free(buffer);
 		return NULL;
 	}

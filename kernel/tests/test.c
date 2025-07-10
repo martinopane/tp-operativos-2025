@@ -107,8 +107,8 @@ void imprimir_proceso(Proceso* p) {
 int main(){
     t_log* logger = log_create("log.log", "TEST", true, LOG_LEVEL_TRACE);
 
-    protocoloNew = "FIFO";
-    protocoloReady = "SJF";
+    protocoloNew = "PMCP";
+    protocoloReady = "FIFO";
     alfaRafaga = 0.5;
     rafagaEstimadaInicial = 1;
 
@@ -201,6 +201,7 @@ int main(){
 
     pthread_t hiloLargoPlazoExit;
     pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
+    //hola
 
     // while(1){
     //     sem_wait(&semaforoColaReady);
@@ -209,7 +210,7 @@ int main(){
     //     sem_post(&mutexReady);
     //     log_trace(logger, "PID: %d", pcbMostrar.PID);
     // }
-    log_destroy(logger);
+    //log_destroy(logger);
     while(1){}
 
 }

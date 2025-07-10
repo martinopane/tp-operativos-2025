@@ -80,6 +80,9 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
 void enviar_pid_pc_motivo(int socket, int pid, int pc, const char* motivo) {
     char buffer[28];
     int offset = 0;
+    printf("Valor de recvPID: %d\n", pid);
+fflush(stdout);
+
 
     memcpy(buffer + offset, &pid, sizeof(int));
     offset += sizeof(int);

@@ -5,17 +5,29 @@ MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     send(socketDispatch,&pcb->PID,sizeof(pcb->PID),0);
     send(socketDispatch,&pcb->PC,sizeof(pcb->PC),0);
 
+    char buffer[28];
+    int cantBytes = recv(socketDispatch, buffer, sizeof(buffer), 0);
+
+    if (cantBytes <= 0) {
+        perror("Error en recv");
+        exit(1);
+    }
+
+    int offset = 0;
     int recvPID;
-    recv(socketDispatch,&recvPID,sizeof(pcb->PID),0);
+    memcpy(&recvPID, buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
     int recvPC;
-    recv(socketDispatch,&recvPC,sizeof(pcb->PC),0);
+    memcpy(&recvPC, buffer + offset, sizeof(int));
+    offset += sizeof(int);
 
-    char motivo[20];
-    recv(socketDispatch,motivo,sizeof(char[20]),0);
+    char* motivo = malloc(20 * sizeof(char));
+    memcpy(motivo, buffer + offset, 20);
 
     if(pcb->PID != recvPID)
     {
+
         t_log* logger = log_create("kernel.log","logErrorCPU",1,LOG_LEVEL_ERROR);
         log_error(logger,"Los PID no coinciden");
         log_destroy(logger);
@@ -94,6 +106,12 @@ void init_proc(Proceso* proceso){
 
 }
 
+Proceso* recibirParametrosINIT_PROC(int socket){
+    Proceso* p = malloc(sizeof(Proceso));
+    recivir_proceso(socket, p);
+    return p;
+}
+
 datosSyscallIO recibirParametrosIO(int socket){
     uint32_t tamanioNombreIO;
     recv(socket,&tamanioNombreIO,sizeof(uint32_t),0);
@@ -102,16 +120,6 @@ datosSyscallIO recibirParametrosIO(int socket){
     recv(socket,&(datosIO.peticion->tiempo_uso_IO),sizeof(uint32_t),0);
 
     return datosIO;
-}
-
-Proceso* recibirParametrosINIT_PROC(int socket){
-    
-    Proceso* proceso = malloc(sizeof(Proceso));
-
-    recivir_proceso(socket, proceso);
-
-    return proceso;
-
 }
 
 void DUMP_MEMORY(PCB* pcb){
