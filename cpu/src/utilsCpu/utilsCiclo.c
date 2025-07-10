@@ -184,18 +184,15 @@ void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, cons
     }
 
     enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "INIT_PROC");
-
     Proceso* proc = malloc(sizeof(Proceso));
-    proc->path = strdup(archivo);
-    proc->tamanio = tamanio;
+    proc -> path = strdup(archivo);
+    printf("el path del proceso es %s\n", proc->path);
+    proc -> tamanio = tamanio;
+    uint32_t bytes = 0;
+    void* aMandar = serializar_proceso(proc,&bytes);
+    send(socket_kernel_dispatch,aMandar,bytes,0);
+    free(aMandar);
 
-    uint32_t bytes;
-    void* stream = serializar_proceso(proc, &bytes);  // función ya definida en tu código
-
-    send(socket_kernel_dispatch, &bytes, sizeof(int), 0);
-    send(socket_kernel_dispatch, stream, bytes, 0);
-
-    free(stream);
     destruir_proceso(proc);  // liberás path y el struct
 }
 

@@ -136,16 +136,17 @@ void recivir_proceso(int socket, Proceso* proceso){
 	uint32_t largoPath;
     recv(socket,&largoPath,sizeof(uint32_t),0);
     void* buffer = malloc(largoPath + sizeof(int) + sizeof(long));
-    recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
+    int bytesrecibidos = recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
+	printf("bytes recibidos: %d\n" , bytesrecibidos);
     proceso = deserializar_proceso(buffer, largoPath);
 	free(buffer);
 }
 
 void* serializar_proceso(Proceso* p, uint32_t* bytes) {
     uint32_t path_len = strlen(p->path) + 1;  // incluye '\0'
-
-    *bytes = sizeof(uint32_t) + path_len + sizeof(long) + sizeof(int);
-
+	printf("el path_len en serializar es: %d\n", path_len);    
+	*bytes = sizeof(uint32_t) + path_len + sizeof(long) + sizeof(int);
+	
     void* buffer = malloc(*bytes);
     int offset = 0;
 
@@ -177,6 +178,7 @@ Proceso* deserializar_proceso(void* buffer,uint32_t path_len) {
     memcpy(p->path, buffer + offset, path_len);
     offset += path_len;
 
+	printf("el path del proceso es %s\n", p->path); fflush(stdout);
     memcpy(&p->tamanio, buffer + offset, sizeof(long));
     offset += sizeof(long);
 

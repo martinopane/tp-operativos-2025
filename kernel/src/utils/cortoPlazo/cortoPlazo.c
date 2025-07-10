@@ -32,6 +32,7 @@ void* planificaionCortoPlazo(void* arg){
             mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
         } 
         
+        printf("motivo recibido: %s\n ", mandarCPU.motivo); fflush(stdout);
 
         if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
@@ -66,6 +67,7 @@ void* planificaionCortoPlazo(void* arg){
             iniciarProceso = false;
         }
         else if(strcmp(mandarCPU.motivo, "INIT_PROC") == 0){
+            syscallRecibida(mandarCPU.pcb, "INIT_PROC");
             Proceso* procesoAIniciar = recibirParametrosINIT_PROC(socketDispatch);
             init_proc(procesoAIniciar);
             pcbDeque = mandarCPU.pcb;
@@ -78,6 +80,9 @@ void* planificaionCortoPlazo(void* arg){
             DUMP_MEMORY(mandarCPU.pcb);
 
             iniciarProceso = false;
+        }
+        else {
+            printf("Motivo no valido"); fflush (stdout);
         }
         
     }
