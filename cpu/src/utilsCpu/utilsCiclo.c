@@ -136,8 +136,8 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
     memcpy(resultado, entrada->contenido + offset, cantidad);
     resultado[cantidad] = '\0';
 
-    log_info(loggerCpu, "CACHE READ - PID %d - Dirección lógica %d → Valor: %s",
-             pid, direccion_logica, resultado);
+    log_info(loggerCpu, "CACHE READ - PID %d - Dirección fisica %d → Valor: %s",
+             pid, direccion_fisica, resultado);
 
     free(resultado);
 }

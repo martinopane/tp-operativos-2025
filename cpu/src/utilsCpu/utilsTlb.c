@@ -35,29 +35,24 @@ int consultar_tlb(int pid, int pagina) {
     return -1;  // MISS
 }
 
-int obtener_frame(int pid, int pagina) {
-    // Primero consultamos a Memoria
-    uint32_t op_code = TRADUCIR_PAGINA;  // Definí este código, por ejemplo: #define TRADUCIR_PAGINA 50
+int obtener_frame(int pid, int direccion_logica) {
+    uint32_t op_code = TRADUCIR_PAGINA;
 
-    // Enviamos op_code
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
-
-    // Enviamos PID y página
     send(conexionMemoria, &pid, sizeof(int), 0);
-    send(conexionMemoria, &pagina, sizeof(int), 0);
+    send(conexionMemoria, &direccion_logica, sizeof(int), 0);
 
-    // Recibimos el frame
     int frame;
     if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
         log_error(loggerCpu, "Fallo al recibir frame desde Memoria");
         return -1;
     }
 
-    log_info(loggerCpu, "PID %d - Página %d traducida por Memoria → Frame %d", pid, pagina, frame);
+    log_info(loggerCpu, "PID %d - Dirección lógica %d traducida → Frame %d", pid, direccion_logica, frame);
 
-    // Si la TLB está habilitada (cant_entradas_tlb > 0)
     if (entradas_tlb > 0) {
-        agregar_a_tlb(pid, pagina, frame);  // ya implementada antes
+        int pagina = direccion_logica / tam_pagina;
+        agregar_a_tlb(pid, pagina, frame);
     }
 
     return frame;
@@ -121,26 +116,30 @@ void vaciar_tlb() {
 }
 
 int traducir_direccion_logica_cpu(int pid, int direccion_logica) {
-    int offset = direccion_logica % tam_pagina;
-    int pagina = direccion_logica / tam_pagina;
+    int offset = direccion_logica % tam_pagina;        // el offset se calcula localmente
+    int pagina = direccion_logica / tam_pagina;        // solo para TLB
+    int marco;
 
-    log_info(loggerCpu, "PID %d - Traducción lógica: Dirección %d → Página %d, Offset %d", 
+    log_info(loggerCpu, "PID %d - Traducción lógica: Dirección %d → Página %d, Offset %d",
              pid, direccion_logica, pagina, offset);
 
-    int marco = consultar_tlb(pid, pagina);
+    // Paso 1: Consultar TLB
+    marco = consultar_tlb(pid, pagina);
 
+    // Paso 2: TLB Miss → consultamos a Memoria
     if (marco == -1) {
-        // TLB Miss: se consulta a Memoria
-        marco = obtener_frame(pid, pagina);  // función que ya tenés implementada
+        marco = obtener_frame(pid, direccion_logica);  // ahora se manda la dirección lógica entera
         if (marco == -1) {
-            log_error(loggerCpu, "Falló traducción en Memoria para PID %d, página %d", pid, pagina);
+            log_error(loggerCpu, "Fallo en la traducción para PID %d", pid);
             return -1;
         }
+        // Si no hay TLB, igual se sigue sin agregar nada
     }
 
+    // Paso 3: Combinar marco con offset
     int direccion_fisica = marco * tam_pagina + offset;
-    log_info(loggerCpu, "PID %d - Dirección física resultante: %d", pid, direccion_fisica);
 
+    log_info(loggerCpu, "PID %d - Dirección física resultante: %d", pid, direccion_fisica);
     return direccion_fisica;
 }
 
@@ -148,4 +147,16 @@ uint64_t obtener_timestamp() {
     struct timeval tv;
     gettimeofday(&tv, NULL);
     return (uint64_t)tv.tv_sec * 1000000 + tv.tv_usec; // microsegundos
+}
+
+void obtener_tamanio_pagina_desde_memoria() {
+    uint32_t op_code = PEDIR_TAMANIO_PAGINA;
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+
+    if (recv(conexionMemoria, &tam_pagina, sizeof(uint32_t), 0) <= 0) {
+        log_error(loggerCpu, "No se pudo recibir el tamaño de página desde Memoria.");
+        exit(EXIT_FAILURE);
+    }
+
+    log_info(loggerCpu, "Tamaño de página recibido desde Memoria: %d bytes", tam_pagina);
 }

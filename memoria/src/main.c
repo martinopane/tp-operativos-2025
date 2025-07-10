@@ -10,7 +10,7 @@ int cant_paginas;
 int ENTRADAS_POR_TABLA;
 int cantidad_niveles;
 t_log* loggerMemoria;
-t_dictionary* offsetSwap; //Tiene de key los PID y de value el offset en archivo swap
+t_dictionary* offsetSwap; 
 
 int main(void) {
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);

@@ -9,6 +9,7 @@
 #define ESPERAR_PROCESO 4
 #define READ 2
 #define WRITE 3
+#define PEDIR_TAMANIO_PAGINA 5
 #define TRADUCIR_PAGINA 50
 
 extern t_dictionary* tablaProcesos;

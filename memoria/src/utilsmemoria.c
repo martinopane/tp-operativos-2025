@@ -42,6 +42,12 @@ void* atender_cpu(void* args) {
             case ESPERAR_PROCESO:
                 log_info(loggerMemoria, "CPU listo y esperando proceso.");
                 break;
+            case PEDIR_TAMANIO_PAGINA: {
+                send(cliente_fd, &tam_pagina, sizeof(uint32_t), 0);
+                log_info(loggerMemoria, "Se envió a CPU el tamaño de página: %d", tam_pagina);
+                break;
+            }
+
             case PEDIR_INSTRUCCION: {
                 uint32_t size;
                 if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
@@ -153,23 +159,21 @@ void* atender_cpu(void* args) {
                 break;
             }
             case TRADUCIR_PAGINA: {
-                int pid, pagina;
+                int pid, direccion_logica;
 
-                // Recibir PID
                 if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
+                if (recv(cliente_fd, &direccion_logica, sizeof(int), 0) <= 0) break;
 
-                // Recibir número de página
-                if (recv(cliente_fd, &pagina, sizeof(int), 0) <= 0) break;
+                log_info(loggerMemoria, "CPU pidió traducción: PID %d - Dirección lógica %d", pid, direccion_logica);
 
-                log_info(loggerMemoria, "CPU pidió traducción: PID %d - Página %d", pid, pagina);
+                int pagina = direccion_logica / tam_pagina;
 
-                // Buscar el marco
-                int marco = buscar_frame_en_tablas(pid, pagina);  // 🔽 Implementamos ahora
+                int marco = buscar_frame_en_tablas(pid, pagina);
 
                 send(cliente_fd, &marco, sizeof(int), 0);
-
                 break;
             }
+
 
             default:
                 log_warning(loggerMemoria, "Código desconocido: %d", cod_op);

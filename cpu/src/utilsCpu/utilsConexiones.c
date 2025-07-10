@@ -29,7 +29,8 @@ void *conectar_cpu_memoria(void *arg){
             printf("Error exception: Error desconocido a la hora de mandar el handshake\n");
             break;
     }
-    uint32_t cod_op = ESPERAR_PROCESO;  // Por ejemplo, definí esto como 100 o similar
+    obtener_tamanio_pagina_desde_memoria();
+    uint32_t cod_op = ESPERAR_PROCESO; 
     send(conexionMemoria, &cod_op, sizeof(uint32_t), 0);
 
 

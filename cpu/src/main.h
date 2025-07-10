@@ -5,6 +5,7 @@
 #define READ 2
 #define WRITE 3
 #define ESPERAR_PROCESO 4
+#define PEDIR_TAMANIO_PAGINA 5
 #define ver "v1.0"
 
 #include <stdio.h>
