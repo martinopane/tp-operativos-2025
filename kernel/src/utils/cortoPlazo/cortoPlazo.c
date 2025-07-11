@@ -57,6 +57,7 @@ void* planificaionCortoPlazo(void* arg){
             iniciarProceso = false;
         }
         else if(strcmp(mandarCPU.motivo, "IO") == 0){
+
             syscallRecibida(mandarCPU.pcb, "IO");
             calculoEstimadoRafaga(mandarCPU.pcb);
 
@@ -93,19 +94,20 @@ void* hiloInterrupt(void* arg){
 
     ListaInterrupt* aInterrumpir = listaDeInterrupt;
     while(1){
-        sem_wait(&mutexInterrupt);
+        //sem_wait(&mutexInterrupt);
         aInterrumpir = aInterrumpir->sig;
         if(aInterrumpir->datosInterrupt->inProcess){
 
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
             if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
+                printf("Va a mandar msj Interrufp"); fflush(stdout);
                 uint32_t mensajeInterrumpir = 100;
                 send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
             }
             sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
         }
-        sem_post(&mutexInterrupt);
+        //sem_post(&mutexInterrupt);
     }
 }

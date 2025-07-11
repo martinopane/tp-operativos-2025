@@ -127,7 +127,7 @@ Proceso* recibirParametrosINIT_PROC(int socket){
     }
     printf("el tamanio es: %d\n" , size);
 
-    void* buffer = malloc(size);
+    void* buffer = malloc(size + sizeof(int) + sizeof(long));
     if (recv(socket, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {  
         free(buffer);
         close(socket);
@@ -147,6 +147,7 @@ datosSyscallIO recibirParametrosIO(int socket, PCB* pcb){
     datosSyscallIO datosIO;
     datosIO.peticion = malloc(sizeof(t_info_IO));
     recv(socket,&(datosIO.nombreIO),tamanioNombreIO,0);
+    printf(datosIO.nombreIO);fflush(stdout);
     recv(socket,&(datosIO.peticion->tiempo_uso_IO),sizeof(uint32_t),0);
     datosIO.peticion->pcb = pcb;
 

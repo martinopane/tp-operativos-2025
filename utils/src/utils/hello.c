@@ -518,8 +518,9 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
     strncpy(saludo->version, version, sizeof(saludo->version) - 1); 
 	saludo->timestamp=0; //?Se usa para test
 
-	size_t size = sizeof(char[20]) * 4 + sizeof(long); //Tamaño de cada cosa de la struct y el header
-	uint8_t* buffer = malloc(size);
+	size_t size = (sizeof(char) * 20) * 4 + sizeof(long); //Tamaño de cada cosa de la struct y el header
+	uint8_t* buffer = NULL;
+	buffer = malloc(size);
 	size_t offset = 0;
 	char header[20] = "handshake";
 
@@ -529,14 +530,8 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 	memcpy(buffer + offset, &saludo->version, sizeof(char[20]));  offset += sizeof(char[20]);
 	memcpy(buffer + offset, &saludo->timestamp, sizeof(long));  offset += sizeof(long);
 
-	int RECV = send(fd_conexion, buffer, size, 0);
-	printf("Cantidad de bytes send: %d\n", RECV);
-	fflush(stdout);
-	int cantBytes = recv(fd_conexion, &confirmacion, sizeof(int), MSG_WAITALL);
-	printf("Cantidad de bytes: %d\n", cantBytes);
-	printf(" y socket: %d\n", fd_conexion);
-fflush(stdout);
-
+	send(fd_conexion, buffer, size, 0);
+	recv(fd_conexion, &confirmacion, sizeof(int), MSG_WAITALL);
 
 	free(saludo);
 	free(buffer);

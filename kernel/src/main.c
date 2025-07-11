@@ -49,13 +49,7 @@ int main(int argc, char *argv[]){
             sem_init(&semaforoColaRecienIngresados, 0, 0);
             sem_init(&mutexRecienIngresados, 0, 1);
         }
-        printf("PMCP"); fflush(stdout);
-        if(strcmp(protocoloReady, "SJF") == 0){
-
-            //** hacer largo plazo entrada
-            pthread_t hiloDesalojo;
-            pthread_create(&hiloDesalojo,NULL,hiloInterrupt,NULL);
-        }
+        
 
     //** hacer largo plazo entrada
         pthread_t hiloIO;

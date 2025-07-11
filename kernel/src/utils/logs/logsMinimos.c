@@ -13,7 +13,9 @@ void creacionDeProceso(Proceso proceso){
 
     t_log* log = log_create("kernel.log","loggerCrearProceso",1,logLevel);
 
+    log_trace(log,"1er log");
     log_trace(log,"## (%d) Se crea el proceso - Estado: NEW", proceso.PID);
+    log_trace(log,"2do log");
 
     log_destroy(log);
 }

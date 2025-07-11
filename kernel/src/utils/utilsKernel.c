@@ -107,7 +107,7 @@ void* funcion_servidorCPU(void* arg){
                 continue; 
             }
 
-            Interrupt* interrupt = malloc(sizeof(interrupt));
+            Interrupt* interrupt = malloc(sizeof(Interrupt));
             interrupt -> inProcess = false;
             interrupt -> socketInterrupt = clienteInterrupt_fd;
 

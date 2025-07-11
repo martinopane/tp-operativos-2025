@@ -130,7 +130,7 @@ void* planificacionLargoPlazoLiberar(void* arg){
 void mandarPCBALiberar(char* IP, char* PUERTO,int PID){
 
     int socket = crear_conexion(IP,PUERTO);
-    int respuesta = mandarHandshake("Kernel","Emisor", ver,socket);
+    int respuesta = mandarHandshake("KERNEL","Emisor", ver,socket);
     if(respuesta != 1){
         t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
         log_error(logger,"Algo malio sal al intentar liberar el PCB");
