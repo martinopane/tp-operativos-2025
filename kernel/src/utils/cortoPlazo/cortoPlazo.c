@@ -22,7 +22,7 @@ void* planificaionCortoPlazo(void* arg){
             cambioDeEstado(pcbDeque,EXEC);
             temporal_resume(pcbDeque->tiempoEjecucionCPU);
         }
-            
+
         if (strcmp(protocoloReady, "SRT") == 0) { //? Deberiamos discriminar o estaria bueno q sean el mismo?
         
             mandarCPU = mandarACPUInterrupt(pcbDeque,socketDispatch,datosInterrupt); 
@@ -31,7 +31,6 @@ void* planificaionCortoPlazo(void* arg){
         
             mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
         } 
-        
         printf("motivo recibido: %s\n ", mandarCPU.motivo); fflush(stdout);
 
         if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
@@ -61,7 +60,7 @@ void* planificaionCortoPlazo(void* arg){
             syscallRecibida(mandarCPU.pcb, "IO");
             calculoEstimadoRafaga(mandarCPU.pcb);
 
-            datosSyscallIO datosIO=recibirParametrosIO();
+            datosSyscallIO datosIO=recibirParametrosIO(socketDispatch, mandarCPU.pcb);
             INTERRUPCION_IO(datosIO);
             //Ejecutar IO
             iniciarProceso = false;

@@ -20,6 +20,9 @@ void creacionDeProceso(Proceso proceso){
 
 void cambioDeEstado(PCB* pcb, estado proxEstado){
 
+    printf("El estado actual antes de cambiar: "); fflush(stdout);
+    printf(nombre_estado(pcb->estadoActual));fflush(stdout);
+
     temporal_stop(pcb->MT[pcb->estadoActual]);
 
     t_log* log = log_create("kernel.log","loggerCambioEstado",1,logLevel);
@@ -74,7 +77,7 @@ void mostrarMetricasDeEstado(t_log* logger,PCB* pcb){
 
     log_trace(logger, "Metricas de estado de PID: %d\n", pcb->PID);
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 8; i++) {
             log_trace(logger, "Veces que entro a %s: %d", nombre_estado(i), pcb->ME[i]);
             log_trace(logger, "Tiempo en %s: %" PRId64 "\n", nombre_estado(i), temporal_gettime(pcb->MT[i]));
         }

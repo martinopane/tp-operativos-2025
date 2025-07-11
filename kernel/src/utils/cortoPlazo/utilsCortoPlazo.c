@@ -43,6 +43,9 @@ MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     strcpy(mandarACpu.motivo,motivo);
     mandarACpu.pcb=pcb;
     
+        printf("El estado actual antes de cambiar: "); fflush(stdout);
+    printf(nombre_estado(pcb->estadoActual));fflush(stdout);
+
     return mandarACpu;
 }
 
@@ -90,11 +93,9 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 void init_proc(Proceso* proceso){
 
     const char* prefijo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/";
-    size_t nuevo_len = strlen(prefijo) + strlen(proceso->path) + 1; // +1 para '\0'
-    char* nuevo_path = malloc(nuevo_len);
-    strcpy(nuevo_path, prefijo);
-    strcat(nuevo_path, proceso->path);
-    proceso->path = nuevo_path;
+    char* path_original = strdup(proceso->path);  // Copia segura
+    asprintf(&proceso->path, "%s%s", prefijo, path_original);
+
 
     proceso->PID = contadorPID;
     contadorPID++;
@@ -140,12 +141,14 @@ Proceso* recibirParametrosINIT_PROC(int socket){
     return p;
 }
 
-datosSyscallIO recibirParametrosIO(int socket){
+datosSyscallIO recibirParametrosIO(int socket, PCB* pcb){
     uint32_t tamanioNombreIO;
     recv(socket,&tamanioNombreIO,sizeof(uint32_t),0);
     datosSyscallIO datosIO;
+    datosIO.peticion = malloc(sizeof(t_info_IO));
     recv(socket,&(datosIO.nombreIO),tamanioNombreIO,0);
     recv(socket,&(datosIO.peticion->tiempo_uso_IO),sizeof(uint32_t),0);
+    datosIO.peticion->pcb = pcb;
 
     return datosIO;
 }

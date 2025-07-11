@@ -168,7 +168,7 @@ PCB* inicializarPCB(int estimacionInicial, Proceso* proceso){
     pcbActual->PC=0;
     pcbActual->rafagaEstimada = estimacionInicial;
 
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 8; i++) {
         pcbActual->MT[i] = temporal_create();
         temporal_stop(pcbActual->MT[i]);
         pcbActual->ME[i] = 0;
@@ -187,7 +187,7 @@ PCB* inicializarPCB(int estimacionInicial, Proceso* proceso){
 
 void freePCB(PCB* pcb) {
 
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 8; i++) {
         if (pcb->MT[i] != NULL) {
             temporal_destroy(pcb->MT[i]);
             pcb->MT[i] = NULL;

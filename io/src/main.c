@@ -3,11 +3,11 @@
 
 int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argumentos como tal ej
 {   
-    if (argc < 2)
-    {   
-        printf("Se ingresaron menos argumentos que los esperados\n");
-        return EXIT_FAILURE;
-    }
+    // if (argc < 2)
+    // {   
+    //     printf("Se ingresaron menos argumentos que los esperados\n");
+    //     return EXIT_FAILURE;
+    // }
     
     t_config *config = config_create("io.config");
     if (!config) {
@@ -15,8 +15,8 @@ int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argume
         return EXIT_FAILURE;
         }
     
-    char *nombreDispIO=argv[1];
-    char *nombreLog=string_from_format("%s.log",argv[1]); //para que sea un .log
+    char *nombreDispIO="DISCO";//argv[1];
+    char *nombreLog="DISCO.log";//string_from_format("%s.log",argv[1]); //para que sea un .log
     t_log *logger = log_create(nombreLog,"crearlogger" ,1,LOG_LEVEL_INFO);
     
     log_info(logger, "Iniciando dispositivo de IO: %s", nombreDispIO);

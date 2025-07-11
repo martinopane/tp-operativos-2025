@@ -126,8 +126,8 @@ const char* nombre_estado(estado est);
 typedef struct {
     int PID;
     int PC;
-    t_temporal* MT[6];
-    int ME[6];
+    t_temporal* MT[8];
+    int ME[8];
     estado estadoActual;
     float rafagaEstimada;
     Proceso* proceso;
