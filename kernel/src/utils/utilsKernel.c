@@ -201,7 +201,7 @@ void freePCB(PCB* pcb) {
 
     if (pcb->proceso != NULL) {
         if (pcb->proceso->path != NULL) {
-            free(pcb->proceso->path);
+            //free(pcb->proceso->path);
             pcb->proceso->path = NULL;
         }
         free(pcb->proceso);

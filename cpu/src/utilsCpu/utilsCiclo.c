@@ -27,6 +27,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         } 
         else if (strncmp(instruccion, "IO", 2) == 0) {
             terminar = true;
+            pc++;
             manejar_syscall_io(socket_kernel_dispatch, pid, pc, instruccion);
         } 
         else if (strncmp(instruccion, "GOTO", 4) == 0) {
@@ -34,6 +35,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         } 
         else if (strncmp(instruccion, "INIT_PROC", 9) == 0) {
             terminar = true;
+            pc++;
             manejar_syscall_init_proc(socket_kernel_dispatch, pid, pc, instruccion);
         } 
         else if (strncmp(instruccion, "DUMP_MEMORY", 11) == 0) {

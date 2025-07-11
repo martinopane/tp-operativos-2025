@@ -211,7 +211,6 @@ void* atender_kernel(void* args) {
     }
 
     log_info(loggerMemoria, "Kernel conectado - Tipo: %s", saludo->conexionType);
-    free(saludo);
 
     // ------------------------------
     // CASO 1: Proceso nuevo (bidireccional)
@@ -223,7 +222,7 @@ void* atender_kernel(void* args) {
             return NULL;
         }
 
-        void* buffer = malloc(size);
+        void* buffer = malloc(size + sizeof(int) + sizeof(long));
         if (recv(cliente_fd, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {
             log_error(loggerMemoria, "Error al recibir el Proceso serializado");
             free(buffer);

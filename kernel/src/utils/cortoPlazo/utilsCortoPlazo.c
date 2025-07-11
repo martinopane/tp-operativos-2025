@@ -89,6 +89,13 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
+    const char* prefijo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/";
+    size_t nuevo_len = strlen(prefijo) + strlen(proceso->path) + 1; // +1 para '\0'
+    char* nuevo_path = malloc(nuevo_len);
+    strcpy(nuevo_path, prefijo);
+    strcat(nuevo_path, proceso->path);
+    proceso->path = nuevo_path;
+
     proceso->PID = contadorPID;
     contadorPID++;
     creacionDeProceso(*proceso);
