@@ -21,7 +21,7 @@ int consultar_tlb(int pid, int pagina) {
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* entrada = list_get(tlb, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
-            log_info(loggerCpu, "TLB HIT - PID: %d - Página: %d → Marco: %d", pid, pagina, entrada->marco);
+            log_trace(loggerCpu, "TLB HIT - PID: %d - Página: %d", pid, pagina);
 
             if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
                 entrada->timestamp = obtener_timestamp(); // ✅ actualiza timestamp real
@@ -31,12 +31,14 @@ int consultar_tlb(int pid, int pagina) {
         }
     }
 
-    log_info(loggerCpu, "TLB MISS - PID: %d - Página: %d", pid, pagina);
+    log_trace(loggerCpu, "TLB MISS - PID: %d - Página: %d", pid, pagina);
     return -1;  // MISS
 }
 
 int obtener_frame(int pid, int direccion_logica) {
     uint32_t op_code = TRADUCIR_PAGINA;
+
+    int pagina = direccion_logica / tam_pagina;
 
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
     send(conexionMemoria, &pid, sizeof(int), 0);
@@ -48,10 +50,10 @@ int obtener_frame(int pid, int direccion_logica) {
         return -1;
     }
 
+    log_trace(loggerCpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, pagina, frame);
     log_info(loggerCpu, "PID %d - Dirección lógica %d traducida → Frame %d", pid, direccion_logica, frame);
 
     if (entradas_tlb > 0) {
-        int pagina = direccion_logica / tam_pagina;
         agregar_a_tlb(pid, pagina, frame);
     }
 

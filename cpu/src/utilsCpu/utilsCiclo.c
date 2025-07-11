@@ -12,7 +12,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             break;
         }
 
-        log_info(loggerCpu, "## PID: %d - FETCH - PC: %d", pid, pc);
+        log_trace(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
 
         char* instruccion = pedir_instruccion_a_memoria(pid, pc);
         log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pid, instruccion);
@@ -141,9 +141,8 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
     memcpy(resultado, entrada->contenido + offset, cantidad);
     resultado[cantidad] = '\0';
 
-    log_info(loggerCpu, "CACHE READ - PID %d - Dirección fisica %d → Valor: %s",
-             pid, direccion_fisica, resultado);
-
+    log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s",
+         pid, direccion_fisica, resultado);
     free(resultado);
 }
 
@@ -152,7 +151,7 @@ bool check_interrupt() {
     int resultado = recv(conexionKernelInterrupt, &cod_op, sizeof(uint32_t), MSG_DONTWAIT); // no bloquea
 
     if (resultado > 0 && cod_op == 100) { // 100: código de interrupción (definilo)
-        log_info(loggerCpu, "Interrupción recibida desde Kernel.");
+        log_trace(loggerCpu, "## Llega interrupción al puerto Interrupt");
         return true;
     }
 

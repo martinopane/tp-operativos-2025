@@ -97,7 +97,7 @@ void agregar_a_cache(int pid, int pagina, int marco, bool modificado) {
         reemplazar_entrada_cache(nueva);  
     }
 
-    log_info(loggerCpu, "CACHE AGREGAR - PID: %d - Página: %d - Marco: %d - Modificado: %d", pid, pagina, marco, modificado);
+    log_trace(loggerCpu, "CACHE ADD - PID: %d - Página: %d", pid, pagina);
 }
 
 entrada_cache* consultar_cache(int pid, int pagina) {
@@ -107,12 +107,12 @@ entrada_cache* consultar_cache(int pid, int pagina) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
             entrada->bit_uso = true;
-            log_info(loggerCpu, "CACHE HIT - PID: %d - Página: %d", pid, pagina);
+            log_trace(loggerCpu, "CACHE HIT - PID: %d - Página: %d", pid, pagina);
             return entrada;
         }
     }
 
-    log_info(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
+    log_trace(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
     return NULL;
 }
 
@@ -146,8 +146,8 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
     memcpy(entrada->contenido + offset, valor, longitud);
     entrada->bit_modificado = true;
     entrada->bit_uso = true;
-
-    log_info(loggerCpu, "CACHE WRITE - PID: %d - Página: %d - Offset: %d - Valor: %s", pid, pagina, offset, valor);
+    int direccion_fisica = entrada->pagina * tam_pagina + offset;
+    log_trace (loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",pid, direccion_fisica, valor);
 }
 
 void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
@@ -177,7 +177,7 @@ void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
     send(conexionMemoria, buffer, size, 0);
 
     free(buffer);
-
+    
     log_info(loggerCpu, "CACHE EVICT - Página enviada a Memoria: PID %d - Página %d - Dirección lógica %d", pid, pagina, direccion_logica);
 }
 

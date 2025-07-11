@@ -65,7 +65,7 @@ void* atender_cpu(void* args) {
                 log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
-
+                log_trace(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 uint32_t tam = strlen(instruccion) + 1;
             
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
@@ -107,7 +107,7 @@ void* atender_cpu(void* args) {
 
                 send(cliente_fd, &pedido.cantidad, sizeof(uint32_t), 0);
                 send(cliente_fd, datos, pedido.cantidad, 0);
-
+                log_trace(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pedido.pid, pedido.direccion_fisica, pedido.cantidad);
                 free(datos);
                 break;
             }
@@ -152,8 +152,7 @@ void* atender_cpu(void* args) {
 
                 memcpy(memoria + direccion_fisica, valor, longitud);
 
-                log_info(loggerMemoria, "WRITE exitoso - PID %d - Dirección física: %d - Valor: %s",
-                        pid, direccion_fisica, valor);
+                log_trace(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
 
                 free(valor);
                 break;
@@ -171,6 +170,13 @@ void* atender_cpu(void* args) {
                 int marco = buscar_frame_en_tablas(pid, pagina);
 
                 send(cliente_fd, &marco, sizeof(int), 0);
+                break;
+            }
+            case DUMP_MEMORY: {
+                int pid;
+                if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
+
+                hacer_memory_dump(pid);
                 break;
             }
 
@@ -210,7 +216,7 @@ void* atender_kernel(void* args) {
         return NULL;
     }
 
-    log_info(loggerMemoria, "Kernel conectado - Tipo: %s", saludo->conexionType);
+    log_trace(loggerMemoria, "## Kernel Conectado - FD del socket: %d", cliente_fd);
 
     // ------------------------------
     // CASO 1: Proceso nuevo (bidireccional)
@@ -232,7 +238,7 @@ void* atender_kernel(void* args) {
 
         Proceso* proceso = deserializar_proceso(buffer,size);
         free(buffer);
-        //log_info(loggerMemoria, "Proceso recibido - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
+        //log_info(loggerMemoria, "Proceso creado - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
         // Calcular páginas necesarias
         t_config* configMemoria = iniciar_config("memoria.config");
@@ -440,12 +446,12 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     dictionary_put(tablaProcesos, clave, proceso);
     free(clave);
 
-    log_info(loggerMemoria, "Proceso %d cargado en memoria con paginación de %d niveles", pid, cantidad_niveles);
+    log_trace(loggerMemoria, "Pid: %d - Proceso Creado - Tamaño %d", pid, tamanio);
 }
 
 void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso) {
     Metricas* m = proceso->metricas;
-    log_info(loggerMemoria,
+    log_trace(loggerMemoria,
         "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
         proceso->pid,
         m->accesos_tabla_paginas,
@@ -767,4 +773,57 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
     }
 
     return tabla;
+}
+
+void hacer_memory_dump(int pid) {
+    char* clave = string_itoa(pid);
+    ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+    free(clave);
+
+    if (!proceso) {
+        log_warning(loggerMemoria, "DUMP - Proceso %d no encontrado", pid);
+        return;
+    }
+
+    char* path_base = config_get_string_value(configMemoria, "PATH_DUMP");
+    time_t timestamp = time(NULL);
+
+    char nombre_archivo[256];
+    snprintf(nombre_archivo, sizeof(nombre_archivo), "%s/%d-%ld.dmp", path_base, pid, timestamp);
+
+    FILE* archivo = fopen(nombre_archivo, "wb");
+    if (!archivo) {
+        log_error(loggerMemoria, "No se pudo crear archivo de dump: %s", nombre_archivo);
+        return;
+    }
+
+    int escrito = 0;
+    int paginas_total = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
+
+    for (int i = 0; i < list_size(proceso->tabla_1er_nivel); i++) {
+        EntradaNivel* nivel = list_get(proceso->tabla_1er_nivel, i);
+
+        for (int j = 0; j < list_size(nivel->siguiente_nivel); j++) {
+            EntradaFinal* entrada = list_get(nivel->siguiente_nivel, j);
+
+            if (entrada->presente) {
+                void* datos = memoria + (entrada->nro_frame * tam_pagina);
+                fwrite(datos, 1, tam_pagina, archivo);
+                escrito += tam_pagina;
+            }
+        }
+    }
+
+    // Rellenar si faltan bytes
+    int faltante = proceso->tamanio - escrito;
+    if (faltante > 0) {
+        char* ceros = calloc(1, faltante);
+        fwrite(ceros, 1, faltante, archivo);
+        free(ceros);
+    }
+
+    fclose(archivo);
+
+    log_info(loggerMemoria, "Dump de memoria escrito: %s", nombre_archivo);
+    log_trace(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid);
 }
