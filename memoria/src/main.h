@@ -22,6 +22,7 @@ extern int ENTRADAS_POR_TABLA;
 extern t_log* loggerMemoria;
 extern t_dictionary* offsetSwap;
 extern int cantidad_niveles;
+extern char* path_base;
 
 typedef struct {
     int accesos_tabla_paginas;
@@ -90,6 +91,7 @@ void asignar_valor_en_frame(int frame, void* valor); //TODO Deberia asignar el v
     @param listaDeFrames Lista con los frames donde se guardal los valores
     
 */
+void realizar_dump_memory(int pid);
 void des_suspension_de_proceso(ProcesoEnMemoria* proceso);
 void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int paginas_a_recuperar);
 uint32_t calcular_numero_pagina(int entrada_1er_nivel, int entrada_2do_nivel);

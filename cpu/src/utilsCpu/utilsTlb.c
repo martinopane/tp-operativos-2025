@@ -60,6 +60,21 @@ int obtener_frame(int pid, int direccion_logica) {
     return frame;
 }
 
+int obtener_frame_sin_tlb(int pid, int pagina) {
+    uint32_t op_code = TRADUCIR_PAGINA;
+    send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+    send(conexionMemoria, &pid, sizeof(int), 0);
+    send(conexionMemoria, &pagina, sizeof(int), 0);
+
+    int frame;
+    if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
+        log_error(loggerCpu, "Fallo al recibir frame desde Memoria");
+        return -1;
+    }
+
+    return frame;
+}
+
 void agregar_a_tlb(int pid, int pagina, int marco) {
     if (tlb == NULL) return;
 

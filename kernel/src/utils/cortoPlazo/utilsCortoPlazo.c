@@ -154,22 +154,51 @@ datosSyscallIO recibirParametrosIO(int socket, PCB* pcb){
     return datosIO;
 }
 
-void DUMP_MEMORY(PCB* pcb){
-
+void DUMP_MEMORY(PCB* pcb) {
     int conexionMemoria = crear_conexion(IPMemoria, puertoMemoria);
-    int confirmacion = mandarHandshake("Kernel","Bidireccional",ver,conexionMemoria);
+    int confirmacion = mandarHandshake("Kernel", "Dump_Memory", ver, conexionMemoria);
+    t_log* logger = log_create("kernel.log", "logDumpMemory", 1, LOG_LEVEL_INFO);
+    if (confirmacion != 1) {
+        log_error(logger, "Fallo el handshake con Memoria para DUMP_MEMORY");
+        close(conexionMemoria);
+        return;
+    }
 
+    // Enviar el PID del proceso
+    send(conexionMemoria, &pcb->PID, sizeof(int), 0);
     cambioDeEstado(pcb, BLOCK);
+    // Esperar confirmación "OK"
+    uint32_t len_ok;
+    if (recv(conexionMemoria, &len_ok, sizeof(uint32_t), 0) <= 0) {
+        log_error(logger, "Error al recibir tamaño de respuesta de Memoria (DUMP_MEMORY)");
+        close(conexionMemoria);
+        return;
+    }
 
-    send(conexionMemoria,&pcb->PID,sizeof(int),0);
-    
-    NodoMedianoPlazo *nodoMP=malloc(sizeof(NodoMedianoPlazo));
-    nodoMP->pcb=pcb;
-    sem_init(&(nodoMP->mutexBlocked),0,1);
-    nodoMP->tiempoBlocked=temporal_create();
+    char* respuesta = malloc(len_ok);
+    if (recv(conexionMemoria, respuesta, len_ok, 0) <= 0) {
+        log_error(logger, "Error al recibir respuesta de Memoria (DUMP_MEMORY)");
+        free(respuesta);
+        close(conexionMemoria);
+        return;
+    }
+
+    if (strcmp(respuesta, "OK") == 0) {
+        log_info(logger, "Memoria confirmó dump exitoso para PID %d", pcb->PID);
+    } else {
+        log_warning(logger, "Respuesta inesperada de Memoria en DUMP_MEMORY: %s", respuesta);
+    }
+
+    free(respuesta);
+    close(conexionMemoria);
+
+    NodoMedianoPlazo *nodoMP = malloc(sizeof(NodoMedianoPlazo));
+    nodoMP->pcb = pcb;
+    sem_init(&(nodoMP->mutexBlocked), 0, 1);
+    nodoMP->tiempoBlocked = temporal_create();
         
     sem_wait(&mutexBlocked);
-    list_add(listaBlocked,nodoMP);
+    list_add(listaBlocked, nodoMP);
     sem_post(&mutexBlocked);
     pthread_mutex_unlock(&elementosEnBlocked);
 }

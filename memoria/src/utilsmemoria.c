@@ -64,8 +64,8 @@ void* atender_cpu(void* args) {
 
                 log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
+                log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
-                log_trace(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 uint32_t tam = strlen(instruccion) + 1;
             
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
@@ -172,14 +172,6 @@ void* atender_cpu(void* args) {
                 send(cliente_fd, &marco, sizeof(int), 0);
                 break;
             }
-            case DUMP_MEMORY: {
-                int pid;
-                if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
-
-                hacer_memory_dump(pid);
-                break;
-            }
-
 
             default:
                 log_warning(loggerMemoria, "Código desconocido: %d", cod_op);
@@ -286,7 +278,27 @@ void* atender_kernel(void* args) {
         log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
 
         liberar_memoria(pid);
-    } 
+    }
+
+    // ------------------------------
+    // CASO 3: Dump_Memory
+
+    else if (strcmp(saludo->conexionType, "Dump_Memory") == 0) {
+        int pid;
+        if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
+            log_error(loggerMemoria, "Error al recibir PID para DUMP_MEMORY");
+            close(cliente_fd);
+            return NULL;
+        }
+
+        realizar_dump_memory(pid);
+
+        // Podés devolver una confirmación si querés
+        char* ok = "OK";
+        uint32_t len = strlen(ok) + 1;
+        send(cliente_fd, &len, sizeof(uint32_t), 0);
+        send(cliente_fd, ok, len, 0);
+    }
     // ------------------------------
     else {
         log_warning(loggerMemoria, "Tipo de conexión no reconocida: %s", saludo->conexionType);
@@ -775,7 +787,7 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
     return tabla;
 }
 
-void hacer_memory_dump(int pid) {
+void realizar_dump_memory(int pid) {
     char* clave = string_itoa(pid);
     ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
     free(clave);
@@ -785,7 +797,6 @@ void hacer_memory_dump(int pid) {
         return;
     }
 
-    char* path_base = config_get_string_value(configMemoria, "PATH_DUMP");
     time_t timestamp = time(NULL);
 
     char nombre_archivo[256];
@@ -797,8 +808,9 @@ void hacer_memory_dump(int pid) {
         return;
     }
 
-    int escrito = 0;
+    // Cantidad de páginas lógicas según el tamaño del proceso
     int paginas_total = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
+    int paginas_escritas = 0;
 
     for (int i = 0; i < list_size(proceso->tabla_1er_nivel); i++) {
         EntradaNivel* nivel = list_get(proceso->tabla_1er_nivel, i);
@@ -806,24 +818,26 @@ void hacer_memory_dump(int pid) {
         for (int j = 0; j < list_size(nivel->siguiente_nivel); j++) {
             EntradaFinal* entrada = list_get(nivel->siguiente_nivel, j);
 
+            if (paginas_escritas >= paginas_total) break;
+
             if (entrada->presente) {
                 void* datos = memoria + (entrada->nro_frame * tam_pagina);
                 fwrite(datos, 1, tam_pagina, archivo);
-                escrito += tam_pagina;
+            } else {
+                char* ceros = calloc(1, tam_pagina);
+                fwrite(ceros, 1, tam_pagina, archivo);
+                free(ceros);
             }
-        }
-    }
 
-    // Rellenar si faltan bytes
-    int faltante = proceso->tamanio - escrito;
-    if (faltante > 0) {
-        char* ceros = calloc(1, faltante);
-        fwrite(ceros, 1, faltante, archivo);
-        free(ceros);
+            paginas_escritas++;
+        }
+
+        if (paginas_escritas >= paginas_total) break;
     }
 
     fclose(archivo);
 
     log_info(loggerMemoria, "Dump de memoria escrito: %s", nombre_archivo);
     log_trace(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid);
+
 }

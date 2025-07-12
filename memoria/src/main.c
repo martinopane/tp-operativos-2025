@@ -9,6 +9,7 @@ int tam_pagina;
 int cant_paginas;
 int ENTRADAS_POR_TABLA;
 int cantidad_niveles;
+char* path_base;
 t_log* loggerMemoria;
 t_dictionary* offsetSwap; 
 
@@ -33,6 +34,7 @@ int main(int argc, char *argv[]) {
     memoria = malloc(tam_memoria);
     paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); // todas libres inicialmente
 
+    path_base = config_get_string_value(configMemoria, "PATH_DUMP");
 
 
     pthread_t hilo_escucha;

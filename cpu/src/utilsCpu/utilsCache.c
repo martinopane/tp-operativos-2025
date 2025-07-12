@@ -152,7 +152,8 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
 
 void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
     int direccion_logica = pagina * tam_pagina;
-
+    int frame = obtener_frame_sin_tlb(pid, pagina);
+    
     uint32_t longitud = tam_pagina; // Enviamos la página completa
     uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;
 
@@ -178,7 +179,7 @@ void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
 
     free(buffer);
     
-    log_info(loggerCpu, "CACHE EVICT - Página enviada a Memoria: PID %d - Página %d - Dirección lógica %d", pid, pagina, direccion_logica);
+    log_info(loggerCpu, "PID: %d - Memory Update - Página: %d - Frame: %d", pid, pagina, frame);
 }
 
 char* pedir_pagina_completa_a_memoria(int pid, int pagina) {
