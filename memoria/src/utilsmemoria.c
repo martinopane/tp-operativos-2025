@@ -427,6 +427,7 @@ bool hay_espacio_para(int paginas_necesarias,int cant_paginas) {
         }
 
         if (libres >= paginas_necesarias) {
+            log_info(loggerMemoria, "Hay %d páginas libres", libres);
             return true;
         }
     }
@@ -449,6 +450,7 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     proceso->tabla_1er_nivel = crear_tabla_nivel(1, cantidad_niveles, &paginas_restantes);
 
     if (paginas_restantes > 0) {
+        log_error(loggerMemoria, "Faltan asignar %d", paginas_restantes);
         log_error(loggerMemoria, "Error al asignar todas las páginas para PID %d", pid);
         destruir_procesoEnMemoria(proceso);  // Asegurate de liberar memoria correctamente
         return;
@@ -750,6 +752,7 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
     t_list* tabla = list_create();
 
     for (int i = 0; i < ENTRADAS_POR_TABLA && paginas_restantes > 0; i++) {
+
         if (nivel_actual == niveles_totales) {
             // Entrada Final
             EntradaFinal* final = malloc(sizeof(EntradaFinal));
@@ -773,7 +776,7 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
 
             final->presente = true;
             list_add(tabla, final);
-            (paginas_restantes)--;
+            (*paginas_restantes)--;
 
         } else {
             // Entrada intermedia
