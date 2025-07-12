@@ -27,6 +27,7 @@ int main(int argc, char *argv[]) {
 
 
     cantidad_niveles = config_get_int_value(configMemoria, "CANTIDAD_NIVELES");
+    ENTRADAS_POR_TABLA = config_get_int_value(configMemoria, "ENTRADAS_POR_TABLA");
     tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
     tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");
 
