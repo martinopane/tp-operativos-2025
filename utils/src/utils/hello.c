@@ -139,14 +139,12 @@ void recivir_proceso(int socket, Proceso* proceso){
     recv(socket,&largoPath,sizeof(uint32_t),0);
     void* buffer = malloc(largoPath + sizeof(int) + sizeof(long));
     int bytesrecibidos = recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
-	printf("bytes recibidos: %d\n" , bytesrecibidos);
     proceso = deserializar_proceso(buffer, largoPath);
 	free(buffer);
 }
 
 void* serializar_proceso(Proceso* p, uint32_t* bytes) {
-    uint32_t path_len = strlen(p->path) + 1;  // incluye '\0'
-	printf("el path_len en serializar es: %d\n", path_len);    
+    uint32_t path_len = strlen(p->path) + 1;  // incluye '\0'   
 	*bytes = sizeof(uint32_t) + path_len + sizeof(long) + sizeof(int);
 	
     void* buffer = malloc(*bytes);
@@ -180,7 +178,6 @@ Proceso* deserializar_proceso(void* buffer,uint32_t path_len) {
     memcpy(p->path, buffer + offset, path_len);
     offset += path_len;
 
-	printf("el path del proceso es %s\n", p->path); fflush(stdout);
     memcpy(&p->tamanio, buffer + offset, sizeof(long));
     offset += sizeof(long);
 
@@ -211,7 +208,6 @@ int crear_conexion(char *ip, char* puerto)
 
 	// Ahora que tenemos el socket, vamos a conectarlo
 		connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
-	printf("conecto");
 	freeaddrinfo(server_info);
 
 	return socket_cliente;
@@ -559,7 +555,6 @@ fflush(stdout);
 
 	if(strncmp(header, headerEsperado, sizeof(header)) == 0){
 
-			printf("header bien"); fflush(stdout);
 		handshake* saludo = malloc(sizeof(handshake));
 
 		memcpy(saludo->identificador, buffer + offset, sizeof(char[20]));
@@ -577,7 +572,6 @@ fflush(stdout);
 		free(buffer);
 
 		if(strcmp(saludo->version, version) == 0){
-			printf("handshaeke recibido"); fflush(stdout);
 			int valor = 1;
 			send(fd_conexion, &valor, sizeof(int), 0); //* Todo joya
 			return saludo;
@@ -592,9 +586,6 @@ fflush(stdout);
 
 	else{
 		int valor = 0;
-		printf(" y socket: %d\n", fd_conexion);
-fflush(stdout);
-		printf("el error aca"); fflush(stdout);
 		send(fd_conexion, &valor, sizeof(int), 0); //!No se mando handshake, ERROR:0
 		printf("no se mando el handshake"); fflush(stdout);
 		free(buffer);

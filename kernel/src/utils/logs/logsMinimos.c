@@ -22,9 +22,6 @@ void creacionDeProceso(Proceso proceso){
 
 void cambioDeEstado(PCB* pcb, estado proxEstado){
 
-    printf("El estado actual antes de cambiar: "); fflush(stdout);
-    printf(nombre_estado(pcb->estadoActual));fflush(stdout);
-
     temporal_stop(pcb->MT[pcb->estadoActual]);
 
     t_log* log = log_create("kernel.log","loggerCambioEstado",1,logLevel);

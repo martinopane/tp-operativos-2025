@@ -25,8 +25,6 @@ MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     char* motivo = malloc(20 * sizeof(char));
     memcpy(motivo, buffer + offset, 20);
 
-    printf("Motivo recibido: %s\n", motivo); fflush(stdout);
-
     if(pcb->PID != recvPID)
     {
 
@@ -42,9 +40,6 @@ MandarCPU mandarACPU(PCB* pcb,int socketDispatch){
     MandarCPU mandarACpu;
     strcpy(mandarACpu.motivo,motivo);
     mandarACpu.pcb=pcb;
-    
-        printf("El estado actual antes de cambiar: "); fflush(stdout);
-    printf(nombre_estado(pcb->estadoActual));fflush(stdout);
 
     return mandarACpu;
 }
@@ -92,7 +87,7 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
-    const char* prefijo = "/home/utnso/revenge-of-the-cth-pruebas/";
+    const char* prefijo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/";
     char* path_original = strdup(proceso->path);  // Copia segura
     asprintf(&proceso->path, "%s%s", prefijo, path_original);
 
@@ -112,7 +107,6 @@ void init_proc(Proceso* proceso){
         sem_post(&semaforoColaRecienIngresados);
     }
    
-    //printf("el pid del proceso es: %s\n" ,proceso->PID);
     t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
     log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso->path, proceso->tamanio);
     log_destroy(logger);
@@ -125,7 +119,6 @@ Proceso* recibirParametrosINIT_PROC(int socket){
         close(socket);
         return NULL;
     }
-    printf("el tamanio es: %d\n" , size);
 
     void* buffer = malloc(size + sizeof(int) + sizeof(long));
     if (recv(socket, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {  
@@ -137,7 +130,6 @@ Proceso* recibirParametrosINIT_PROC(int socket){
     Proceso* p = deserializar_proceso(buffer, size);
     free(buffer);
 
-    //printf("el path del proceso es: %s\n", p->path);
     return p;
 }
 
@@ -147,7 +139,6 @@ datosSyscallIO recibirParametrosIO(int socket, PCB* pcb){
     datosSyscallIO datosIO;
     datosIO.peticion = malloc(sizeof(t_info_IO));
     recv(socket,&(datosIO.nombreIO),tamanioNombreIO,0);
-    printf(datosIO.nombreIO);fflush(stdout);
     recv(socket,&(datosIO.peticion->tiempo_uso_IO),sizeof(uint32_t),0);
     datosIO.peticion->pcb = pcb;
 
@@ -166,7 +157,18 @@ void DUMP_MEMORY(PCB* pcb) {
 
     // Enviar el PID del proceso
     send(conexionMemoria, &pcb->PID, sizeof(int), 0);
+
     cambioDeEstado(pcb, BLOCK);
+    NodoMedianoPlazo *nodoMP = malloc(sizeof(NodoMedianoPlazo));
+    nodoMP->pcb = pcb;
+    sem_init(&(nodoMP->mutexBlocked), 0, 1);
+    nodoMP->tiempoBlocked = temporal_create();
+        
+    sem_wait(&mutexBlocked);
+    list_add(listaBlocked, nodoMP);
+    sem_post(&mutexBlocked);
+    pthread_mutex_unlock(&elementosEnBlocked);
+
     // Esperar confirmación "OK"
     uint32_t len_ok;
     if (recv(conexionMemoria, &len_ok, sizeof(uint32_t), 0) <= 0) {
@@ -189,18 +191,13 @@ void DUMP_MEMORY(PCB* pcb) {
         log_warning(logger, "Respuesta inesperada de Memoria en DUMP_MEMORY: %s", respuesta);
     }
 
+    sem_wait(&mutexBlocked);
+    list_remove_element (listaBlocked, nodoMP);
+    sem_post(&mutexBlocked);
+
     free(respuesta);
     close(conexionMemoria);
 
-    NodoMedianoPlazo *nodoMP = malloc(sizeof(NodoMedianoPlazo));
-    nodoMP->pcb = pcb;
-    sem_init(&(nodoMP->mutexBlocked), 0, 1);
-    nodoMP->tiempoBlocked = temporal_create();
-        
-    sem_wait(&mutexBlocked);
-    list_add(listaBlocked, nodoMP);
-    sem_post(&mutexBlocked);
-    pthread_mutex_unlock(&elementosEnBlocked);
 }
 
 //interrupcion IO

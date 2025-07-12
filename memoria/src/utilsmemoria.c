@@ -64,8 +64,8 @@ void* atender_cpu(void* args) {
 
                 log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
-                log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
+                log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 uint32_t tam = strlen(instruccion) + 1;
             
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);

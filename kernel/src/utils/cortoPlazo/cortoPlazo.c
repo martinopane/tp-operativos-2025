@@ -31,7 +31,6 @@ void* planificaionCortoPlazo(void* arg){
         
             mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
         } 
-        printf("motivo recibido: %s\n ", mandarCPU.motivo); fflush(stdout);
 
         if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
@@ -101,7 +100,6 @@ void* hiloInterrupt(void* arg){
             sem_wait(&semaforoColaReady);
             sem_wait(&mutexReady);
             if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
-                printf("Va a mandar msj Interrufp"); fflush(stdout);
                 uint32_t mensajeInterrumpir = 100;
                 send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
             }

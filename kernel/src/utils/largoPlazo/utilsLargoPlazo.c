@@ -47,6 +47,9 @@ void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
         sem_post(&semaforoColaNew);
     }
     else{
+        printf("Hay espacio en memoria para PID: %d\n", procesoActual->PID);
+fflush(stdout);
+
         sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
         insertarEnReady(estrategiaDeEncolado, procesoActual);

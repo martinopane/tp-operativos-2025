@@ -65,7 +65,6 @@ void* funcion_servidor(void* arg){
         free(arg);
 
     //Lo mismo que estaba antes, solo qie en una funcion
-    printf("%s",puerto);fflush(stdout);
         int kernel_fd = iniciar_servidor(puerto,log);
         log_info(log, "Kernel listo para recibir al cliente");
         
@@ -99,7 +98,6 @@ void* funcion_servidorCPU(void* arg){
         int kernelInterrupt_fd = iniciar_servidor(puertoInterrupt,log);
         
         while (1) {
-            printf("entro while"); fflush(stdout);
             int clienteDispatch_fd = esperar_cliente(kernelDispatch_fd,log); 
             int clienteInterrupt_fd = esperar_cliente(kernelInterrupt_fd,log); 
 

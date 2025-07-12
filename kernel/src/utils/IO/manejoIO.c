@@ -38,10 +38,12 @@ void *atenderIO(void *arg)
                 if(strcmp(protocoloReady, "FIFO") == 0)
                 {
                     colaReadyEnqueue(colaReady,argumentos->peticionActual->pcb);
+                    sem_post(&semaforoColaReady);
                     
                 }
                 else{
                     orderedInsertColaReady(colaReady,argumentos->peticionActual->pcb);
+                    sem_post(&semaforoColaReady);
                     } 
             }
             sem_post(&(argumentos->peticionActual->nodoMP->mutexBlocked));  
