@@ -246,19 +246,17 @@ void* atender_kernel(void* args) {
             
             
             guardar_proceso(proceso->PID, proceso->path, proceso->tamanio, paginas_necesarias);
-            char* mensaje_ok = "OK";
-            uint32_t len = strlen(mensaje_ok) + 1;
 
-            send(cliente_fd, &len, sizeof(uint32_t), 0);  // Primero el tamaño del mensaje
-            send(cliente_fd, mensaje_ok, len, 0);
+            bool confirmacion = true;
+
+            send(cliente_fd, &confirmacion, sizeof(bool), 0);
                     
         } else {
             log_warning(loggerMemoria, "No hay espacio para el proceso.");
-            char* mensaje_error = "ERROR";
-            uint32_t len = strlen(mensaje_error) + 1;
 
-            send(cliente_fd, &len, sizeof(uint32_t), 0);
-            send(cliente_fd, mensaje_error, len, 0);
+            bool confirmacion =  false;
+
+            send(cliente_fd, &confirmacion, sizeof(bool), 0);
         }
 
         
