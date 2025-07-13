@@ -24,6 +24,7 @@ int main(int argc, char *argv[]) {
     int server_fd = iniciar_servidor(puerto_escucha, loggerMemoria);
 
     tablaProcesos = dictionary_create();
+    offsetSwap = dictionary_create();
 
 
     cantidad_niveles = config_get_int_value(configMemoria, "CANTIDAD_NIVELES");
