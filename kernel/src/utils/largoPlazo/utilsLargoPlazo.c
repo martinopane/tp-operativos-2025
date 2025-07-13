@@ -38,9 +38,13 @@ void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
     Proceso* procesoActual = colaNewDequeue(colaNew);
     sem_post(&mutexNew);
 
-    bool hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+    bool hayEspacio = false;
+    hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+
+
 
     if(!hayEspacio){
+        printf("Hay espacio en memoria hdp: %d", hayEspacio);fflush(stdout);
         sem_wait(&mutexNew);
         ponerPrimero(colaNew, procesoActual);
         sem_post(&mutexNew);

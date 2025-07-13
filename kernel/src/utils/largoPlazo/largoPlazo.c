@@ -15,8 +15,11 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
         while(1){
 
+            
+
             sem_wait(&mutexSuspReady);
             while(!queue_is_empty(colaSuspReady)){
+                sem_wait(&semaforoSeLiberoMemoria);
                 sem_post(&mutexSuspReady);
 
                 largoPlazoSuspReady(estrategiaDeEncolado);
@@ -25,6 +28,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
             }
 
             while(queue_is_empty(colaSuspReady)){
+                sem_wait(&semaforoSeLiberoMemoria);
                 sem_post(&mutexSuspReady);
 
                 largoPlazoFIFO(estrategiaDeEncolado);
@@ -38,8 +42,11 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
         while(1){
 
+            
+
             sem_wait(&mutexSuspReady);
             while(!queue_is_empty(colaSuspReady)){
+                sem_wait(&semaforoSeLiberoMemoria);
                 sem_post(&mutexSuspReady);
 
                 suspReadyVacio = false;
@@ -50,6 +57,7 @@ void* planificacionLargoPlazoMemoria(void* arg){
             }
 
             if(queue_is_empty(colaSuspReady)){
+                sem_wait(&semaforoSeLiberoMemoria);
 
                 suspReadyVacio = true;
                 pthread_t hiloRecienIngresados;
@@ -78,7 +86,7 @@ int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){
 
     int socketMemoria = crear_conexion(IP,PUERTO);
     int confirmacion = mandarHandshake("KERNEL","Bidireccional",ver,socketMemoria);
-    int buffer;
+    int buffer=0;
 
     if(confirmacion != 1){
         t_log* logger = log_create("kernel.log","logErrorHandshake",1,LOG_LEVEL_ERROR);
@@ -93,7 +101,7 @@ int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){
         send(socketMemoria,aMandar,bytes,0);
         free(aMandar);
 
-        recv(socketMemoria, &buffer, sizeof(int), 0);
+        recv(socketMemoria, &buffer, sizeof(bool), 0);
         close(socketMemoria);
     }
 
@@ -117,11 +125,7 @@ void* planificacionLargoPlazoLiberar(void* arg){
         mostrarMetricasDeEstado(logger,pcb);
         finDeProceso(pcb);
 
-        int val;
-        sem_getvalue(&semaforoSeLiberoMemoria, &val);
-        if(val == 0){
-            sem_post(&semaforoSeLiberoMemoria);
-        }
+        sem_post(&semaforoSeLiberoMemoria);
     }
 
     log_destroy(logger);

@@ -510,20 +510,23 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 
 	handshake* saludo = malloc(sizeof(handshake));
 	strncpy(saludo->identificador, identificador, sizeof(saludo->identificador) - 1);
-    strncpy(saludo->conexionType, connexionType, sizeof(saludo->conexionType) - 1);
-    strncpy(saludo->version, version, sizeof(saludo->version) - 1); 
+	saludo->identificador[sizeof(saludo->identificador) - 1] = '\0';
+	strncpy(saludo->conexionType, connexionType, sizeof(saludo->conexionType) - 1);
+	saludo->conexionType[sizeof(saludo->conexionType) - 1] = '\0';
+	strncpy(saludo->version, version, sizeof(saludo->version) - 1);
+	saludo->version[sizeof(saludo->version) - 1] = '\0';
 	saludo->timestamp=0; //?Se usa para test
 
 	size_t size = (sizeof(char) * 20) * 4 + sizeof(long); //Tamaño de cada cosa de la struct y el header
 	uint8_t* buffer = NULL;
-	buffer = malloc(size);
+	buffer = calloc(1, size);
 	size_t offset = 0;
 	char header[20] = "handshake";
 
 	memcpy(buffer + offset, header, sizeof(char[20])); offset += sizeof(char[20]);
-	memcpy(buffer + offset, &saludo->identificador, sizeof(char[20]));  offset += sizeof(char[20]);
-	memcpy(buffer + offset, &saludo->conexionType, sizeof(char[20]));  offset += sizeof(char[20]);
-	memcpy(buffer + offset, &saludo->version, sizeof(char[20]));  offset += sizeof(char[20]);
+	memcpy(buffer + offset, saludo->identificador, sizeof(char[20]));  offset += sizeof(char[20]);
+	memcpy(buffer + offset, saludo->conexionType, sizeof(char[20]));  offset += sizeof(char[20]);
+	memcpy(buffer + offset, saludo->version, sizeof(char[20]));  offset += sizeof(char[20]);
 	memcpy(buffer + offset, &saludo->timestamp, sizeof(long));  offset += sizeof(long);
 
 	send(fd_conexion, buffer, size, 0);
@@ -546,8 +549,6 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
     	printf("Error en recv: %s\n", strerror(errno));
 	}
 
-fflush(stdout);
-
 	char headerEsperado[20] = "handshake";
 	char header[20];
 	memcpy(header, buffer + offset, 20 * sizeof(char));
@@ -558,12 +559,15 @@ fflush(stdout);
 		handshake* saludo = malloc(sizeof(handshake));
 
 		memcpy(saludo->identificador, buffer + offset, sizeof(char[20]));
+		saludo->identificador[19] = '\0';
 		offset += sizeof(char[20]);
 
 		memcpy(saludo->conexionType, buffer + offset, sizeof(char[20]));
+		saludo->conexionType[19] = '\0';
 		offset += sizeof(char[20]);
 
 		memcpy(saludo->version, buffer + offset, sizeof(char[20]));
+		saludo->version[19] = '\0';
 		offset += sizeof(char[20]);
 
 		memcpy(&saludo->timestamp, buffer + offset, sizeof(long));

@@ -238,7 +238,7 @@ void* atender_kernel(void* args) {
         tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");   
         cant_paginas = tam_memoria / tam_pagina;
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
-        log_info(loggerMemoria, "Se requieren %d páginas para el proceso", paginas_necesarias);
+        log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, proceso->PID);
 
        
 
@@ -344,7 +344,6 @@ void aceptar_conexiones(int server_fd, char* version) {
         }
 
         pthread_detach(hilo);
-        free(hs);
     }
 }
 
@@ -493,7 +492,7 @@ void destruir_nivel(t_list* nivel, int nivel_actual, int niveles_totales) {
             // Nivel intermedio
             EntradaNivel* entradaIntermedia = (EntradaNivel*) entrada;
             destruir_nivel(entradaIntermedia->siguiente_nivel, nivel_actual + 1, niveles_totales);
-            list_destroy(entradaIntermedia->siguiente_nivel);
+            
             free(entradaIntermedia);
         }
     }
@@ -749,7 +748,7 @@ void liberar_espacio_swap(FILE* archivoSwap, int pid){
 void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_restantes) {
     t_list* tabla = list_create();
 
-    for (int i = 0; i < ENTRADAS_POR_TABLA && paginas_restantes > 0; i++) {
+    for (int i = 0; i < ENTRADAS_POR_TABLA && *paginas_restantes > 0; i++) {
 
         if (nivel_actual == niveles_totales) {
             // Entrada Final
