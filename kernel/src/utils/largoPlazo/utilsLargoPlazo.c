@@ -16,7 +16,7 @@ void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
     procesoActual = colaNewDequeue(colaNew);
     sem_post(&mutexNew);
 
-    hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+    hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria, "Bidireccional");
                     
     if(hayEspacio){
         sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
@@ -39,7 +39,7 @@ void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
     sem_post(&mutexNew);
 
     bool hayEspacio = false;
-    hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria);
+    hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria,"Bidireccional");
 
 
 
@@ -67,11 +67,11 @@ void largoPlazoSuspReady(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
     PCB* pcbActual = queue_pop(colaSuspReady);
     sem_post(&mutexSuspReady);
 
-    bool hayEspacio = preguntarEspacioMemoria(pcbActual->proceso,IPMemoria,puertoMemoria);
+    bool hayEspacio = preguntarEspacioMemoria(pcbActual->proceso,IPMemoria,puertoMemoria,"DeSuspenderProceso");
 
     while(!hayEspacio){
         sem_wait(&semaforoSeLiberoMemoria);
-        hayEspacio = preguntarEspacioMemoria(pcbActual->proceso, IPMemoria,puertoMemoria);
+        hayEspacio = preguntarEspacioMemoria(pcbActual->proceso, IPMemoria,puertoMemoria,"DeSuspenderProceso");
     }
     sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
@@ -110,7 +110,7 @@ void* recienIngresados(void* arg){
         else{
             sem_post(&mutexNew);
 
-            int inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria);
+            int inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria,"Bidireccional");
 
             if(inicializarPID == 0){
                 sem_wait(&mutexNew);

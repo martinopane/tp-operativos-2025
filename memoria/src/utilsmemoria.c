@@ -297,6 +297,76 @@ void* atender_kernel(void* args) {
         send(cliente_fd, &len, sizeof(uint32_t), 0);
         send(cliente_fd, ok, len, 0);
     }
+
+    // ------------------------------
+    // CASO 4: SuspenderProceso
+    else if(strcmp(saludo->conexionType, "Suspender_Proceso") == 0){
+
+        int pid;
+        if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
+            log_error(loggerMemoria, "Error al recibir PID para Suspender");
+            close(cliente_fd);
+            return NULL;
+        }
+        char* clave = string_itoa(pid);
+        ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+        free(clave);
+        suspension_de_proceso(proceso);
+    }
+
+    // ------------------------------
+    // CASO 5: Des Suspender Proceso
+    else if(strcmp(saludo->conexionType, "DeSuspenderProceso") == 0){
+
+        uint32_t size;
+        if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
+            close(cliente_fd);
+            return NULL;
+        }
+
+        void* buffer = malloc(size + sizeof(int) + sizeof(long));
+        if (recv(cliente_fd, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {  
+            free(buffer);
+            close(cliente_fd);
+            return NULL;
+        }
+        Proceso* p = deserializar_proceso(buffer, size);
+        free(buffer);
+
+        // Calcular páginas necesarias
+        t_config* configMemoria = iniciar_config("memoria.config");
+        tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
+        tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");   
+        cant_paginas = tam_memoria / tam_pagina;
+        int paginas_necesarias = (p->tamanio + tam_pagina - 1) / tam_pagina;
+        log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, p->PID);
+
+       
+
+        if (hay_espacio_para(paginas_necesarias,cant_paginas)) {
+            
+            
+            char* clave = string_itoa(p->PID);
+            ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+            free(clave);
+            des_suspension_de_proceso(proceso);
+
+            bool ok = true;
+            send(cliente_fd, &ok, sizeof(bool),0);
+            
+                    
+        } else {
+            log_warning(loggerMemoria, "No hay espacio para el proceso.");
+
+            bool confirmacion =  false;
+
+            send(cliente_fd, &confirmacion, sizeof(bool), 0);
+        }
+
+        destruir_proceso(p);
+        config_destroy(configMemoria);
+        close(cliente_fd);        
+    }
     // ------------------------------
     else {
         log_warning(loggerMemoria, "Tipo de conexión no reconocida: %s", saludo->conexionType);

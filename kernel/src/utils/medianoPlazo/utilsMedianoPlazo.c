@@ -7,7 +7,7 @@ void informarMemoriaSuspension(PCB* pcb){
         return;
     }
     //si establecio conexion, le informo
-    mandarHandshake("INFORMARSUSPENSION","bidireccional", ver,socketMemoria);
+    mandarHandshake("KERNEL","Suspender_Proceso", ver,socketMemoria);
     send(socketMemoria, &pcb->PID, sizeof(int), 0);
     if(recv(socketMemoria, NULL, 0, 0) <= 0) {
         log_error(logger, "Error al enviar información de suspensión del proceso %d a memoria", pcb->PID);

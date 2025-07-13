@@ -82,10 +82,10 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
 }
 
-int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO){ 
+int preguntarEspacioMemoria(Proceso* proceso,char* IP, char* PUERTO, char* conectionType){ 
 
     int socketMemoria = crear_conexion(IP,PUERTO);
-    int confirmacion = mandarHandshake("KERNEL","Bidireccional",ver,socketMemoria);
+    int confirmacion = mandarHandshake("KERNEL",conectionType,ver,socketMemoria);
     int buffer=0;
 
     if(confirmacion != 1){

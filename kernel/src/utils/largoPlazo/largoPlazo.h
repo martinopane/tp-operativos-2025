@@ -3,7 +3,7 @@
 #define ver "v1.0"
 
 void mandarPCBALiberar(char*,char*,int PID);
-int preguntarEspacioMemoria(Proceso*,char*,char*);
+int preguntarEspacioMemoria(Proceso*,char*,char*,char* conectionType);
 void* recienIngresados(void* arg);
 void* planificacionLargoPlazoMemoria(void* arg);
 void* planificacionLargoPlazoLiberar(void* arg);

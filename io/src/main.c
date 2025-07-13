@@ -69,8 +69,8 @@ void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log *logger)
         uint32_t tiempo;
         int pid;
         
-        int bytesRecibidos_1 = recv(conexionKernel,&tiempo,sizeof(uint32_t),0);
         int bytesRecibidos_2 = recv(conexionKernel,&pid,sizeof(int),0);
+        int bytesRecibidos_1 = recv(conexionKernel,&tiempo,sizeof(uint32_t),0);
 
         if ((bytesRecibidos_1 == sizeof(uint32_t)) && (bytesRecibidos_2 == sizeof(int))) //comprobamos si devuelve correctamente
         {   
