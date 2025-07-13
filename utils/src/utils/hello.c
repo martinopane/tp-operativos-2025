@@ -552,6 +552,7 @@ int mandarHandshake(char* identificador,char* connexionType, char* version,int f
 	char headerEsperado[20] = "handshake";
 	char header[20];
 	memcpy(header, buffer + offset, 20 * sizeof(char));
+	header[19] = '\0';
 	offset += 20 * sizeof(char);	
 
 	if(strncmp(header, headerEsperado, sizeof(header)) == 0){

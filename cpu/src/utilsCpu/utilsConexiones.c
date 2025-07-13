@@ -69,7 +69,7 @@ fflush(stdout);
             break;
     }
 
-    liberar_conexion(conexionKernelInterrupt);
+    //liberar_conexion(conexionKernelInterrupt);
 
     return NULL;
 }

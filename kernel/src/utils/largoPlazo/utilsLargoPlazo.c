@@ -133,5 +133,6 @@ void insertarEnReady(void (*estrategia)(ColaReady*, PCB*), Proceso* proceso){
     estrategia(colaReady, pcbActual);
     sem_post(&mutexReady);
     sem_post(&semaforoColaReady);
+    sem_post(&esperaInterrupt);
 
 }

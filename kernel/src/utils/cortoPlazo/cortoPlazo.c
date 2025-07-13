@@ -32,6 +32,8 @@ void* planificaionCortoPlazo(void* arg){
             mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
         } 
 
+        sem_post(&esperaInterrupt);//Si ocurre algo, recien ahi 
+
         if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
             desalojoCPU(mandarCPU.pcb);
@@ -92,20 +94,50 @@ void* planificaionCortoPlazo(void* arg){
 void* hiloInterrupt(void* arg){
 
     ListaInterrupt* aInterrumpir = listaDeInterrupt;
-    while(1){
-        //sem_wait(&mutexInterrupt);
-        aInterrumpir = aInterrumpir->sig;
-        if(aInterrumpir->datosInterrupt->inProcess){
+    char* aux = malloc(sizeof(aInterrumpir->datosInterrupt->nombreCPU));
 
-            sem_wait(&semaforoColaReady);
-            sem_wait(&mutexReady);
-            if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
-                uint32_t mensajeInterrumpir = 100;
-                send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+    strcpy(aux, aInterrumpir->datosInterrupt->nombreCPU);
+
+    while(1){
+        sem_wait(&esperaInterrupt);
+        printf("Hilo interrupt"); fflush(stdout);
+
+        sem_wait(&semaforoColaReady);
+            sem_wait(&mutexInterrupt);
+            if(aInterrumpir->datosInterrupt->inProcess){
+
+                sem_wait(&mutexReady);
+                if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
+                    uint32_t mensajeInterrumpir = 100;
+                    int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+                    if(bytes <= 0){
+                        printf("Cerro send we"); fflush(stdout);
+                    }
+                }
+                sem_post(&mutexReady);
             }
-            sem_post(&mutexReady);
             sem_post(&semaforoColaReady);
+            sem_post(&mutexInterrupt);
+
+        aInterrumpir = aInterrumpir->sig;
+        while(strcmp(aux, aInterrumpir->datosInterrupt->nombreCPU) != 0){
+            sem_wait(&semaforoColaReady);
+            sem_wait(&mutexInterrupt);
+            aInterrumpir = aInterrumpir->sig;
+            if(aInterrumpir->datosInterrupt->inProcess){
+
+                sem_wait(&mutexReady);
+                if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
+                    uint32_t mensajeInterrumpir = 100;
+                    int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+                    if(bytes <= 0){
+                        printf("Cerro send we"); fflush(stdout);
+                    }
+                }
+                sem_post(&mutexReady);
+            }
+            sem_post(&semaforoColaReady);
+            sem_post(&mutexInterrupt);
         }
-        //sem_post(&mutexInterrupt);
     }
 }

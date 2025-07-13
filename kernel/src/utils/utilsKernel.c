@@ -24,6 +24,7 @@ sem_t semaforoColaExit;
 sem_t mutexExit;
 
 sem_t semaforoSeLiberoMemoria;
+sem_t esperaInterrupt;
 
 ListaInterrupt* listaDeInterrupt = NULL;
 sem_t mutexInterrupt;
@@ -108,6 +109,8 @@ void* funcion_servidorCPU(void* arg){
             Interrupt* interrupt = malloc(sizeof(Interrupt));
             interrupt -> inProcess = false;
             interrupt -> socketInterrupt = clienteInterrupt_fd;
+            handshake* saludo = recibirHandshake(clienteInterrupt_fd,ver);
+            interrupt->nombreCPU = saludo->identificador;
 
             aniadirLista(&listaDeInterrupt,interrupt);
 

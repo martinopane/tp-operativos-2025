@@ -40,6 +40,7 @@ extern sem_t semaforoColaExit;
 extern sem_t mutexExit;
 
 extern sem_t semaforoSeLiberoMemoria;
+extern sem_t esperaInterrupt;
 
 extern t_list* listaBlocked;
 extern pthread_mutex_t elementosEnBlocked;
