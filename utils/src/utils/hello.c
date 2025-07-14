@@ -207,7 +207,7 @@ int crear_conexion(char *ip, char* puerto)
 							server_info->ai_protocol);
 
 	// Ahora que tenemos el socket, vamos a conectarlo
-		connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
+	connect(socket_cliente, server_info->ai_addr, server_info->ai_addrlen);
 	freeaddrinfo(server_info);
 
 	return socket_cliente;
@@ -312,7 +312,7 @@ int iniciar_servidor(char* puerto,t_log*logger){
 
 	// Creamos el socket de escucha del servidor
 		socket_servidor = socket(servinfo->ai_family, servinfo->ai_socktype, servinfo->ai_protocol);
-
+		setsockopt(socket_servidor, SOL_SOCKET, SO_REUSEPORT, &(int){1}, sizeof(int));
 	// Asociamos el socket a un puerto
 		bind(socket_servidor, servinfo->ai_addr, servinfo->ai_addrlen);
 

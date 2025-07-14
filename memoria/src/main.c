@@ -34,8 +34,8 @@ int main(int argc, char *argv[]) {
 
     cant_paginas = tam_memoria / tam_pagina;
     memoria = malloc(tam_memoria);
-    paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); // todas libres inicialmente
-
+    paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); 
+    printf("Tamaño de paginas_ocupadas: %d\n", cant_paginas);
     path_base = config_get_string_value(configMemoria, "PATH_DUMP");
 
 
@@ -44,10 +44,9 @@ int main(int argc, char *argv[]) {
     datos->server_fd = server_fd;
     datos->version = strdup(ver);
     datos->tipo_modulo = strdup("GENERAL");
-
     pthread_create(&hilo_escucha, NULL, aceptar_conexiones_wrapper, datos);
     pthread_join(hilo_escucha, NULL);
-
+    
     free(memoria);
     config_destroy(configMemoria);
     log_destroy(loggerMemoria);  // ✅ Recién después de que terminan todos los hilos

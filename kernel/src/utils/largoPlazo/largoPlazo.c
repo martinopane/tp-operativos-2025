@@ -142,6 +142,11 @@ void mandarPCBALiberar(char* IP, char* PUERTO,int PID){
     else{
 
         send(socket,&PID,sizeof(int),0);
+        bool confirmacion;
+        recv(socket, &confirmacion, sizeof(bool), 0);
+        if (!confirmacion){
+            abort();
+        }
         close(socket);
     }
 

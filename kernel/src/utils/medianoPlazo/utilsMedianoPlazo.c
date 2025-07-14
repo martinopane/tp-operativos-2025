@@ -13,6 +13,7 @@ void informarMemoriaSuspension(PCB* pcb){
      //   log_error(logger, "Error al enviar información de suspensión del proceso %d a memoria", pcb->PID);
     }
     
+    
     liberar_conexion(socketMemoria);
 
     sem_post(&semaforoSeLiberoMemoria);

@@ -238,6 +238,8 @@ void* atender_kernel(void* args) {
         tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");   
         cant_paginas = tam_memoria / tam_pagina;
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
+
+
         log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, proceso->PID);
 
        
@@ -276,6 +278,8 @@ void* atender_kernel(void* args) {
         log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
 
         liberar_memoria(pid);
+        bool ok = true;
+        send(cliente_fd, &ok, sizeof(bool), 0);
     }
 
     // ------------------------------
@@ -312,6 +316,8 @@ void* atender_kernel(void* args) {
         ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
         free(clave);
         suspension_de_proceso(proceso);
+        bool ok = true;
+        send(cliente_fd, &ok, sizeof(bool), 0);
     }
 
     // ------------------------------
@@ -341,7 +347,11 @@ void* atender_kernel(void* args) {
         int paginas_necesarias = (p->tamanio + tam_pagina - 1) / tam_pagina;
         log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, p->PID);
 
-       
+       printf("Estado de paginas_ocupadas antes de guardar el proceso:\n");
+        for (int i = 0; i < cant_paginas; i++) {
+            printf("%d ", paginas_ocupadas[i]);
+        }
+        printf("\n");
 
         if (hay_espacio_para(paginas_necesarias,cant_paginas)) {
             
@@ -456,7 +466,6 @@ char* obtener_instruccion_mock(int pid, int pc) {
         if (linea_actual == pc) {
              fclose(archivo);
 
-            // TRIM correcto usando commons
             string_trim_right(&linea);
 
             return linea; // ¡La retorna y el caller debe hacer free()!
@@ -485,22 +494,20 @@ void liberar_memoria(int pid) {
     free(pid_key);
 }
 
-bool hay_espacio_para(int paginas_necesarias,int cant_paginas) {
+bool hay_espacio_para(int paginas_necesarias, int cant_paginas) {
     int libres = 0;
 
     for (int i = 0; i < cant_paginas; i++) {
         if (!paginas_ocupadas[i]) {
             libres++;
         }
-
-        if (libres >= paginas_necesarias) {
-            log_info(loggerMemoria, "Hay %d páginas libres", libres);
-            return true;
-        }
     }
 
-    return false;
+    log_info(loggerMemoria, "Hay %d páginas libres", libres);
+
+    return libres >= paginas_necesarias;
 }
+
 void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_necesarias) {
     t_config* config = iniciar_config("memoria.config");
     
@@ -555,11 +562,10 @@ void destruir_nivel(t_list* nivel, int nivel_actual, int niveles_totales) {
         void* entrada = list_get(nivel, i);
 
         if (nivel_actual == niveles_totales - 1) {
-            // Último nivel: liberar entrada final
             EntradaFinal* entradaFinal = (EntradaFinal*) entrada;
+            paginas_ocupadas[entradaFinal->nro_frame] = false;
             free(entradaFinal);
         } else {
-            // Nivel intermedio
             EntradaNivel* entradaIntermedia = (EntradaNivel*) entrada;
             destruir_nivel(entradaIntermedia->siguiente_nivel, nivel_actual + 1, niveles_totales);
             
