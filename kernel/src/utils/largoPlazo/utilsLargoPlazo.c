@@ -28,6 +28,7 @@ void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
         orderedInsertColaNew(colaNew, procesoActual);
         sem_post(&mutexNew);
         sem_post(&semaforoColaNew);
+        sem_post(&esperandoLargoPlazo);
     }
 }
 
@@ -44,11 +45,13 @@ void largoPlazoFIFO(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
 
 
     if(!hayEspacio){
-        printf("Hay espacio en memoria hdp: %d", hayEspacio);fflush(stdout);
+        printf("Hay espacio en memoria hdp: %d", procesoActual->PID);fflush(stdout);
         sem_wait(&mutexNew);
         ponerPrimero(colaNew, procesoActual);
         sem_post(&mutexNew);
         sem_post(&semaforoColaNew);
+        printf("Prueba de no haga post ");fflush(stdout);
+        sem_post(&esperandoLargoPlazo);
     }
     else{
         printf("Hay espacio en memoria para PID: %d\n", procesoActual->PID);
@@ -62,11 +65,18 @@ fflush(stdout);
 
 void largoPlazoSuspReady(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
 
+            printf("Entra");
+fflush(stdout);
     sem_wait(&semaforoSuspReady);
+    printf("Pasa");
+fflush(stdout);
     sem_wait(&mutexSuspReady);
+    printf("mutex");
+fflush(stdout);
     PCB* pcbActual = queue_pop(colaSuspReady);
     sem_post(&mutexSuspReady);
-
+            printf(" saca elemento");
+fflush(stdout);
     bool hayEspacio = preguntarEspacioMemoria(pcbActual->proceso,IPMemoria,puertoMemoria,"DeSuspenderProceso");
 
     while(!hayEspacio){
@@ -101,7 +111,7 @@ void* recienIngresados(void* arg){
 
         sem_wait(&mutexNew);
         
-        if(colaNew->primero->proceso->tamanio < procesoActual->tamanio){
+        if(colaNew->primero != NULL && colaNew->primero->proceso->tamanio < procesoActual->tamanio){
 
             orderedInsertColaNew(colaNew, procesoActual);
             sem_post(&mutexNew);
@@ -115,6 +125,7 @@ void* recienIngresados(void* arg){
             if(inicializarPID == 0){
                 sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
+                sem_post(&esperandoLargoPlazo);
                 sem_post(&mutexNew);
                 sem_post(&semaforoColaNew);
             }

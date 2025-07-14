@@ -2,6 +2,7 @@
 #define ver "v1.0"
 
 bool suspReadyVacio = true;
+sem_t esperandoLargoPlazo;
 
 ColaNew* colaRecienIngresados = NULL; 
 sem_t semaforoColaRecienIngresados;
@@ -210,6 +211,7 @@ void freePCB(PCB* pcb) {
     }
 
     free(pcb);
+    pcb = NULL;
 }
 
 void* funcion_servidorIO(void* arg){

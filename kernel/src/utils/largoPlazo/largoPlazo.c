@@ -14,25 +14,22 @@ void* planificacionLargoPlazoMemoria(void* arg){
         free(arg);
 
         while(1){
-
-            
+            sem_wait(&esperandoLargoPlazo);
+            sem_wait(&semaforoSeLiberoMemoria);
 
             sem_wait(&mutexSuspReady);
-            while(!queue_is_empty(colaSuspReady)){
-                sem_wait(&semaforoSeLiberoMemoria);
+            if(!queue_is_empty(colaSuspReady)){
                 sem_post(&mutexSuspReady);
-
+                
                 largoPlazoSuspReady(estrategiaDeEncolado);
 
                 sem_wait(&mutexSuspReady);
             }
+            else if(queue_is_empty(colaSuspReady)){
 
-            while(queue_is_empty(colaSuspReady)){
-                sem_wait(&semaforoSeLiberoMemoria);
                 sem_post(&mutexSuspReady);
 
                 largoPlazoFIFO(estrategiaDeEncolado);
-
                 sem_wait(&mutexSuspReady);
             }
             sem_post(&mutexSuspReady);
@@ -41,12 +38,15 @@ void* planificacionLargoPlazoMemoria(void* arg){
     else if (strcmp(protocoloNew, "PMCP") == 0){
 
         while(1){
+            printf("Espera\n"); fflush(stdout);
+            sem_wait(&esperandoLargoPlazo);
+            sem_wait(&semaforoSeLiberoMemoria);
 
-            
+            printf("Vuelve a hacer bucle\n"); fflush(stdout);
 
             sem_wait(&mutexSuspReady);
-            while(!queue_is_empty(colaSuspReady)){
-                sem_wait(&semaforoSeLiberoMemoria);
+            if(!queue_is_empty(colaSuspReady)){
+                printf("Entra susp\n"); fflush(stdout);
                 sem_post(&mutexSuspReady);
 
                 suspReadyVacio = false;
@@ -56,21 +56,19 @@ void* planificacionLargoPlazoMemoria(void* arg){
                 sem_wait(&mutexSuspReady);
             }
 
-            if(queue_is_empty(colaSuspReady)){
-                sem_wait(&semaforoSeLiberoMemoria);
+            else if(queue_is_empty(colaSuspReady)){
+                printf("Entra normal\n"); fflush(stdout);
+                sem_post(&mutexSuspReady);
 
                 suspReadyVacio = true;
                 pthread_t hiloRecienIngresados;
                 pthread_create(&hiloRecienIngresados,NULL,recienIngresados,arg);
-            }
-
-            while(queue_is_empty(colaSuspReady)){
-                sem_post(&mutexSuspReady);
 
                 largoPlazoPMCP(estrategiaDeEncolado);
                     
                 sem_wait(&mutexSuspReady);
             }
+            sem_post(&mutexSuspReady);
         }
     }
     else{

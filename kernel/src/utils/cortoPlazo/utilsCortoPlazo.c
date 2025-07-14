@@ -87,17 +87,16 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
-    const char* prefijo = "/home/utnso/revenge-of-the-cth-pruebas/";
+    const char* prefijo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/";
     char* path_original = strdup(proceso->path);  // Copia segura
     asprintf(&proceso->path, "%s%s", prefijo, path_original);
 
 
     proceso->PID = contadorPID;
     contadorPID++;
-    creacionDeProceso(*proceso);
     if(strcmp(protocoloNew, "FIFO") == 0){
         sem_wait(&mutexNew);
-        orderedInsertColaNew(colaNew, proceso);
+        colaNewEnqueue(colaNew, proceso);
         sem_post(&mutexNew);
         sem_post(&semaforoColaNew);
     } else {
@@ -106,6 +105,8 @@ void init_proc(Proceso* proceso){
         sem_post(&mutexRecienIngresados);
         sem_post(&semaforoColaRecienIngresados);
     }
+    creacionDeProceso(*proceso);
+    sem_post(&esperandoLargoPlazo);
    
     t_log* logger = log_create("kernel.log", "logInitProc", 1, LOG_LEVEL_INFO);
     log_info(logger, "Se crea el proceso %s con tamanio %ld", proceso->path, proceso->tamanio);

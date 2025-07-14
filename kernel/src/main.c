@@ -3,7 +3,7 @@
 int main(int argc, char *argv[]){
 
     //**Datos
-        char* pseudocodigo = "/home/utnso/revenge-of-the-cth-pruebas/PLANI_CORTO_PLAZO";//argv[1];
+        char* pseudocodigo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/PLANI_LYM_PLAZO";//argv[1];
         long tamanioPseudocodigo = 0;//strtol(argv[2], NULL, 10);
         char* configNombre = "kernel.config";//argv[3];
 
@@ -33,6 +33,7 @@ int main(int argc, char *argv[]){
             sem_init(&semaforoColaExit, 0, 0);
             sem_init(&semaforoSeLiberoMemoria, 0, 1);
             sem_init(&semaforoSuspReady, 0, 0);
+            sem_init(&esperandoLargoPlazo, 0, 0);
 
         //Iniciar los mutex
             sem_init(&mutexReady, 0, 1);
@@ -88,6 +89,7 @@ int main(int argc, char *argv[]){
         creacionDeProceso(*proceso);
         colaNewEnqueue(colaNew,proceso);
         sem_post(&semaforoColaNew);
+        sem_post(&esperandoLargoPlazo);
 
         if(strcmp(protocoloReady, "SRT") == 0){
             sem_init(&esperaInterrupt, 0, 0);

@@ -56,6 +56,8 @@ void *atenderIO(void *arg)
             if(argumentos->peticionActual->pcb->estadoActual==SUSP_BLOCKED){
                 cambioDeEstado(argumentos->peticionActual->pcb,SUSP_READY);
                 queue_push(colaSuspReady,argumentos->peticionActual->pcb);
+                sem_post(&semaforoSuspReady);
+                sem_post(&esperandoLargoPlazo);
             }
             else if (argumentos->peticionActual->pcb->estadoActual==BLOCK)
             {
@@ -65,7 +67,6 @@ void *atenderIO(void *arg)
                 {
                     colaReadyEnqueue(colaReady,argumentos->peticionActual->pcb);
                     sem_post(&semaforoColaReady);
-                    
                 }
                 else{
                     orderedInsertColaReady(colaReady,argumentos->peticionActual->pcb);

@@ -17,7 +17,7 @@ void* planificacionMedianoPlazo(void* arg){
             sem_wait(&nodoMedianoPlazo->mutexBlocked);
             sem_post(&mutexBlocked);
 
-            if(temporal_gettime(nodoMedianoPlazo->tiempoBlocked)> tiempoSuspension){
+            if(nodoMedianoPlazo->pcb != NULL && nodoMedianoPlazo->pcb->estadoActual == BLOCK && temporal_gettime(nodoMedianoPlazo->tiempoBlocked)> tiempoSuspension){
                 cambioDeEstado(nodoMedianoPlazo->pcb, SUSP_BLOCKED);
                 informarMemoriaSuspension(nodoMedianoPlazo->pcb);
                 sem_wait(&mutexBlocked);
