@@ -17,25 +17,30 @@ void inicializar_cache(t_config* config) {
     }
 }
 
+
 void reemplazar_entrada_cache(entrada_cache* nueva) {
     int vueltas = 0;
     int reemplazo_realizado = 0;
 
     if (strcmp(algoritmo_cache, "CLOCK") == 0) {
-        while (vueltas < 2 && !reemplazo_realizado) {
+        int entradas = entradas_cache;
+        int contador = 0;
+
+        while (contador < entradas * 2) { // dar hasta 2 vueltas completas
             entrada_cache* entrada = list_get(cache, puntero_cache);
 
             if (!entrada->bit_uso) {
                 liberar_entrada_cache(entrada);
                 list_replace(cache, puntero_cache, nueva);
                 reemplazo_realizado = 1;
+                puntero_cache = (puntero_cache + 1) % entradas_cache;
                 break;
             } else {
                 entrada->bit_uso = false;
             }
 
             puntero_cache = (puntero_cache + 1) % entradas_cache;
-            vueltas++;
+            contador++;
         }
 
     } else if (strcmp(algoritmo_cache, "CLOCK-M") == 0) {

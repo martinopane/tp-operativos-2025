@@ -52,7 +52,7 @@ void *conectar_cpu_kernel_interrupt(void *arg){
 
     //paquete(conexionKernel);
     printf("mandar a interrupt");
-fflush(stdout);
+    fflush(stdout);
     int confirmacion = mandarHandshake("CPU","Bidireccional",ver,conexionKernelInterrupt);
     switch (confirmacion) {
         case 1:
@@ -80,7 +80,7 @@ void *conectar_cpu_kernel_dispatch(void *arg) {
     char* puertoKernelDispatch = config_get_string_value(arg, "PUERTO_KERNEL_DISPATCH");
 
     printf("mandar a dispatch");
-fflush(stdout);
+    fflush(stdout);
     conexionKernelDispatch = crear_conexion(ipKernel, puertoKernelDispatch);
 
     int confirmacion = mandarHandshake("CPU", "Bidireccional", ver, conexionKernelDispatch);

@@ -16,7 +16,7 @@ t_dictionary* offsetSwap;
 int main(int argc, char *argv[]) {
 
     char* configNombre = "memoria.config";//argv[1];
-    loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_DEBUG);
+    loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_TRACE);
 
 
     t_config* configMemoria = iniciar_config(configNombre);
@@ -34,6 +34,7 @@ int main(int argc, char *argv[]) {
 
     cant_paginas = tam_memoria / tam_pagina;
     memoria = malloc(tam_memoria);
+    memset(memoria, 0, tam_memoria);
     paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); 
     printf("Tamaño de paginas_ocupadas: %d\n", cant_paginas);
     path_base = config_get_string_value(configMemoria, "PATH_DUMP");

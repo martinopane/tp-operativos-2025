@@ -35,14 +35,12 @@ int consultar_tlb(int pid, int pagina) {
     return -1;  // MISS
 }
 
-int obtener_frame(int pid, int direccion_logica) {
+int obtener_frame(int pid, int pagina) {
     uint32_t op_code = TRADUCIR_PAGINA;
-
-    int pagina = direccion_logica / tam_pagina;
 
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
     send(conexionMemoria, &pid, sizeof(int), 0);
-    send(conexionMemoria, &direccion_logica, sizeof(int), 0);
+    send(conexionMemoria, &pagina, sizeof(int), 0);
 
     int frame;
     if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
@@ -51,7 +49,6 @@ int obtener_frame(int pid, int direccion_logica) {
     }
 
     log_trace(loggerCpu, "PID: %d - OBTENER MARCO - Página: %d - Marco: %d", pid, pagina, frame);
-    log_info(loggerCpu, "PID %d - Dirección lógica %d traducida → Frame %d", pid, direccion_logica, frame);
 
     if (entradas_tlb > 0) {
         agregar_a_tlb(pid, pagina, frame);
@@ -145,7 +142,7 @@ int traducir_direccion_logica_cpu(int pid, int direccion_logica) {
 
     // Paso 2: TLB Miss → consultamos a Memoria
     if (marco == -1) {
-        marco = obtener_frame(pid, direccion_logica);  // ahora se manda la dirección lógica entera
+        marco = obtener_frame(pid, pagina);  // ahora se manda la dirección lógica entera
         if (marco == -1) {
             log_error(loggerCpu, "Fallo en la traducción para PID %d", pid);
             return -1;

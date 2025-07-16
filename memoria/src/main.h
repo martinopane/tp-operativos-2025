@@ -99,4 +99,5 @@ uint32_t contar_paginas_presentes(ProcesoEnMemoria* aSerializar);
 void liberar_espacio_swap(FILE* archivoSwap, int pid);
 void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_restantes);
 void destruir_nivel(t_list* nivel, int nivel_actual, int niveles_totales);
+void debug_estructura_paginas(ProcesoEnMemoria* p);
 #endif

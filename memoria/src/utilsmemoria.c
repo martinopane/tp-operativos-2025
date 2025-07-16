@@ -158,18 +158,18 @@ void* atender_cpu(void* args) {
                 break;
             }
             case TRADUCIR_PAGINA: {
-                int pid, direccion_logica;
+                int pid, pagina;
 
                 if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
-                if (recv(cliente_fd, &direccion_logica, sizeof(int), 0) <= 0) break;
+                if (recv(cliente_fd, &pagina, sizeof(int), 0) <= 0) break;
 
-                log_info(loggerMemoria, "CPU pidió traducción: PID %d - Dirección lógica %d", pid, direccion_logica);
+                log_info(loggerMemoria, "CPU pidió traducción: PID %d - Pagina %d", pid, pagina);
 
-                int pagina = direccion_logica / tam_pagina;
 
                 int marco = buscar_frame_en_tablas(pid, pagina);
-
+                log_info(loggerMemoria, "el marco de la pagina es:%d", marco);
                 send(cliente_fd, &marco, sizeof(int), 0);
+                
                 break;
             }
 
@@ -529,12 +529,88 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
         destruir_procesoEnMemoria(proceso);  // Asegurate de liberar memoria correctamente
         return;
     }
+    debug_estructura_paginas(proceso);
 
     char* clave = string_itoa(pid);
     dictionary_put(tablaProcesos, clave, proceso);
     free(clave);
 
     log_trace(loggerMemoria, "Pid: %d - Proceso Creado - Tamaño %d", pid, tamanio);
+}
+
+void debug_estructura_paginas(ProcesoEnMemoria* p) {
+    log_info(loggerMemoria, "Proceso PID %d", p->pid);
+
+    for (int i = 0; i < list_size(p->tabla_1er_nivel); i++) {
+        EntradaNivel* nivel1 = list_get(p->tabla_1er_nivel, i);
+        if (!nivel1) continue;
+
+        for (int j = 0; j < list_size(nivel1->siguiente_nivel); j++) {
+            EntradaNivel* nivel2 = list_get(nivel1->siguiente_nivel, j);
+            if (!nivel2) continue;
+
+            for (int k = 0; k < list_size(nivel2->siguiente_nivel); k++) {
+                EntradaFinal* final = list_get(nivel2->siguiente_nivel, k);
+                if (final && final->presente) {
+                    log_info(loggerMemoria, "Página Virtual → Frame %d", final->nro_frame);
+                }
+            }
+        }
+    }
+}
+
+void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_restantes) {
+    t_list* tabla = list_create();
+
+    for (int i = 0; i < ENTRADAS_POR_TABLA; i++) {
+        if (nivel_actual == niveles_totales) {
+            // Nivel hoja: EntradaFinal
+            if (*paginas_restantes <= 0) {
+                EntradaFinal* final = malloc(sizeof(EntradaFinal));
+                final->numero_entrada = i;
+                final->nro_frame = -1;
+                final->presente = false;
+                list_add(tabla, final);
+                continue;
+            }
+
+            EntradaFinal* final = malloc(sizeof(EntradaFinal));
+            final->numero_entrada = i;
+            final->nro_frame = -1;
+
+            for (int j = 0; j < cant_paginas; j++) {
+                if (!paginas_ocupadas[j]) {
+                    paginas_ocupadas[j] = true;
+                    final->nro_frame = j;
+                    log_info(loggerMemoria, "Asignado frame %d a página %d", j, *paginas_restantes);
+                    break;
+                }
+            }
+
+            if (final->nro_frame == -1) {
+                log_error(loggerMemoria, "No hay marcos disponibles");
+                free(final);
+                list_add(tabla, NULL);
+                continue;
+            }
+
+            final->presente = true;
+            memset(memoria + final->nro_frame * tam_pagina, 0, tam_pagina);
+            log_info(loggerMemoria, "Nivel %d - Entrada %d - Presente: %d - Frame: %d", 
+    nivel_actual, i, final->presente, final->nro_frame);
+            list_add(tabla, final);
+            (*paginas_restantes)--;
+
+        } else {
+            // Nivel intermedio: EntradaNivel
+            EntradaNivel* entrada = malloc(sizeof(EntradaNivel));
+            entrada->numero_entrada = i;
+            entrada->siguiente_nivel = crear_tabla_nivel(nivel_actual + 1, niveles_totales, paginas_restantes);
+            list_add(tabla, entrada);
+        }
+    }
+
+    return tabla;
 }
 
 void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso) {
@@ -586,39 +662,45 @@ int buscar_frame_en_tablas(int pid, int pagina) {
         return -1;
     }
 
-   
+    int entradas_por_tabla = ENTRADAS_POR_TABLA;  // cantidad de entradas por tabla   
 
-    int pagina_actual = pagina;
+    int nro_pagina = pagina;
+
     t_list* nivel_actual = proceso->tabla_1er_nivel;
 
-    for (int nivel = 1; nivel <= cantidad_niveles; nivel++) {
-         proceso->metricas->accesos_tabla_paginas++; 
-        int indice = pagina_actual % ENTRADAS_POR_TABLA;
-        pagina_actual /= ENTRADAS_POR_TABLA;
+    for (int nivel = 0; nivel < cantidad_niveles; nivel++) {
+        int exp = cantidad_niveles - nivel - 1;
+        int divisor = 1;
+        for (int i = 0; i < exp; i++)
+            divisor *= entradas_por_tabla;
 
-        EntradaNivel* entrada = list_get(nivel_actual, indice);
+        int indice = (nro_pagina / divisor) % entradas_por_tabla;
+
+        void* entrada = list_get(nivel_actual, indice);
         if (!entrada) {
-            log_error(loggerMemoria, "Entrada inválida en nivel %d para PID %d", nivel, pid);
+            log_error(loggerMemoria, "No se encontró entrada en nivel %d, indice %d", nivel, indice);
             return -1;
         }
 
-        if (nivel == cantidad_niveles) {
-            EntradaFinal* final = list_get(entrada->siguiente_nivel, 0); // solo tiene 1 entrada
-            if (final && final->presente)
-                return final->nro_frame;
-            else {
-                log_warning(loggerMemoria, "Página no presente - PID %d - Página %d", pid, pagina);
+        if (nivel == cantidad_niveles - 1) {
+            // Último nivel: EntradaFinal
+            EntradaFinal* entradaFinal = (EntradaFinal*) entrada;
+            if (!entradaFinal->presente) {
+                log_error(loggerMemoria, "Página %d del PID %d no está presente", pagina, pid);
                 return -1;
             }
+            return entradaFinal->nro_frame;
         } else {
-            nivel_actual = entrada->siguiente_nivel;
+            // Nivel intermedio: EntradaNivel
+            EntradaNivel* entradaIntermedia = (EntradaNivel*) entrada;
+            nivel_actual = entradaIntermedia->siguiente_nivel;
         }
     }
 
-    log_error(loggerMemoria, "No se encontró frame válido para PID %d", pid);
+    // Nunca debería llegar acá
+    log_error(loggerMemoria, "Error inesperado buscando frame de pagina %d", pagina);
     return -1;
 }
-
 void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer) {
     uint32_t cantPaginas = contar_paginas_presentes(aSerializar);
 
@@ -820,48 +902,6 @@ void liberar_espacio_swap(FILE* archivoSwap, int pid){
 }
 
 
-
-void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_restantes) {
-    t_list* tabla = list_create();
-
-    for (int i = 0; i < ENTRADAS_POR_TABLA && *paginas_restantes > 0; i++) {
-
-        if (nivel_actual == niveles_totales) {
-            // Entrada Final
-            EntradaFinal* final = malloc(sizeof(EntradaFinal));
-            final->numero_entrada = i;
-            final->nro_frame = -1;
-
-            // Buscar un frame libre
-            for (int j = 0; j < cant_paginas; j++) {
-                if (!paginas_ocupadas[j]) {
-                    paginas_ocupadas[j] = true;
-                    final->nro_frame = j;
-                    break;
-                }
-            }
-
-            if (final->nro_frame == -1) {
-                log_error(loggerMemoria, "No hay marcos disponibles");
-                free(final);
-                continue;
-            }
-
-            final->presente = true;
-            list_add(tabla, final);
-            (*paginas_restantes)--;
-
-        } else {
-            // Entrada intermedia
-            EntradaNivel* entrada = malloc(sizeof(EntradaNivel));
-            entrada->numero_entrada = i;
-            entrada->siguiente_nivel = crear_tabla_nivel(nivel_actual + 1, niveles_totales, paginas_restantes);
-            list_add(tabla, entrada);
-        }
-    }
-
-    return tabla;
-}
 
 void realizar_dump_memory(int pid) {
     char* clave = string_itoa(pid);

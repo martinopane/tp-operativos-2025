@@ -24,7 +24,7 @@ int main(int argc, char *argv[]) {
     char* identificador = "cpu1";//= argv[1];
     char* configNombre = "cpu.config";//argv[2];
 
-    loggerCpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_INFO);
+    loggerCpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_TRACE);
     t_config* configCpu;
     configCpu = iniciar_config(configNombre); //! Lo cambie para mi PC
     inicializar_tlb(configCpu);

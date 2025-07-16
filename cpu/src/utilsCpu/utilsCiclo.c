@@ -141,8 +141,22 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
     memcpy(resultado, entrada->contenido + offset, cantidad);
     resultado[cantidad] = '\0';
 
-    log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %s",
-         pid, direccion_fisica, resultado);
+    // Verificamos si está vacío (todo \0)
+    bool esta_vacio = true;
+    for (int i = 0; i < cantidad; i++) {
+        if (resultado[i] != '\0') {
+            esta_vacio = false;
+            break;
+        }
+    }
+
+    if (esta_vacio) {
+        log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad);
+    } else {
+        log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+                pid, direccion_fisica, cantidad, resultado);
+    }
+
     free(resultado);
 }
 
