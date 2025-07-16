@@ -87,7 +87,7 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
-    const char* prefijo = "/home/utnso/revenge-of-the-cth-pruebas/";
+    const char* prefijo = "//home/utnso/Desktop/revenge-of-the-cth-pruebas/";
     char* path_original = strdup(proceso->path);  // Copia segura
     asprintf(&proceso->path, "%s%s", prefijo, path_original);
 
@@ -160,15 +160,11 @@ void DUMP_MEMORY(PCB* pcb) {
     send(conexionMemoria, &pcb->PID, sizeof(int), 0);
 
     cambioDeEstado(pcb, BLOCK);
-    NodoMedianoPlazo *nodoMP = malloc(sizeof(NodoMedianoPlazo));
-    nodoMP->pcb = pcb;
-    sem_init(&(nodoMP->mutexBlocked), 0, 1);
-    nodoMP->tiempoBlocked = temporal_create();
-        
-    sem_wait(&mutexBlocked);
-    list_add(listaBlocked, nodoMP);
-    sem_post(&mutexBlocked);
-    pthread_mutex_unlock(&elementosEnBlocked);
+
+    //Hilo mediano plazo
+    pthread_t hiloMedianoPlazo;
+    pthread_create(&hiloMedianoPlazo,NULL,planificacionMedianoPlazo,pcb);
+    pthread_detach(hiloMedianoPlazo);
 
     // Esperar confirmación "OK"
     uint32_t len_ok;
@@ -191,10 +187,6 @@ void DUMP_MEMORY(PCB* pcb) {
     } else {
         log_warning(logger, "Respuesta inesperada de Memoria en DUMP_MEMORY: %s", respuesta);
     }
-
-    sem_wait(&mutexBlocked);
-    list_remove_element (listaBlocked, nodoMP);
-    sem_post(&mutexBlocked);
 
     free(respuesta);
     close(conexionMemoria);
@@ -219,17 +211,9 @@ void INTERRUPCION_IO(datosSyscallIO datos){
     else{
         cambioDeEstado(datos.peticion->pcb,BLOCK);
 
-        NodoMedianoPlazo *nodoMP=malloc(sizeof(NodoMedianoPlazo));
-        nodoMP->pcb=datos.peticion->pcb;
-
-        sem_init(&(nodoMP->mutexBlocked),0,1);
-        nodoMP->tiempoBlocked=temporal_create();
-        
-        sem_wait(&mutexBlocked);
-        list_add(listaBlocked,nodoMP);
-        sem_post(&mutexBlocked);
-        pthread_mutex_unlock(&elementosEnBlocked);
-        datos.peticion->nodoMP=nodoMP;
+        pthread_t hiloMedianoPlazo;
+        pthread_create(&hiloMedianoPlazo,NULL,planificacionMedianoPlazo,datos.peticion->pcb);
+        pthread_detach(hiloMedianoPlazo);
 
         sem_wait(&(nodo->mutex));
         queue_push(nodo->peticiones,datos.peticion);

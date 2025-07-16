@@ -5,12 +5,6 @@ void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
     Proceso* procesoActual;
     bool hayEspacio;
 
-    int val;
-    sem_getvalue(&semaforoColaRecienIngresados, &val);
-    while(val != 0){
-        sem_getvalue(&semaforoColaRecienIngresados, &val);
-    }
-
     sem_wait(&semaforoColaNew);
     sem_wait(&mutexNew);
     procesoActual = colaNewDequeue(colaNew);
@@ -102,8 +96,6 @@ void* recienIngresados(void* arg){
         estrategiaDeEncolado = orderedInsertColaReady;
     }
 
-    while(suspReadyVacio){
-
         sem_wait(&semaforoColaRecienIngresados);
         sem_wait(&mutexRecienIngresados);
         Proceso* procesoActual = colaNewDequeue(colaRecienIngresados);
@@ -116,6 +108,7 @@ void* recienIngresados(void* arg){
             orderedInsertColaNew(colaNew, procesoActual);
             sem_post(&mutexNew);
             sem_post(&semaforoColaNew);
+            sem_post(&esperandoLargoPlazo);
         }
         else{
             sem_post(&mutexNew);
@@ -133,7 +126,6 @@ void* recienIngresados(void* arg){
                 insertarEnReady(estrategiaDeEncolado, procesoActual);
             }
         }
-    }
 }
 
 void insertarEnReady(void (*estrategia)(ColaReady*, PCB*), Proceso* proceso){

@@ -3,10 +3,10 @@
 int main(int argc, char *argv[]){
 
     //**Datos
-        char* pseudocodigo = "/home/utnso/revenge-of-the-cth-pruebas/MEMORIA_BASE";//argv[1];
+        char* pseudocodigo = "/home/utnso/Desktop/revenge-of-the-cth-pruebas/PLANI_LYM_PLAZO";//argv[1];
         long tamanioPseudocodigo = 256;//strtol(argv[2], NULL, 10);
         char* configNombre = "kernel.config";//argv[3];
-
+        
     //TODO obtener parametros del config
         t_config *configKernel = config_create(configNombre);
         IPMemoria = config_get_string_value(configKernel,"IP_MEMORIA");
@@ -16,16 +16,16 @@ int main(int argc, char *argv[]){
         puertoDispatch = config_get_string_value(configKernel,"PUERTO_ESCUCHA_DISPATCH");
         puertoInterrupt = config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
         puertoIO = config_get_string_value(configKernel,"PUERTO_ESCUCHA_IO");
+        TIEMPOSLEEP = config_get_int_value(configKernel,"TIEMPO_SUSPENSION");
         logLevel = log_level_from_string(config_get_string_value(configKernel,"LOG_LEVEL"));
 
     //**inicializar TODAS las cosas
         //Iniciar las colas
             colaNew=getColaNew();
-            colaReady=getColaReady();
             colaExit=getColaExit();
+            colaReady=getColaReady();
             colaSuspReady = queue_create();
             dispositivoIO = dictionary_create();
-            listaBlocked = list_create();
 
         //Iniciar los semaforos
             sem_init(&semaforoColaNew, 0, 0);
@@ -41,8 +41,6 @@ int main(int argc, char *argv[]){
             sem_init(&mutexExit, 0, 1);
             sem_init(&mutexSuspReady, 0, 1);
             sem_init(&mutexInterrupt, 0, 1);
-            sem_init(&mutexBlocked, 0, 1);
-            pthread_mutex_init(&elementosEnBlocked, NULL);
 
 
         if(strcmp(protocoloNew, "PMCP") == 0){
@@ -67,10 +65,6 @@ int main(int argc, char *argv[]){
     //** hacer largo plazo EXIT
         pthread_t hiloLargoPlazoExit;
         pthread_create(&hiloLargoPlazoExit,NULL,planificacionLargoPlazoLiberar,NULL);
-
-    //** hacer Medio plazo 
-        pthread_t hiloMedioPlazo;
-        pthread_create(&hiloMedioPlazo,NULL,planificacionMedianoPlazo,configKernel);
 
     //**LEE HASTA QUE SE INGRSE UN ENTER
         char* leido;	

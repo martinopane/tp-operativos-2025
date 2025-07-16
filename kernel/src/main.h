@@ -43,10 +43,6 @@ extern sem_t mutexExit;
 extern sem_t semaforoSeLiberoMemoria;
 extern sem_t esperaInterrupt;
 
-extern t_list* listaBlocked;
-extern pthread_mutex_t elementosEnBlocked;
-extern sem_t mutexBlocked;
-
 extern float rafagaEstimadaInicial;
 extern char* protocoloNew;
 extern char* protocoloReady;
@@ -56,6 +52,7 @@ extern char* puertoDispatch;
 extern char* puertoInterrupt;
 extern char* puertoIO;
 extern float alfaRafaga;
+extern int TIEMPOSLEEP;
 extern t_log_level logLevel;
 
 extern int contadorPID;

@@ -52,7 +52,7 @@ void *atenderIO(void *arg)
         int tamanioRecv = recv(argumentos->socketCLiente, &flag, sizeof(flag), 0);
         if ((tamanioRecv > 0) && (flag == 1))
         {   
-            sem_wait(&(argumentos->peticionActual->nodoMP->mutexBlocked));
+            
             if(argumentos->peticionActual->pcb->estadoActual==SUSP_BLOCKED){
                 cambioDeEstado(argumentos->peticionActual->pcb,SUSP_READY);
                 queue_push(colaSuspReady,argumentos->peticionActual->pcb);
@@ -71,9 +71,9 @@ void *atenderIO(void *arg)
                 else{
                     orderedInsertColaReady(colaReady,argumentos->peticionActual->pcb);
                     sem_post(&semaforoColaReady);
+                    sem_post(&esperandoLargoPlazo);
                     } 
-            }
-            sem_post(&(argumentos->peticionActual->nodoMP->mutexBlocked));  
+            }  
         }
         else
         {

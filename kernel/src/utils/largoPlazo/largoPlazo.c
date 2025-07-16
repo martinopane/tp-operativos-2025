@@ -55,17 +55,16 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
                 sem_wait(&mutexSuspReady);
             }
-
-            else if(queue_is_empty(colaSuspReady)){
+            else if (queue_is_empty(colaSuspReady) && colaRecienIngresados->primero != NULL)
+            {
+                sem_post(&mutexSuspReady);
+                recienIngresados(NULL);
+            }
+            else if(queue_is_empty(colaSuspReady) && colaRecienIngresados->primero == NULL){
                 printf("Entra normal\n"); fflush(stdout);
                 sem_post(&mutexSuspReady);
-
-                suspReadyVacio = true;
-                pthread_t hiloRecienIngresados;
-                pthread_create(&hiloRecienIngresados,NULL,recienIngresados,arg);
-
                 largoPlazoPMCP(estrategiaDeEncolado);
-                    
+                printf("se pasa\n"); fflush(stdout);    
                 sem_wait(&mutexSuspReady);
             }
             sem_post(&mutexSuspReady);

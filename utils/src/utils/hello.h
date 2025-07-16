@@ -134,13 +134,6 @@ typedef struct {
     t_temporal* tiempoEjecucionCPU;
 } PCB;
 //PCB===============================================================================
-
-typedef struct {
-    t_temporal* tiempoBlocked; 
-    PCB* pcb;
-    sem_t mutexBlocked;
-}NodoMedianoPlazo;
-
 typedef struct SubColaExit{
 
     PCB* datoPCB;
@@ -256,7 +249,6 @@ void* funcion_servidor(void* arg);
 typedef struct{
     PCB *pcb;
     uint32_t tiempo_uso_IO;
-    NodoMedianoPlazo *nodoMP;
 }t_info_IO;
 
 //*IO desde Kernel
