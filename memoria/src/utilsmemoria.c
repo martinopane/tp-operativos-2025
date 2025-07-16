@@ -529,7 +529,7 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
         destruir_procesoEnMemoria(proceso);  // Asegurate de liberar memoria correctamente
         return;
     }
-    debug_estructura_paginas(proceso);
+    //debug_estructura_paginas(proceso);
 
     char* clave = string_itoa(pid);
     dictionary_put(tablaProcesos, clave, proceso);

@@ -109,8 +109,10 @@ void* recienIngresados(void* arg){
             sem_post(&mutexNew);
             sem_post(&semaforoColaNew);
             sem_post(&esperandoLargoPlazo);
+            printf("entra if\n"); fflush(stdout); 
         }
         else{
+            printf("entra else\n"); fflush(stdout); 
             sem_post(&mutexNew);
 
             int inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria,"Bidireccional");
@@ -123,7 +125,7 @@ void* recienIngresados(void* arg){
                 sem_post(&semaforoColaNew);
             }
             else{
-                insertarEnReady(estrategiaDeEncolado, procesoActual);
+                insertarEnReady(estrategiaDeEncolado, procesoActual); 
             }
         }
 }

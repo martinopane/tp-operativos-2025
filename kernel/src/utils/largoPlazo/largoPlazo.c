@@ -38,36 +38,36 @@ void* planificacionLargoPlazoMemoria(void* arg){
     else if (strcmp(protocoloNew, "PMCP") == 0){
 
         while(1){
-            printf("Espera\n"); fflush(stdout);
-            sem_wait(&esperandoLargoPlazo);
-            sem_wait(&semaforoSeLiberoMemoria);
-
-            printf("Vuelve a hacer bucle\n"); fflush(stdout);
+            
+            sem_wait(&esperandoLargoPlazo); //Si hay alguno esperando, veo en cual
 
             sem_wait(&mutexSuspReady);
-            if(!queue_is_empty(colaSuspReady)){
-                printf("Entra susp\n"); fflush(stdout);
+            sem_wait(&mutexRecienIngresados);
+            if(queue_is_empty(colaSuspReady) && colaRecienIngresados->primero != NULL){ //Cola tier 1
                 sem_post(&mutexSuspReady);
-
-                suspReadyVacio = false;
-
-                largoPlazoSuspReady(estrategiaDeEncolado);
-
-                sem_wait(&mutexSuspReady);
-            }
-            else if (queue_is_empty(colaSuspReady) && colaRecienIngresados->primero != NULL)
-            {
-                sem_post(&mutexSuspReady);
+                sem_post(&mutexRecienIngresados);
                 recienIngresados(NULL);
             }
-            else if(queue_is_empty(colaSuspReady) && colaRecienIngresados->primero == NULL){
-                printf("Entra normal\n"); fflush(stdout);
+            else{
                 sem_post(&mutexSuspReady);
-                largoPlazoPMCP(estrategiaDeEncolado);
-                printf("se pasa\n"); fflush(stdout);    
+                sem_post(&mutexRecienIngresados);
+
+                sem_wait(&semaforoSeLiberoMemoria);
+
                 sem_wait(&mutexSuspReady);
+                if(!queue_is_empty(colaSuspReady)){ //Cola prioeridad 0
+
+                    sem_post(&mutexSuspReady);
+
+                    largoPlazoSuspReady(estrategiaDeEncolado);
+                }
+                else{ //Cola prioridad 2
+                
+                    sem_post(&mutexSuspReady);
+
+                    largoPlazoPMCP(estrategiaDeEncolado);
+                }
             }
-            sem_post(&mutexSuspReady);
         }
     }
     else{
