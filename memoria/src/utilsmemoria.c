@@ -723,7 +723,7 @@ void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer)
             if (entradaFinal->presente) {
                 uint32_t numeroDePagina = calcular_numero_pagina(i, j); // asumido que lo tenés implementado
 
-                // Guardamos número de página
+                // Guardamos número de páginas
                 memcpy(buffer + offset, &numeroDePagina, sizeof(uint32_t));
                 offset += sizeof(uint32_t);
 
@@ -775,52 +775,54 @@ uint32_t cantidad_de_paginas_presentes(t_list* nivel_actual, int nivel, int nive
 }
 
 void suspension_de_proceso(ProcesoEnMemoria* proceso) {
-    FILE* archivoSwap = fopen("swapfile.bin", "ab+");
+    FILE* archivoSwap = fopen("swapfile.bin", "rb+");
     if (!archivoSwap) return;
-
+    fseek(archivoSwap, 0, SEEK_END);
     long offset = ftell(archivoSwap);
     long* offset_ptr = malloc(sizeof(long));
     *offset_ptr = offset;
     dictionary_put(offsetSwap, string_itoa(proceso->pid), offset_ptr);
-
-    // Placeholder: escribimos después cuántas páginas guardamos
+    printf("offset: %ld",offset );
     int placeholder = 0;
     long pos_cant = ftell(archivoSwap);
     fwrite(&placeholder, sizeof(int), 1, archivoSwap);
 
     int paginas_guardadas = 0;
-    suspender_paginas(proceso->tabla_1er_nivel, 0, 0, archivoSwap);
+    suspender_paginas(proceso->tabla_1er_nivel, 0, 0, archivoSwap, &paginas_guardadas);
 
     // Volvemos y escribimos cantidad real
     fseek(archivoSwap, pos_cant, SEEK_SET);
+    printf("las paginas a guardar son en el fwrite: %d", paginas_guardadas);
     fwrite(&paginas_guardadas, sizeof(int), 1, archivoSwap);
-
     fclose(archivoSwap);
 }
 
 
-void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap) {
-    
-
+void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap, int* paginas_guardadas) {
+       
     for (int i = 0; i < list_size(nivel); i++) {
         void* entrada = list_get(nivel, i);
+        if (!entrada) continue;  // 🔐 Evitar NULL
 
         if (nivel_actual == cantidad_niveles - 1) {
-            // Llegamos al último nivel → EntradaFinal
             EntradaFinal* final = (EntradaFinal*) entrada;
+
+            if (!final->presente) continue;  // 🔐 Solo suspender si está presente
+
             int pagina_logica = pagina_base + i;
+            printf("DEBUG: pagina_logica=%d final->presente=%d\n", pagina_logica, final->presente);
 
             fwrite(&pagina_logica, sizeof(int), 1, archivoSwap);
-            fwrite(memoria + final->nro_frame, tam_pagina, 1, archivoSwap);
+            fwrite(memoria + final->nro_frame * tam_pagina, tam_pagina, 1, archivoSwap);
 
             paginas_ocupadas[final->nro_frame] = false;
             final->presente = false;
 
+            (*paginas_guardadas)++;
         } else {
-            // Nivel intermedio → seguir descendiendo
             EntradaNivel* intermedio = (EntradaNivel*) entrada;
             int nueva_base = pagina_base + i * (int)pow(ENTRADAS_POR_TABLA, cantidad_niveles - nivel_actual - 1);
-            suspender_paginas(intermedio->siguiente_nivel, nivel_actual + 1, nueva_base, archivoSwap);
+            suspender_paginas(intermedio->siguiente_nivel, nivel_actual + 1, nueva_base, archivoSwap, paginas_guardadas);
         }
     }
 }
@@ -838,7 +840,7 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
     fseek(archivoSwap, *offset_ptr, SEEK_SET);
     int cantidad_paginas;
     fread(&cantidad_paginas, sizeof(int), 1, archivoSwap);
-
+    printf("la cantidad de paginas es:%d \n", cantidad_paginas);
     desuspender_paginas(proceso, archivoSwap, cantidad_paginas);
     liberar_espacio_swap(archivoSwap,proceso->pid);
 
@@ -847,11 +849,10 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
 
 void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int paginas_a_recuperar) {
    
-
     for (int p = 0; p < paginas_a_recuperar; p++) {
         int pagina_logica;
         fread(&pagina_logica, sizeof(int), 1, archivoSwap);
-
+        printf("cant de pag a recuperar:%d", paginas_a_recuperar);
         void* contenido = malloc(tam_pagina);
         fread(contenido, tam_pagina, 1, archivoSwap);
 
@@ -861,6 +862,9 @@ void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int pagin
             if (!paginas_ocupadas[i]) {
                 frame = i;
                 paginas_ocupadas[i] = true;
+                printf("Estado de paginas_ocupadas dsps de desuspender:\n");
+                for (int i=0; i<cant_paginas; i++) printf("%d ", paginas_ocupadas[i]);
+                printf("\n");
                 break;
             }
         }

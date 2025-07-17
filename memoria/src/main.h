@@ -77,7 +77,7 @@ int buscar_frame_en_tablas(int pid, int pagina);
 void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer);
 
 void suspension_de_proceso(ProcesoEnMemoria* proceso);
-void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap) ;
+void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap, int* paginas_guardadas) ;
 uint32_t contar_paginas_presentes(ProcesoEnMemoria* proceso);
 uint32_t cantidad_de_paginas_presentes(t_list* nivel_actual, int nivel, int niveles_totales);
 void* valor_en_frame(int frame); //TODO Deberia dar el valor/pagina en ese frame, y si lo saca de ahi me sirve para swap

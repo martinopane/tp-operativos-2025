@@ -82,6 +82,9 @@ void liberar_entrada_cache(entrada_cache* e) {
     log_info(loggerCpu, "CACHE EVICT - Página modificada. Enviando a Memoria: PID %d - Página %d", e->pid, e->pagina);
     enviar_pagina_a_memoria(e->pid, e->pagina, e->contenido); // ✴️ tenés que implementar esta función
     }
+    else{
+        printf("Pagina eliminada de cache: PID %d - Página %d", e->pid, e->pagina);
+    }
     free(e->contenido);
     free(e);
 }
