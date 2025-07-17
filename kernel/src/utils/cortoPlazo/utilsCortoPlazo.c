@@ -87,7 +87,7 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
-    const char* prefijo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/";
+    const char* prefijo = "src/revenge-of-the-cth-pruebas/";
     char* path_original = strdup(proceso->path);  // Copia segura
     asprintf(&proceso->path, "%s%s", prefijo, path_original);
 

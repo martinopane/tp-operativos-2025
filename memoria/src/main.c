@@ -15,7 +15,7 @@ t_dictionary* offsetSwap;
 
 int main(int argc, char *argv[]) {
 
-    char* configNombre = "memoria.config";//argv[1];
+    char* configNombre = argv[1];
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_TRACE);
 
 

@@ -21,10 +21,11 @@ int puntero_cache;
 
 int main(int argc, char *argv[]) {
 
-    char* identificador = "cpu1";//= argv[1];
-    char* configNombre = "cpu.config";//argv[2];
+    char* identificador = argv[1];
+    char* configNombre = argv[2];
 
-    loggerCpu = log_create("cpu.log", "CPU", true, LOG_LEVEL_TRACE);
+    char *nombreLog= string_from_format("%s.log",argv[1]); //para que sea un .log
+    loggerCpu = log_create(nombreLog, argv[1] ,1,LOG_LEVEL_TRACE);
     t_config* configCpu;
     configCpu = iniciar_config(configNombre); //! Lo cambie para mi PC
     inicializar_tlb(configCpu);

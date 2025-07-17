@@ -9,14 +9,14 @@ int main(int argc,char *argv[]) //cantidad de argumentos que recibe y los argume
     //     return EXIT_FAILURE;
     // }
     
-    t_config *config = config_create("io.config");
+    t_config *config = config_create(argv[2]);
     if (!config) {
         printf("Error al leer io.config\n");
         return EXIT_FAILURE;
         }
     
-    char *nombreDispIO="DISCO";//argv[1];
-    char *nombreLog="DISCO.log";//string_from_format("%s.log",argv[1]); //para que sea un .log
+    char *nombreDispIO=argv[1];
+    char *nombreLog= string_from_format("%s.log",argv[1]); //para que sea un .log
     t_log *logger = log_create(nombreLog,"crearlogger" ,1,LOG_LEVEL_INFO);
     
     log_info(logger, "Iniciando dispositivo de IO: %s", nombreDispIO);

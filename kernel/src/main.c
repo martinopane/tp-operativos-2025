@@ -2,10 +2,15 @@
 
 int main(int argc, char *argv[]){
 
-    //**Datos
-        char* pseudocodigo = "/home/utnso/revenge-of-the-cth-pruebas/MEMORIA_IO";//argv[1];
-        long tamanioPseudocodigo = 90;//strtol(argv[2], NULL, 10);
-        char* configNombre = "kernel.config";//argv[3];
+    //*Datos
+        long tamanioPseudocodigo = strtol(argv[2], NULL, 10);
+        char* configNombre = argv[3];
+        char* pseudocodigo = argv[1]; 
+        const char* prefijo = "src/revenge-of-the-cth-pruebas/";
+        char* path_original = strdup(pseudocodigo);  // Copia segura
+        asprintf(&pseudocodigo, "%s%s", prefijo, path_original);
+        free(path_original);
+        printf("el path es %s\n", pseudocodigo ); //fflush(stdout);
         
     //TODO obtener parametros del config
         t_config *configKernel = config_create(configNombre);

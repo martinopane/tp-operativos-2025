@@ -230,7 +230,7 @@ void* atender_kernel(void* args) {
 
         Proceso* proceso = deserializar_proceso(buffer,size);
         free(buffer);
-        //log_info(loggerMemoria, "Proceso creado - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
+        log_info(loggerMemoria, "Proceso creado - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
         // Calcular páginas necesarias
         t_config* configMemoria = iniciar_config("memoria.config");
