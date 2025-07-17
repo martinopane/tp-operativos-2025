@@ -142,53 +142,50 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
         return;
     }
 
-    entrada_cache* entrada = consultar_cache(pid, pagina);
+    if (entradas_cache == 0) {
+        // Le pedimos directamente a Memoria
+        op_code codigo = READ;
+        send(conexionMemoria, &codigo, sizeof(op_code), 0);
 
-    if (!entrada) {
-        // MISS
-        log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: PID %d - Página %d", pid, pagina);
-        char* contenido = pedir_pagina_completa_a_memoria(pid, pagina);
-        if (!contenido) {
-            log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
-            return;
+        uint32_t size = sizeof(int) * 2 + sizeof(int);
+        void* buffer = malloc(size);
+        int offset_serial = 0;
+
+        memcpy(buffer + offset_serial, &pid, sizeof(int));
+        offset_serial += sizeof(int);
+
+        memcpy(buffer + offset_serial, &direccion_fisica, sizeof(int));
+        offset_serial += sizeof(int);
+
+        memcpy(buffer + offset_serial, &cantidad, sizeof(int));
+
+        send(conexionMemoria, &size, sizeof(uint32_t), 0);
+        send(conexionMemoria, buffer, size, 0);
+        free(buffer);
+
+        char* resultado = malloc(cantidad + 1);
+        recv(conexionMemoria, resultado, cantidad, MSG_WAITALL);
+        resultado[cantidad] = '\0';
+
+        bool esta_vacio = true;
+        for (int i = 0; i < cantidad; i++) {
+            if (resultado[i] != '\0') {
+                esta_vacio = false;
+                break;
+            }
         }
 
-        entrada = malloc(sizeof(entrada_cache));
-        entrada->pid = pid;
-        entrada->pagina = pagina;
-        entrada->contenido = contenido;
-        entrada->bit_modificado = false;
-        entrada->bit_uso = true;
-
-        if (list_size(cache) < entradas_cache) {
-            list_add(cache, entrada);
+        if (esta_vacio) {
+            log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad);
         } else {
-            reemplazar_entrada_cache(entrada);
+            log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+                      pid, direccion_fisica, cantidad, resultado);
         }
-    }
 
-    // Leer valor desde la página cacheada
-    char* resultado = malloc(cantidad + 1);
-    memcpy(resultado, entrada->contenido + offset, cantidad);
-    resultado[cantidad] = '\0';
-
-    // Verificamos si está vacío (todo \0)
-    bool esta_vacio = true;
-    for (int i = 0; i < cantidad; i++) {
-        if (resultado[i] != '\0') {
-            esta_vacio = false;
-            break;
-        }
-    }
-
-    if (esta_vacio) {
-        log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad);
+        free(resultado);
     } else {
-        log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
-                pid, direccion_fisica, cantidad, resultado);
+        leer_desde_cache(pid, pagina, offset, cantidad, direccion_fisica);
     }
-
-    free(resultado);
 }
 
 bool check_interrupt() {

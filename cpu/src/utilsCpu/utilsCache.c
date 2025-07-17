@@ -158,6 +158,53 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
     log_trace (loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %s",pid, direccion_fisica, valor);
 }
 
+void leer_desde_cache(int pid, int pagina, int offset, int cantidad, int direccion_fisica) {
+    entrada_cache* entrada = consultar_cache(pid, pagina);
+
+    if (!entrada) {
+        log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: PID %d - Página %d", pid, pagina);
+        char* contenido = pedir_pagina_completa_a_memoria(pid, pagina);
+        if (!contenido) {
+            log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
+            return;
+        }
+
+        entrada = malloc(sizeof(entrada_cache));
+        entrada->pid = pid;
+        entrada->pagina = pagina;
+        entrada->contenido = contenido;
+        entrada->bit_modificado = false;
+        entrada->bit_uso = true;
+
+        if (list_size(cache) < entradas_cache) {
+            list_add(cache, entrada);
+        } else {
+            reemplazar_entrada_cache(entrada);
+        }
+    }
+
+    char* resultado = malloc(cantidad + 1);
+    memcpy(resultado, entrada->contenido + offset, cantidad);
+    resultado[cantidad] = '\0';
+
+    bool esta_vacio = true;
+    for (int i = 0; i < cantidad; i++) {
+        if (resultado[i] != '\0') {
+            esta_vacio = false;
+            break;
+        }
+    }
+
+    if (esta_vacio) {
+        log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad);
+    } else {
+        log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+                  pid, direccion_fisica, cantidad, resultado);
+    }
+
+    free(resultado);
+}
+
 void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
     int direccion_logica = pagina * tam_pagina;
     int frame = obtener_frame_sin_tlb(pid, pagina);
