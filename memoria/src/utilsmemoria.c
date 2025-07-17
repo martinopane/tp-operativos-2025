@@ -296,10 +296,8 @@ void* atender_kernel(void* args) {
         realizar_dump_memory(pid);
 
         // Podés devolver una confirmación si querés
-        char* ok = "OK";
-        uint32_t len = strlen(ok) + 1;
-        send(cliente_fd, &len, sizeof(uint32_t), 0);
-        send(cliente_fd, ok, len, 0);
+        bool ok = true;
+        send(cliente_fd, &ok, sizeof(bool), 0);
     }
 
     // ------------------------------
@@ -794,23 +792,22 @@ void suspension_de_proceso(ProcesoEnMemoria* proceso) {
     fseek(archivoSwap, pos_cant, SEEK_SET);
     printf("las paginas a guardar son en el fwrite: %d", paginas_guardadas);
     fwrite(&paginas_guardadas, sizeof(int), 1, archivoSwap);
+    //fputc('\n', archivoSwap);
     fclose(archivoSwap);
 }
 
 
 void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* archivoSwap, int* paginas_guardadas) {
-       
     for (int i = 0; i < list_size(nivel); i++) {
         void* entrada = list_get(nivel, i);
-        if (!entrada) continue;  // 🔐 Evitar NULL
+        if (!entrada) continue;
 
         if (nivel_actual == cantidad_niveles - 1) {
             EntradaFinal* final = (EntradaFinal*) entrada;
 
-            if (!final->presente) continue;  // 🔐 Solo suspender si está presente
+            if (!final->presente) continue;
 
             int pagina_logica = pagina_base + i;
-            printf("DEBUG: pagina_logica=%d final->presente=%d\n", pagina_logica, final->presente);
 
             fwrite(&pagina_logica, sizeof(int), 1, archivoSwap);
             fwrite(memoria + final->nro_frame * tam_pagina, tam_pagina, 1, archivoSwap);
@@ -826,7 +823,6 @@ void suspender_paginas(t_list* nivel, int nivel_actual, int pagina_base, FILE* a
         }
     }
 }
-
 void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
     char* key = string_itoa(proceso->pid);
     long* offset_ptr = dictionary_get(offsetSwap, key);
@@ -848,47 +844,72 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
 }
 
 void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int paginas_a_recuperar) {
-   
     for (int p = 0; p < paginas_a_recuperar; p++) {
         int pagina_logica;
         fread(&pagina_logica, sizeof(int), 1, archivoSwap);
-        printf("cant de pag a recuperar:%d", paginas_a_recuperar);
+
         void* contenido = malloc(tam_pagina);
         fread(contenido, tam_pagina, 1, archivoSwap);
 
-        // Buscar lugar libre
+        // Buscar marco libre
         int frame = -1;
         for (int i = 0; i < cant_paginas; i++) {
             if (!paginas_ocupadas[i]) {
                 frame = i;
                 paginas_ocupadas[i] = true;
-                printf("Estado de paginas_ocupadas dsps de desuspender:\n");
-                for (int i=0; i<cant_paginas; i++) printf("%d ", paginas_ocupadas[i]);
-                printf("\n");
                 break;
             }
         }
 
         if (frame == -1) {
-            log_error(loggerMemoria, "No hay marcos libres para página %d", pagina_logica);
+            log_error(loggerMemoria, "❌ No hay marcos libres para página %d", pagina_logica);
             free(contenido);
             continue;
         }
 
-        // Acceder recursivamente al nivel final
+        // Ir al nivel correcto
         t_list* nivel = proceso->tabla_1er_nivel;
         for (int nivel_actual = 0; nivel_actual < cantidad_niveles - 1; nivel_actual++) {
             int indice = (pagina_logica / (int)pow(ENTRADAS_POR_TABLA, cantidad_niveles - nivel_actual - 1)) % ENTRADAS_POR_TABLA;
+
+            if (indice >= list_size(nivel)) {
+                log_error(loggerMemoria, "❌ Índice fuera de rango (nivel intermedio) al recuperar página %d", pagina_logica);
+                free(contenido);
+                continue;
+            }
+
             EntradaNivel* entrada = list_get(nivel, indice);
+            if (!entrada) {
+                log_error(loggerMemoria, "❌ Entrada NULL en nivel intermedio al recuperar página %d", pagina_logica);
+                free(contenido);
+                continue;
+            }
+
             nivel = entrada->siguiente_nivel;
         }
 
         int final_idx = pagina_logica % ENTRADAS_POR_TABLA;
+
+        if (final_idx >= list_size(nivel)) {
+            log_error(loggerMemoria, "❌ Índice fuera de rango en nivel final para página %d", pagina_logica);
+            free(contenido);
+            continue;
+        }
+
         EntradaFinal* final = list_get(nivel, final_idx);
 
+        if (!final) {
+            log_error(loggerMemoria, "❌ EntradaFinal NULL para página %d", pagina_logica);
+            free(contenido);
+            continue;
+        }
+
+        // Cargar contenido
         final->presente = true;
         final->nro_frame = frame;
         memcpy(memoria + frame * tam_pagina, contenido, tam_pagina);
+
+        printf("✅ Página %d restaurada en Frame %d | EntradaFinal en %p\n", pagina_logica, frame, (void*)final);
         free(contenido);
     }
 }
@@ -918,7 +939,6 @@ void realizar_dump_memory(int pid) {
     }
 
     time_t timestamp = time(NULL);
-
     char nombre_archivo[256];
     snprintf(nombre_archivo, sizeof(nombre_archivo), "%s/%d-%ld.dmp", path_base, pid, timestamp);
 
@@ -928,17 +948,25 @@ void realizar_dump_memory(int pid) {
         return;
     }
 
-    // Cantidad de páginas lógicas según el tamaño del proceso
     int paginas_total = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
     int paginas_escritas = 0;
 
-    for (int i = 0; i < list_size(proceso->tabla_1er_nivel); i++) {
-        EntradaNivel* nivel = list_get(proceso->tabla_1er_nivel, i);
+    recorrer_niveles_para_dump(proceso->tabla_1er_nivel, 1, archivo, &paginas_escritas, paginas_total);
 
-        for (int j = 0; j < list_size(nivel->siguiente_nivel); j++) {
-            EntradaFinal* entrada = list_get(nivel->siguiente_nivel, j);
+    fclose(archivo);
+    log_info(loggerMemoria, "Dump de memoria escrito: %s", nombre_archivo);
+    log_trace(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid);
+}
 
-            if (paginas_escritas >= paginas_total) break;
+void recorrer_niveles_para_dump(t_list* nivel_actual, int nivel, FILE* archivo, int* paginas_escritas, int paginas_total) {
+    if (!nivel_actual || *paginas_escritas >= paginas_total) return;
+
+    for (int i = 0; i < list_size(nivel_actual); i++) {
+        if (*paginas_escritas >= paginas_total) break;
+
+        if (nivel == cantidad_niveles) {
+            // Último nivel: EntradaFinal
+            EntradaFinal* entrada = list_get(nivel_actual, i);
 
             if (entrada->presente) {
                 void* datos = memoria + (entrada->nro_frame * tam_pagina);
@@ -949,15 +977,11 @@ void realizar_dump_memory(int pid) {
                 free(ceros);
             }
 
-            paginas_escritas++;
+            (*paginas_escritas)++;
+        } else {
+            // Nivel intermedio: EntradaNivel
+            EntradaNivel* entrada = list_get(nivel_actual, i);
+            recorrer_niveles_para_dump(entrada->siguiente_nivel, nivel + 1, archivo, paginas_escritas, paginas_total);
         }
-
-        if (paginas_escritas >= paginas_total) break;
     }
-
-    fclose(archivo);
-
-    log_info(loggerMemoria, "Dump de memoria escrito: %s", nombre_archivo);
-    log_trace(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid);
-
 }

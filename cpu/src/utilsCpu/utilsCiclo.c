@@ -40,6 +40,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         } 
         else if (strncmp(instruccion, "DUMP_MEMORY", 11) == 0) {
             terminar = true;
+            pc++;
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
         } 
         else if (strncmp(instruccion, "READ", 4) == 0) {
@@ -99,7 +100,37 @@ fflush(stdout);
 }
 
 void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor) {
+
+    int longitud = strlen(valor) + 1;
+
+    if (entradas_cache == 0) {
+        uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;
+        void* buffer = malloc(size);
+        int offset = 0;
+
+        memcpy(buffer + offset, &pid, sizeof(int));
+        offset += sizeof(int);
+
+        memcpy(buffer + offset, &direccion_fisica, sizeof(int));
+        offset += sizeof(int);
+
+        memcpy(buffer + offset, &longitud, sizeof(uint32_t));
+        offset += sizeof(uint32_t);
+
+        memcpy(buffer + offset, valor, longitud);
+
+        op_code codigo = WRITE;
+        send(conexionMemoria, &codigo, sizeof(op_code), 0);
+
+        // Luego enviar el tamaño y el buffer real
+        send(conexionMemoria, &size, sizeof(uint32_t), 0);
+        send(conexionMemoria, buffer, size, 0);
+
+        free(buffer);
+    }
+    else{
     escribir_en_cache(pid, direccion_fisica, valor);
+    }
 }
 
 void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {

@@ -36,8 +36,8 @@ int main(int argc, char *argv[]) {
     memoria = malloc(tam_memoria);
     memset(memoria, 0, tam_memoria);
     paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); 
-    printf("Tamaño de paginas_ocupadas: %d\n", cant_paginas);
-    path_base = config_get_string_value(configMemoria, "PATH_DUMP");
+    path_base = config_get_string_value(configMemoria, "DUMP_PATH");
+    printf("dump_path es: %s", path_base);
 
 
     pthread_t hilo_escucha;

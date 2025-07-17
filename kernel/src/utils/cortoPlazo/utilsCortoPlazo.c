@@ -87,7 +87,7 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
 
 void init_proc(Proceso* proceso){
 
-    const char* prefijo = "/home/utnso/revenge-of-the-cth-pruebas/";
+    const char* prefijo = "/home/utnso/dev/SSOO/revenge-of-the-cth-pruebas/";
     char* path_original = strdup(proceso->path);  // Copia segura
     asprintf(&proceso->path, "%s%s", prefijo, path_original);
 
@@ -148,7 +148,7 @@ datosSyscallIO recibirParametrosIO(int socket, PCB* pcb){
 
 void DUMP_MEMORY(PCB* pcb) {
     int conexionMemoria = crear_conexion(IPMemoria, puertoMemoria);
-    int confirmacion = mandarHandshake("Kernel", "Dump_Memory", ver, conexionMemoria);
+    int confirmacion = mandarHandshake("KERNEL", "Dump_Memory", ver, conexionMemoria);
     t_log* logger = log_create("kernel.log", "logDumpMemory", 1, LOG_LEVEL_INFO);
     if (confirmacion != 1) {
         log_error(logger, "Fallo el handshake con Memoria para DUMP_MEMORY");
@@ -167,29 +167,41 @@ void DUMP_MEMORY(PCB* pcb) {
     pthread_detach(hiloMedianoPlazo);
 
     // Esperar confirmación "OK"
-    uint32_t len_ok;
-    if (recv(conexionMemoria, &len_ok, sizeof(uint32_t), 0) <= 0) {
-        log_error(logger, "Error al recibir tamaño de respuesta de Memoria (DUMP_MEMORY)");
-        close(conexionMemoria);
-        return;
+    bool respuesta = false;
+    if(recv(conexionMemoria, &respuesta,sizeof(bool), 0) <= 0){
+        log_warning(logger, "confirmacion mal recibida");
+        abort();
     }
-
-    char* respuesta = malloc(len_ok);
-    if (recv(conexionMemoria, respuesta, len_ok, 0) <= 0) {
-        log_error(logger, "Error al recibir respuesta de Memoria (DUMP_MEMORY)");
-        free(respuesta);
-        close(conexionMemoria);
-        return;
+    else if(!respuesta){
+        log_warning(logger, "fallo al hacer dump memory");
+        abort();
     }
-
-    if (strcmp(respuesta, "OK") == 0) {
-        log_info(logger, "Memoria confirmó dump exitoso para PID %d", pcb->PID);
-    } else {
-        log_warning(logger, "Respuesta inesperada de Memoria en DUMP_MEMORY: %s", respuesta);
-    }
-
-    free(respuesta);
+    log_info(logger, "dump memory realizado");
+    log_destroy(logger);
+    //free(respuesta);
     close(conexionMemoria);
+
+    if(pcb->estadoActual==SUSP_BLOCKED){
+            cambioDeEstado(pcb,SUSP_READY);
+            queue_push(colaSuspReady,pcb);
+            sem_post(&semaforoSuspReady);
+            sem_post(&esperandoLargoPlazo);
+        }
+        else if (pcb->estadoActual==BLOCK)
+        {
+            cambioDeEstado(pcb,READY);
+
+            if(strcmp(protocoloReady, "FIFO") == 0)
+            {
+                colaReadyEnqueue(colaReady,pcb);
+                sem_post(&semaforoColaReady);
+            }
+            else{
+                orderedInsertColaReady(colaReady,pcb);
+                sem_post(&semaforoColaReady);
+                sem_post(&esperandoLargoPlazo);
+                } 
+        }  
 
 }
 
