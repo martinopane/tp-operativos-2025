@@ -32,7 +32,6 @@ void* planificaionCortoPlazo(void* arg){
             mandarCPU = mandarACPU(pcbDeque,socketDispatch); 
         } 
 
-        sem_post(&esperaInterrupt);//Si ocurre algo, recien ahi 
 
         if(strcmp(mandarCPU.motivo, "REPLANIFICAR") == 0){
                 
@@ -61,7 +60,8 @@ void* planificaionCortoPlazo(void* arg){
 
             syscallRecibida(mandarCPU.pcb, "IO");
             calculoEstimadoRafaga(mandarCPU.pcb);
-
+            printf("rafaga de pid: %d es %f", mandarCPU.pcb->PID, mandarCPU.pcb->rafagaEstimada);
+            fflush(stdout);
             datosSyscallIO datosIO=recibirParametrosIO(socketDispatch, mandarCPU.pcb);
             INTERRUPCION_IO(datosIO);
             //Ejecutar IO
@@ -105,11 +105,12 @@ void* hiloInterrupt(void* arg){
         sem_wait(&semaforoColaReady);
             sem_wait(&mutexInterrupt);
             if(aInterrumpir->datosInterrupt->inProcess){
-
+                printf("cpu en proceso \n");
                 sem_wait(&mutexReady);
                 if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
-                    uint32_t mensajeInterrumpir = 100;
-                    int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+                    bool aviso = true;
+                    printf("va a interrumpir \n");
+                    int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&aviso,sizeof(bool),0);
                     if(bytes <= 0){
                         printf("Cerro send we"); fflush(stdout);
                     }
@@ -128,8 +129,9 @@ void* hiloInterrupt(void* arg){
 
                 sem_wait(&mutexReady);
                 if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
-                    uint32_t mensajeInterrumpir = 100;
-                    int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&mensajeInterrumpir,sizeof(mensajeInterrumpir),0);
+                    bool aviso = true;
+                    printf("va a interrumpir \n");
+                    int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&aviso,sizeof(bool),0);
                     if(bytes <= 0){
                         printf("Cerro send we"); fflush(stdout);
                     }

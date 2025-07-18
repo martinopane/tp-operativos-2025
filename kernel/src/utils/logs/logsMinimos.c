@@ -57,7 +57,7 @@ void desalojoCPU(PCB* pcb){
 
     t_log* log = log_create("kernel.log","loggerDesalojo",1,logLevel);
 
-    log_trace(log, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb->PID);
+    log_info(log, "## (%d) - Desalojado por algoritmo SJF/SRT", pcb->PID);
 
     log_destroy(log);
 }

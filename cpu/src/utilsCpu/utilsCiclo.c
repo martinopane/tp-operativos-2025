@@ -189,17 +189,16 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
 }
 
 bool check_interrupt() {
-    uint32_t cod_op;
-    int resultado = recv(conexionKernelInterrupt, &cod_op, sizeof(uint32_t), MSG_DONTWAIT); // no bloquea
-
-    if (resultado > 0 && cod_op == 100) { // 100: código de interrupción (definilo)
-        log_trace(loggerCpu, "## Llega interrupción al puerto Interrupt");
+    
+    bool aviso = false;
+    recv(conexionKernelInterrupt, &aviso, sizeof(bool), MSG_DONTWAIT);
+    if(aviso){
+        log_trace(loggerCpu, "se interrumpio el proceso");
         return true;
     }
 
     return false;
 }
-
 void manejar_syscall_io(int socket_kernel_dispatch, int pid, int pc, const char* instruccion) {
     char dispositivo[256];
     int tiempo;

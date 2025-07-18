@@ -68,11 +68,13 @@ void *atenderIO(void *arg)
                     colaReadyEnqueue(colaReady,argumentos->peticionActual->pcb);
                     sem_post(&semaforoColaReady);
                 }
+
                 else{
                     orderedInsertColaReady(colaReady,argumentos->peticionActual->pcb);
                     sem_post(&semaforoColaReady);
                     sem_post(&esperandoLargoPlazo);
-                    } 
+                    }
+                sem_post(&esperaInterrupt);
             }  
         }
         else

@@ -52,6 +52,7 @@ MandarCPU mandarACPUInterrupt(PCB* pcb,int socketDispatch, Interrupt* datosInter
     sem_wait(&mutexInterrupt);
     datosInterrupt->pcbEjecutandose = pcb;
     datosInterrupt->inProcess = true;
+    sem_post(&esperaInterrupt);//Si ocurre algo, recien ahi 
     sem_post(&mutexInterrupt);
 
     int recvPID;
@@ -201,6 +202,7 @@ void DUMP_MEMORY(PCB* pcb) {
                 sem_post(&semaforoColaReady);
                 sem_post(&esperandoLargoPlazo);
                 } 
+            sem_post(&esperaInterrupt);
         }  
 
 }
