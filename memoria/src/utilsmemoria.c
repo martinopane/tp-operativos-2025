@@ -107,6 +107,9 @@ void* atender_cpu(void* args) {
 
                 send(cliente_fd, &pedido.cantidad, sizeof(uint32_t), 0);
                 send(cliente_fd, datos, pedido.cantidad, 0);
+                printf("Contenido leído (PID %d, Dirección %d, Cantidad %d):\n", 
+                pedido.pid, pedido.direccion_fisica, pedido.cantidad);
+                printf("%.*s\n", pedido.cantidad, datos);
                 log_trace(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pedido.pid, pedido.direccion_fisica, pedido.cantidad);
                 free(datos);
                 break;
@@ -151,7 +154,8 @@ void* atender_cpu(void* args) {
                 proceso->metricas->escrituras_memoria++;
 
                 memcpy(memoria + direccion_fisica, valor, longitud);
-
+                printf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Valor: %.*s\n",
+                pid, direccion_fisica, longitud, longitud, valor);
                 log_trace(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
 
                 free(valor);
@@ -170,6 +174,78 @@ void* atender_cpu(void* args) {
                 log_info(loggerMemoria, "el marco de la pagina es:%d", marco);
                 send(cliente_fd, &marco, sizeof(int), 0);
                 
+                break;
+            }
+            case REEMPLAZAR_PAGINA: {
+
+                // ✔️ Luego el tamaño del paquete
+                uint32_t size;
+                recv(cliente_fd, &size, sizeof(uint32_t), 0);
+
+                void* buffer = malloc(size);
+                recv(cliente_fd, buffer, size, 0);
+
+                int offset = 0;
+
+                int pid;
+                memcpy(&pid, buffer + offset, sizeof(int));
+                offset += sizeof(int);
+
+                int direccion_fisica;
+                memcpy(&direccion_fisica, buffer + offset, sizeof(int));
+                offset += sizeof(int);
+
+                uint32_t tamanio;
+                memcpy(&tamanio, buffer + offset, sizeof(uint32_t));
+                offset += sizeof(uint32_t);
+
+                void* contenido = malloc(tamanio);
+                memcpy(contenido, buffer + offset, tamanio);
+
+                // ✔️ Escribís en memoria real
+                memcpy(memoria + direccion_fisica, contenido, tamanio);
+
+                // ✔️ Logs de depuración
+                printf("Leído en Memoria (PID %d): ", pid);
+                for (int i = 0; i < tamanio; i++) {
+                    printf("%02X ", ((unsigned char*)contenido)[i]);
+                }
+                puts("");
+
+                log_info(loggerMemoria, "PID %d - Página completa recibida en dirección física %d - Tamaño: %u",
+                        pid, direccion_fisica, tamanio);
+
+                free(buffer);
+                free(contenido);
+                break;
+            }
+            case PEDIR_PAGINA_COMPLETA: {
+                uint32_t size;
+                if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
+
+                void* buffer = malloc(size);
+                if (recv(cliente_fd, buffer, size, 0) <= 0) {
+                    free(buffer);
+                    break;
+                }
+
+                t_pedido_pagina pedido;
+                memcpy(&pedido, buffer, sizeof(t_pedido_pagina));
+                free(buffer);
+
+                int frame = buscar_frame_en_tablas(pedido.pid, pedido.pagina);
+                if (frame == -1) {
+                    log_error(loggerMemoria, "Frame no encontrado para PID %d, página %d", pedido.pid, pedido.pagina);
+                    break;
+                }
+
+                int direccion_fisica = frame * tam_pagina;
+
+                // Enviás tamaño y contenido completos
+                send(cliente_fd, &tam_pagina, sizeof(uint32_t), 0);
+                send(cliente_fd, memoria + direccion_fisica, tam_pagina, 0);
+
+                log_info(loggerMemoria, "Página completa enviada a CPU: PID %d, página %d", pedido.pid, pedido.pagina);
                 break;
             }
 

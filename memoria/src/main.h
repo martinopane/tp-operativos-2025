@@ -10,6 +10,8 @@
 #define READ 2
 #define WRITE 3
 #define PEDIR_TAMANIO_PAGINA 5
+#define REEMPLAZAR_PAGINA 6
+#define PEDIR_PAGINA_COMPLETA 7
 #define TRADUCIR_PAGINA 50
 
 extern t_dictionary* tablaProcesos;
