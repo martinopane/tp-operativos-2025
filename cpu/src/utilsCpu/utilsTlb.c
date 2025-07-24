@@ -100,12 +100,17 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
         }
 
         entrada_tlb* victima = list_remove(tlb, indice_victima);
+
+        printf("VÍCTIMA TLB - PID: %d - Página: %d - Marco: %d\n",
+               victima->pid, victima->pagina, victima->marco);
+
         free(victima);
         list_add(tlb, nueva);
     }
 
     log_info(loggerCpu, "TLB AGREGAR - PID: %d - Página: %d - Marco: %d", pid, pagina, marco);
 }
+
 void eliminar_entradas_tlb_de_pid(int pid) {
     if (tlb == NULL) return;
 

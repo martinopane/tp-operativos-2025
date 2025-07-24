@@ -273,6 +273,10 @@ typedef struct
     t_info_IO *peticion;
 }datosSyscallIO;
 
+typedef struct {
+    int pid;
+    int pagina;
+} t_pedido_pagina;
 
 #endif
 

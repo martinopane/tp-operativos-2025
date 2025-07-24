@@ -6,6 +6,8 @@
 #define WRITE 3
 #define ESPERAR_PROCESO 4
 #define PEDIR_TAMANIO_PAGINA 5
+#define REEMPLAZAR_PAGINA 6
+#define PEDIR_PAGINA_COMPLETA 7
 #define ver "v1.0"
 
 #include <stdio.h>
@@ -19,6 +21,7 @@
 #include <utilsCpu/utilsCiclo.h>
 #include <utilsCpu/utilsConexiones.h>
 #include <utilsCpu/utilsTlb.h>
+
 
 extern int conexionMemoria;
 extern int conexionKernelDispatch;

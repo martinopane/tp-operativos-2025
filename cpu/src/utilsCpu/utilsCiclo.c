@@ -101,7 +101,7 @@ fflush(stdout);
 
 void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor) {
 
-    int longitud = strlen(valor) + 1;
+    int longitud = strlen(valor);
 
     if (entradas_cache == 0) {
         uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;
@@ -147,7 +147,7 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
         op_code codigo = READ;
         send(conexionMemoria, &codigo, sizeof(op_code), 0);
 
-        uint32_t size = sizeof(int) * 2 + sizeof(int);
+        uint32_t size = sizeof(int) * 3;  // pid, direccion_fisica, cantidad
         void* buffer = malloc(size);
         int offset_serial = 0;
 
@@ -163,12 +163,28 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
         send(conexionMemoria, buffer, size, 0);
         free(buffer);
 
-        char* resultado = malloc(cantidad + 1);
-        recv(conexionMemoria, resultado, cantidad, MSG_WAITALL);
-        resultado[cantidad] = '\0';
+        // Ahora recibimos primero el tamaño que nos manda Memoria
+        uint32_t cantidad_recibida;
+        if (recv(conexionMemoria, &cantidad_recibida, sizeof(uint32_t), MSG_WAITALL) <= 0) {
+            log_error(loggerCpu, "Error al recibir tamaño de READ de Memoria");
+            return;
+        }
 
+        if (cantidad_recibida != cantidad) {
+            log_warning(loggerCpu, "Memoria devolvió una cantidad distinta: esperada %d, recibida %d", cantidad, cantidad_recibida);
+        }
+
+        char* resultado = malloc(cantidad_recibida + 1);
+        if (recv(conexionMemoria, resultado, cantidad_recibida, MSG_WAITALL) <= 0) {
+            log_error(loggerCpu, "Error al recibir datos del READ desde Memoria");
+            free(resultado);
+            return;
+        }
+        resultado[cantidad_recibida] = '\0';
+
+        // Chequear si está vacío
         bool esta_vacio = true;
-        for (int i = 0; i < cantidad; i++) {
+        for (int i = 0; i < cantidad_recibida; i++) {
             if (resultado[i] != '\0') {
                 esta_vacio = false;
                 break;
@@ -176,10 +192,10 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
         }
 
         if (esta_vacio) {
-            log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad);
+            log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad_recibida);
         } else {
             log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
-                      pid, direccion_fisica, cantidad, resultado);
+                      pid, direccion_fisica, cantidad_recibida, resultado);
         }
 
         free(resultado);
