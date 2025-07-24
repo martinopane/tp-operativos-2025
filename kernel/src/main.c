@@ -10,19 +10,19 @@ int main(int argc, char *argv[]){
         char* path_original = strdup(pseudocodigo);  // Copia segura
         asprintf(&pseudocodigo, "%s%s", prefijo, path_original);
         free(path_original);
-        printf("el path es %s\n", pseudocodigo ); //fflush(stdout);
-        
+
     //TODO obtener parametros del config
         t_config *configKernel = config_create(configNombre);
-        IPMemoria = config_get_string_value(configKernel,"IP_MEMORIA");
-        puertoMemoria = config_get_string_value(configKernel,"PUERTO_MEMORIA");
+        t_config *configConexiones = config_create("kernel.config");
+        IPMemoria = config_get_string_value(configConexiones,"IP_MEMORIA");
+        puertoMemoria = config_get_string_value(configConexiones,"PUERTO_MEMORIA");
         protocoloNew = config_get_string_value(configKernel,"ALGORITMO_INGRESO_A_READY");
         protocoloReady = config_get_string_value(configKernel,"ALGORITMO_CORTO_PLAZO");
-        puertoDispatch = config_get_string_value(configKernel,"PUERTO_ESCUCHA_DISPATCH");
-        puertoInterrupt = config_get_string_value(configKernel,"PUERTO_ESCUCHA_INTERRUPT");
-        puertoIO = config_get_string_value(configKernel,"PUERTO_ESCUCHA_IO");
+        puertoDispatch = config_get_string_value(configConexiones,"PUERTO_ESCUCHA_DISPATCH");
+        puertoInterrupt = config_get_string_value(configConexiones,"PUERTO_ESCUCHA_INTERRUPT");
+        puertoIO = config_get_string_value(configConexiones,"PUERTO_ESCUCHA_IO");
         TIEMPOSLEEP = config_get_int_value(configKernel,"TIEMPO_SUSPENSION");
-        logLevel = log_level_from_string(config_get_string_value(configKernel,"LOG_LEVEL"));
+        logLevel = log_level_from_string(config_get_string_value(configConexiones,"LOG_LEVEL"));
 
     //**inicializar TODAS las cosas
         //Iniciar las colas

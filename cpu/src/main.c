@@ -32,8 +32,9 @@ int main(int argc, char *argv[]) {
     inicializar_cache(configCpu);
     pthread_t thread1, thread2, thread3;
 
-    pthread_create(&thread2, NULL, conectar_cpu_kernel_interrupt, configCpu);
-    pthread_create(&thread1, NULL, conectar_cpu_kernel_dispatch, configCpu);
+    t_config* configConexiones = iniciar_config("CPU.config");
+    pthread_create(&thread2, NULL, conectar_cpu_kernel_interrupt, configConexiones);
+    pthread_create(&thread1, NULL, conectar_cpu_kernel_dispatch, configConexiones);
     pthread_create(&thread3, NULL, conectar_cpu_memoria, configCpu);
 
     pthread_join(thread1, NULL);
