@@ -254,13 +254,18 @@ typedef struct{
 //*IO desde Kernel
 
 typedef struct{
-    int socketCLiente;
     t_queue *peticiones;
     t_info_IO *peticionActual;
     sem_t semaforoPeticiones;
     sem_t mutex;
     char* nombreDispositivo;
+    int cantidadIOs;
 }nodoIO;
+
+typedef struct{
+    nodoIO* nodo;
+    int socket;
+}datosIO;
 
 /**
  * Estructura que recibira kernel, para agregar a la cola la nueva interrupcion al IO pedido

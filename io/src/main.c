@@ -75,7 +75,7 @@ void conectar_Disp_IO_Kernel(char *nombreIO,t_config *config,t_log *logger)
         if ((bytesRecibidos_1 == sizeof(uint32_t)) && (bytesRecibidos_2 == sizeof(int))) //comprobamos si devuelve correctamente
         {   
             log_info(logger, "## PID: %d - Inicio de IO - Tiempo: %d", pid, tiempo);
-            usleep(tiempo); //* simulamos operación 
+            usleep(tiempo *1000); //* simulamos operación 
             log_info(logger, "## PID: %d - Fin de IO", pid);
             flag=1;
             send(conexionKernel,&flag,sizeof(flag),0);

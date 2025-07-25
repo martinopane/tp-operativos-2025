@@ -223,18 +223,30 @@ void* funcion_servidorIO(void* arg){
             }
 
             handshake* saludo = recibirHandshake(clienteIO_fd,ver);
-            nodoIO* nodo_IO = malloc(sizeof(nodoIO));
-            nodo_IO->socketCLiente=clienteIO_fd;
-            nodo_IO->peticiones=queue_create();
-            nodo_IO->peticionActual = NULL;
-            nodo_IO->nombreDispositivo = strdup(saludo->identificador);
-            sem_init(&nodo_IO->semaforoPeticiones, 0, 0);
-            sem_init(&nodo_IO->mutex, 0, 1);
-            
-            dictionary_put (dispositivoIO, saludo->identificador, nodo_IO);
+            nodoIO* nodo_IO;
+            datosIO* datos = malloc(sizeof(datosIO));
+            datos->socket=clienteIO_fd;
+            //Si no existe este dispositivo
+            if(!dictionary_has_key(dispositivoIO, saludo->identificador)){
+                nodo_IO = malloc(sizeof(nodoIO));
+                nodo_IO->peticiones=queue_create();
+                nodo_IO->peticionActual = NULL;
+                nodo_IO->nombreDispositivo = strdup(saludo->identificador);
+                sem_init(&nodo_IO->semaforoPeticiones, 0, 0);
+                sem_init(&nodo_IO->mutex, 0, 1);
+                nodo_IO->cantidadIOs = 1;
+                
+                dictionary_put (dispositivoIO, saludo->identificador, nodo_IO);
+            }
+            //Si si existe
+            else{
+                nodo_IO = dictionary_get(dispositivoIO, saludo->identificador);
+                nodo_IO->cantidadIOs++;
+            }
+            datos->nodo = nodo_IO;
 
             pthread_t threadServidorIO;
-            pthread_create(&threadServidorIO, NULL, atenderIO, nodo_IO);
+            pthread_create(&threadServidorIO, NULL, atenderIO, datos);
             pthread_detach(threadServidorIO);
             free(saludo);
         }
