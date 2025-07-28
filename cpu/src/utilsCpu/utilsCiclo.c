@@ -29,6 +29,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             terminar = true;
             pc++;
             manejar_syscall_io(socket_kernel_dispatch, pid, pc, instruccion);
+            eliminar_entradas_tlb_de_pid(pid);
         } 
         else if (strncmp(instruccion, "GOTO", 4) == 0) {
             sscanf(instruccion + 5, "%d", &pc); // cambia PC directamente
@@ -42,6 +43,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             terminar = true;
             pc++;
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
+            eliminar_entradas_tlb_de_pid(pid);
         } 
         else if (strncmp(instruccion, "READ", 4) == 0) {
             int direccion_logica, cantidad;
@@ -61,8 +63,9 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             int direccion_logica;
             char valor[64];
             sscanf(instruccion + 6, "%d %s", &direccion_logica, valor);
-
+            log_error(loggerCpu, "Dir logica: %d", direccion_logica);
             int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
+            log_error(loggerCpu, "Dir fisica: %d", direccion_fisica);
             if (direccion_fisica == -1) {
                 log_error(loggerCpu, "Error al traducir dirección en WRITE");
                 terminar = true;
@@ -129,7 +132,7 @@ void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor)
         free(buffer);
     }
     else{
-    escribir_en_cache(pid, direccion_fisica, valor);
+        escribir_en_cache(pid, direccion_fisica, valor);
     }
 }
 

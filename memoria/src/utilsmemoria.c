@@ -309,10 +309,6 @@ void* atender_kernel(void* args) {
         log_info(loggerMemoria, "Proceso creado - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
         // Calcular páginas necesarias
-        t_config* configMemoria = iniciar_config("memoria.config");
-        tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
-        tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");   
-        cant_paginas = tam_memoria / tam_pagina;
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
 
 
@@ -339,7 +335,6 @@ void* atender_kernel(void* args) {
 
         
         destruir_proceso(proceso);
-        config_destroy(configMemoria);
     }
     // ------------------------------
     // CASO 2: Liberar proceso (emisor)
@@ -397,7 +392,7 @@ void* atender_kernel(void* args) {
     // ------------------------------
     // CASO 5: Des Suspender Proceso
     else if(strcmp(saludo->conexionType, "DeSuspenderProceso") == 0){
-
+        log_trace(loggerMemoria, "ENtra al if");
         uint32_t size;
         if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
             close(cliente_fd);
@@ -410,14 +405,11 @@ void* atender_kernel(void* args) {
             close(cliente_fd);
             return NULL;
         }
+        log_trace(loggerMemoria, "Justo antes de deserializar proceso");
         Proceso* p = deserializar_proceso(buffer, size);
         free(buffer);
 
         // Calcular páginas necesarias
-        t_config* configMemoria = iniciar_config("memoria.config");
-        tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
-        tam_pagina = config_get_int_value(configMemoria, "TAM_PAGINA");   
-        cant_paginas = tam_memoria / tam_pagina;
         int paginas_necesarias = (p->tamanio + tam_pagina - 1) / tam_pagina;
         log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, p->PID);
 
@@ -448,7 +440,6 @@ void* atender_kernel(void* args) {
         }
 
         destruir_proceso(p);
-        config_destroy(configMemoria);
         close(cliente_fd);        
     }
     // ------------------------------

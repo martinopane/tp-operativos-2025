@@ -151,9 +151,8 @@ entrada_cache* consultar_cache(int pid, int pagina) {
 }
 
 
-void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
-    int pagina = direccion_logica / tam_pagina;
-    int offset = direccion_logica % tam_pagina;
+void escribir_en_cache(int pid, int direccion_fisica, const char* valor) {
+    
     int longitud = strlen(valor); // ✅ Sin +1 para no incluir el '\0'
 
     if (offset + longitud > tam_pagina) {

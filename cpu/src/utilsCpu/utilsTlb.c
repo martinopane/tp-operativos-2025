@@ -88,7 +88,8 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
         if (strcmp(algoritmo_reemplazo, "FIFO") == 0) {
             indice_victima = 0;
-        } else if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
+        } 
+        else if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
             uint64_t menor = ((entrada_tlb*)list_get(tlb, 0))->timestamp;
             for (int i = 1; i < list_size(tlb); i++) {
                 entrada_tlb* e = list_get(tlb, i);
@@ -118,8 +119,8 @@ void eliminar_entradas_tlb_de_pid(int pid) {
         entrada_tlb* entrada = list_get(tlb, i);
         if (entrada->pid == pid) {
             entrada_tlb* victima = list_remove(tlb, i);
+            log_info(loggerCpu, "TLB LIMPIAR - Entrada eliminada para PID: %d - VICTIMA: %d", pid, victima->pagina);
             free(victima);
-            log_info(loggerCpu, "TLB LIMPIAR - Entrada eliminada para PID: %d", pid);
         } else {
             i++; // solo incrementamos si no eliminamos
         }

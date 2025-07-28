@@ -20,7 +20,8 @@ int main(int argc, char *argv[]) {
 
 
     t_config* configMemoria = iniciar_config(configNombre);
-    char* puerto_escucha = config_get_string_value(configMemoria, "PUERTO_ESCUCHA");
+    t_config* configDatos = iniciar_config("memoria.config");
+    char* puerto_escucha = config_get_string_value(configDatos, "PUERTO_ESCUCHA");
     int server_fd = iniciar_servidor(puerto_escucha, loggerMemoria);
 
     tablaProcesos = dictionary_create();
@@ -36,7 +37,7 @@ int main(int argc, char *argv[]) {
     memoria = malloc(tam_memoria);
     memset(memoria, 0, tam_memoria);
     paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); 
-    path_base = config_get_string_value(configMemoria, "DUMP_PATH");
+    path_base = config_get_string_value(configDatos, "DUMP_PATH");
     printf("dump_path es: %s", path_base);
 
 
@@ -50,6 +51,7 @@ int main(int argc, char *argv[]) {
     
     free(memoria);
     config_destroy(configMemoria);
+    config_destroy(configDatos);
     log_destroy(loggerMemoria);  // ✅ Recién después de que terminan todos los hilos
 
     return EXIT_SUCCESS;
