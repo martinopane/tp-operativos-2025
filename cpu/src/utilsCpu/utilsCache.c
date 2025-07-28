@@ -115,13 +115,14 @@ void liberar_entrada_cache(entrada_cache* e) {
     free(e);
 }
 
-void agregar_a_cache(int pid, int pagina, int marco, bool modificado) {
+void agregar_a_cache(int pid, int pagina, int direccion_fisica_base, bool modificado) {
     if (cache == NULL) return;
 
     entrada_cache* nueva = malloc(sizeof(entrada_cache));
     nueva->pid = pid;
     nueva->pagina = pagina;
-    nueva->contenido = calloc(1, tam_pagina);  // Se inicializa vacía (¡esto es clave!)
+    nueva->direccion_fisica = direccion_fisica_base;  // ✅ Guardamos la dirección física base
+    nueva->contenido = calloc(1, tam_pagina);  // Se inicializa vacía (clave)
     nueva->bit_uso = true;
     nueva->bit_modificado = modificado;
 
@@ -131,7 +132,7 @@ void agregar_a_cache(int pid, int pagina, int marco, bool modificado) {
         reemplazar_entrada_cache(nueva);  
     }
 
-    log_trace(loggerCpu, "CACHE ADD - PID: %d - Página: %d", pid, pagina);
+    log_trace(loggerCpu, "CACHE ADD - PID: %d - Página: %d - Dirección Física Base: %d", pid, pagina, direccion_fisica_base);
 }
 
 entrada_cache* consultar_cache(int pid, int pagina) {
@@ -151,8 +152,10 @@ entrada_cache* consultar_cache(int pid, int pagina) {
 }
 
 
-void escribir_en_cache(int pid, int direccion_fisica, const char* valor) {
-    
+void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
+    int pagina = direccion_logica / tam_pagina;
+    int offset = direccion_logica % tam_pagina;
+    //int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);  
     int longitud = strlen(valor); // ✅ Sin +1 para no incluir el '\0'
 
     if (offset + longitud > tam_pagina) {
@@ -164,58 +167,56 @@ void escribir_en_cache(int pid, int direccion_fisica, const char* valor) {
 
     if (!entrada) {
         // MISS: hay que pedir la página
-        char* contenido = pedir_pagina_completa_a_memoria(pid, pagina);
+        int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);  
+        int direccion_fisica_base = direccion_fisica - (direccion_fisica % tam_pagina);
+        char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base);
         if (!contenido) {
             log_error(loggerCpu, "No se pudo obtener la página de Memoria");
             return;
         }
 
-        agregar_a_cache(pid, pagina, -1, false);
+        agregar_a_cache(pid, pagina, direccion_fisica_base, false);  // ✅ Guardo la dirección física base (frame)
         entrada = consultar_cache(pid, pagina);
         memcpy(entrada->contenido, contenido, tam_pagina);
         free(contenido);
     }
 
-    memcpy(entrada->contenido + offset, valor, longitud); // ✅ Copiamos solo los caracteres útiles
+    memcpy(entrada->contenido + offset, valor, longitud);  // ✅ Escribo en caché
     entrada->bit_modificado = true;
     entrada->bit_uso = true;
-    int direccion_fisica = entrada->pagina * tam_pagina + offset;
-    log_trace (loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", 
-               pid, direccion_fisica, longitud, valor);
+
+    int direccion_fisica_real = entrada->direccion_fisica + offset;  // ✅ Dirección física real
+    log_trace(loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", 
+              pid, direccion_fisica_real, longitud, valor);
 }
 
-void leer_desde_cache(int pid, int pagina, int offset, int cantidad, int direccion_fisica) {
+void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
+    int pagina = direccion_logica / tam_pagina;
+    int offset = direccion_logica % tam_pagina;
+    int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
+
     entrada_cache* entrada = consultar_cache(pid, pagina);
 
     if (!entrada) {
-        log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: PID %d - Página %d", pid, pagina);
-        char* contenido = pedir_pagina_completa_a_memoria(pid, pagina);
-        printf("Contenido recibido completo:\n");
-        for (int i = 0; i < tam_pagina; i++) {
-            printf("%c", (contenido[i] >= 32 && contenido[i] <= 126) ? contenido[i] : '.');
-        }
+        int direccion_fisica_base = direccion_fisica - (direccion_fisica % tam_pagina);
+
+        log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: Dirección Física Base %d", direccion_fisica_base);
+        char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base);
+
         if (!contenido) {
             log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
             return;
         }
-        
-        entrada = malloc(sizeof(entrada_cache));
-        entrada->pid = pid;
-        entrada->pagina = pagina;
-        entrada->contenido = contenido;
-        entrada->bit_modificado = false;
-        entrada->bit_uso = true;
 
-        if (list_size(cache) < entradas_cache) {
-            list_add(cache, entrada);
-        } else {
-            reemplazar_entrada_cache(entrada);
-        }
+        agregar_a_cache(pid, pagina, direccion_fisica_base, false);
+        entrada = consultar_cache(pid, pagina);
+        memcpy(entrada->contenido, contenido, tam_pagina);
+        free(contenido);
     }
 
     char* resultado = malloc(cantidad + 1);
     memcpy(resultado, entrada->contenido + offset, cantidad);
-    //resultado[cantidad] = '\0';
+    resultado[cantidad] = '\0';  // Cierro con \0 por las dudas
 
     bool esta_vacio = true;
     for (int i = 0; i < cantidad; i++) {
@@ -225,11 +226,13 @@ void leer_desde_cache(int pid, int pagina, int offset, int cantidad, int direcci
         }
     }
 
+    int direccion_fisica_real = entrada->direccion_fisica + offset;
+
     if (esta_vacio) {
-        log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad);
+        log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica_real, cantidad);
     } else {
         log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
-                  pid, direccion_fisica, cantidad, resultado);
+                  pid, direccion_fisica_real, cantidad, resultado);
     }
 
     free(resultado);
@@ -269,20 +272,16 @@ void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
 }
 
 
-char* pedir_pagina_completa_a_memoria(int pid, int pagina) {
-    t_pedido_pagina pedido;
-    pedido.pid = pid;
-    pedido.pagina = pagina;
-
+char* pedir_pagina_completa_a_memoria(int direccion_fisica_base) {
     uint32_t op_code = PEDIR_PAGINA_COMPLETA;
-    uint32_t size = sizeof(t_pedido_pagina);
+    uint32_t size = sizeof(int);  // Solo le pasás la dirección física base
 
     // Enviar código de operación
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
-    // Enviar tamaño del pedido
+    // Enviar tamaño del pedido (tamaño de la dirección física)
     send(conexionMemoria, &size, sizeof(uint32_t), 0);
-    // Enviar pedido con pid y página
-    send(conexionMemoria, &pedido, size, 0);
+    // Enviar la dirección física base
+    send(conexionMemoria, &direccion_fisica_base, size, 0);
 
     // Recibir tamaño de la página
     uint32_t tamanio_recibido;
@@ -299,7 +298,7 @@ char* pedir_pagina_completa_a_memoria(int pid, int pagina) {
         return NULL;
     }
 
-    log_info(loggerCpu, "CACHE FETCH - Página completa traída desde Memoria: PID %d - Página %d", pid, pagina);
+    log_info(loggerCpu, "CACHE FETCH - Página completa traída desde Memoria: Dirección Física Base %d", direccion_fisica_base);
 
     return contenido;
 }

@@ -223,29 +223,26 @@ void* atender_cpu(void* args) {
                 uint32_t size;
                 if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
 
-                void* buffer = malloc(size);
-                if (recv(cliente_fd, buffer, size, 0) <= 0) {
-                    free(buffer);
+                if (size != sizeof(int)) {
+                    log_error(loggerMemoria, "Tamaño inválido recibido para PEDIR_PAGINA_COMPLETA");
                     break;
                 }
 
-                t_pedido_pagina pedido;
-                memcpy(&pedido, buffer, sizeof(t_pedido_pagina));
-                free(buffer);
+                int direccion_fisica_base;
+                if (recv(cliente_fd, &direccion_fisica_base, sizeof(int), 0) <= 0) break;
 
-                int frame = buscar_frame_en_tablas(pedido.pid, pedido.pagina);
-                if (frame == -1) {
-                    log_error(loggerMemoria, "Frame no encontrado para PID %d, página %d", pedido.pid, pedido.pagina);
+                if (direccion_fisica_base < 0 || direccion_fisica_base + tam_pagina > tam_memoria) {
+                    log_error(loggerMemoria, "Dirección física inválida: %d", direccion_fisica_base);
                     break;
                 }
 
-                int direccion_fisica = frame * tam_pagina;
-
-                // Enviás tamaño y contenido completos
+                // Enviar tamaño de la página
                 send(cliente_fd, &tam_pagina, sizeof(uint32_t), 0);
-                send(cliente_fd, memoria + direccion_fisica, tam_pagina, 0);
 
-                log_info(loggerMemoria, "Página completa enviada a CPU: PID %d, página %d", pedido.pid, pedido.pagina);
+                // Enviar contenido de la página completa desde la dirección física base
+                send(cliente_fd, memoria + direccion_fisica_base, tam_pagina, 0);
+
+                log_info(loggerMemoria, "Página completa enviada a CPU: Dirección Física Base %d", direccion_fisica_base);
                 break;
             }
 

@@ -171,6 +171,7 @@ typedef struct {
 typedef struct {
     int pid;
     int pagina;
+    int direccion_fisica;
     char* contenido;           
     bool bit_modificado;       
     bool bit_uso;

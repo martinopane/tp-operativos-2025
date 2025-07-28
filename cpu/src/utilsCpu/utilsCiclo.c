@@ -49,30 +49,21 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             int direccion_logica, cantidad;
             sscanf(instruccion + 5, "%d %d", &direccion_logica, &cantidad);
 
-            int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
-            if (direccion_fisica == -1) {
-                log_error(loggerCpu, "Error al traducir dirección en READ");
-                terminar = true;
-                break;
-            }
-
             // Enviar pedido de READ con dirección física ya calculada
-            realizar_read_en_memoria(pid, direccion_fisica, cantidad);
+            realizar_read_en_memoria(pid, direccion_logica, cantidad);
         }
         else if (strncmp(instruccion, "WRITE", 5) == 0) {
             int direccion_logica;
             char valor[64];
             sscanf(instruccion + 6, "%d %s", &direccion_logica, valor);
-            log_error(loggerCpu, "Dir logica: %d", direccion_logica);
-            int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
-            log_error(loggerCpu, "Dir fisica: %d", direccion_fisica);
-            if (direccion_fisica == -1) {
+            
+            if (direccion_logica == -1) {
                 log_error(loggerCpu, "Error al traducir dirección en WRITE");
                 terminar = true;
                 break;
             }
 
-            realizar_write_en_memoria(pid, direccion_fisica, valor);
+            realizar_write_en_memoria(pid, direccion_logica, valor);
         }
 
         if (!terminar && strncmp(instruccion, "GOTO", 4) != 0) {
@@ -102,7 +93,7 @@ fflush(stdout);
     send(socket, buffer, sizeof(buffer), 0);
 }
 
-void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor) {
+void realizar_write_en_memoria(int pid, int direccion_logica, const char* valor) {
 
     int longitud = strlen(valor);
 
@@ -110,6 +101,7 @@ void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor)
         uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;
         void* buffer = malloc(size);
         int offset = 0;
+        int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
 
         memcpy(buffer + offset, &pid, sizeof(int));
         offset += sizeof(int);
@@ -132,21 +124,15 @@ void realizar_write_en_memoria(int pid, int direccion_fisica, const char* valor)
         free(buffer);
     }
     else{
-        escribir_en_cache(pid, direccion_fisica, valor);
+        escribir_en_cache(pid, direccion_logica, valor);
     }
 }
 
-void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
-    int pagina = direccion_fisica / tam_pagina;
-    int offset = direccion_fisica % tam_pagina;
-
-    if (offset + cantidad > tam_pagina) {
-        log_error(loggerCpu, "READ inválido: excede los límites de la página");
-        return;
-    }
+void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
 
     if (entradas_cache == 0) {
         // Le pedimos directamente a Memoria
+        int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);
         op_code codigo = READ;
         send(conexionMemoria, &codigo, sizeof(op_code), 0);
 
@@ -203,7 +189,7 @@ void realizar_read_en_memoria(int pid, int direccion_fisica, int cantidad) {
 
         free(resultado);
     } else {
-        leer_desde_cache(pid, pagina, offset, cantidad, direccion_fisica);
+        leer_desde_cache(pid, cantidad, direccion_logica);
     }
 }
 
