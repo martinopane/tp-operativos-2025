@@ -1,6 +1,7 @@
 #include "largoPlazo.h"
 
 void* planificacionLargoPlazoMemoria(void* arg){
+    t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
 
     void (*estrategiaDeEncolado)(ColaReady*, PCB*);
     if(strcmp(protocoloReady, "FIFO") == 0){
@@ -40,10 +41,13 @@ void* planificacionLargoPlazoMemoria(void* arg){
         while(1){
             
             sem_wait(&esperandoLargoPlazo); //Si hay alguno esperando, veo en cual
-
+            log_warning(loggerWarning, "empieza a ver");
             sem_wait(&mutexSuspReady);
+            log_warning(loggerWarning, "mutex susp");
             sem_wait(&mutexRecienIngresados);
+            log_warning(loggerWarning, "mtex recien ingresados");
             if(queue_is_empty(colaSuspReady) && colaRecienIngresados->primero != NULL){ //Cola tier 1
+            log_warning(loggerWarning, "entra a recien ingresados");
                 sem_post(&mutexSuspReady);
                 sem_post(&mutexRecienIngresados);
                 recienIngresados(NULL);
@@ -56,16 +60,21 @@ void* planificacionLargoPlazoMemoria(void* arg){
 
                 sem_wait(&mutexSuspReady);
                 if(!queue_is_empty(colaSuspReady)){ //Cola prioeridad 0
+                log_warning(loggerWarning, "entra a susp");
 
                     sem_post(&mutexSuspReady);
 
                     largoPlazoSuspReady(estrategiaDeEncolado);
                 }
-                else{ //Cola prioridad 2
+                else if(colaNew->primero != NULL){ //Cola prioridad 2
+                log_warning(loggerWarning, "entra a normal");
                 
                     sem_post(&mutexSuspReady);
 
                     largoPlazoPMCP(estrategiaDeEncolado);
+                }
+                else{
+                    sem_post(&mutexSuspReady);
                 }
             }
         }

@@ -13,16 +13,22 @@ void largoPlazoPMCP(void (*estrategiaDeEncolado)(ColaReady*, PCB*)){
     hayEspacio = preguntarEspacioMemoria(procesoActual,IPMemoria,puertoMemoria, "Bidireccional");
                     
     if(hayEspacio){
+         t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
+        log_warning(loggerWarning, "se agrego a READY");
         sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
         insertarEnReady(estrategiaDeEncolado, procesoActual);
+        log_destroy(loggerWarning);
     }
     else{
+        t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
+        log_warning(loggerWarning, "No hay espacio we");
         sem_wait(&mutexNew);
         orderedInsertColaNew(colaNew, procesoActual);
         sem_post(&mutexNew);
         sem_post(&semaforoColaNew);
         sem_post(&esperandoLargoPlazo);
+        log_destroy(loggerWarning);
     }
 }
 
@@ -74,8 +80,11 @@ fflush(stdout);
     bool hayEspacio = preguntarEspacioMemoria(pcbActual->proceso,IPMemoria,puertoMemoria,"DeSuspenderProceso");
 
     while(!hayEspacio){
+        t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
+                 log_warning(loggerWarning, "rechazado");
         sem_wait(&semaforoSeLiberoMemoria);
         hayEspacio = preguntarEspacioMemoria(pcbActual->proceso, IPMemoria,puertoMemoria,"DeSuspenderProceso");
+        log_destroy(loggerWarning);
     }
     sem_post(&semaforoSeLiberoMemoria); //Si me aceptaron el anterior, puede que quede algo de memoria
 
@@ -118,14 +127,20 @@ void* recienIngresados(void* arg){
             int inicializarPID = preguntarEspacioMemoria(procesoActual, IPMemoria,puertoMemoria,"Bidireccional");
 
             if(inicializarPID == 0){
+                t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
+        log_warning(loggerWarning, "Me rechazo we");
                 sem_wait(&mutexNew);
                 orderedInsertColaNew(colaNew, procesoActual);
                 sem_post(&esperandoLargoPlazo);
                 sem_post(&mutexNew);
                 sem_post(&semaforoColaNew);
+                log_destroy(loggerWarning);
             }
             else{
+                t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
+                 log_warning(loggerWarning, "va a ready");
                 insertarEnReady(estrategiaDeEncolado, procesoActual); 
+                log_destroy(loggerWarning);
             }
         }
 }
