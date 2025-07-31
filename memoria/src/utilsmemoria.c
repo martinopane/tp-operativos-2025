@@ -23,7 +23,7 @@ void* atender_cpu(void* args) {
         return NULL;
     }
 
-    log_info(loggerMemoria, "CPU conectado - Tipo: %s", saludo->conexionType);
+    //log_info(loggerMemoria, "CPU conectado - Tipo: %s", saludo->conexionType);
     free(saludo);  // ✅ liberar handshake ahora
 
 

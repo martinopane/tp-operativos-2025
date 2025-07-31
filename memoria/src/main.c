@@ -12,13 +12,13 @@ int cantidad_niveles;
 char* path_base;
 t_log* loggerMemoria;
 t_dictionary* offsetSwap; 
+char* log_level;
 
 int main(int argc, char *argv[]) {
 
     char* configNombre = argv[1];
     loggerMemoria = log_create("memoria.log", "MEMORIA", 1, LOG_LEVEL_TRACE);
-
-
+    
     t_config* configMemoria = iniciar_config(configNombre);
     t_config* configDatos = iniciar_config("memoria.config");
     char* puerto_escucha = config_get_string_value(configDatos, "PUERTO_ESCUCHA");
@@ -28,6 +28,7 @@ int main(int argc, char *argv[]) {
     offsetSwap = dictionary_create();
 
 
+    log_level = config_get_string_value(configDatos, "LOG_LEVEL");
     cantidad_niveles = config_get_int_value(configMemoria, "CANTIDAD_NIVELES");
     ENTRADAS_POR_TABLA = config_get_int_value(configMemoria, "ENTRADAS_POR_TABLA");
     tam_memoria = config_get_int_value(configMemoria, "TAM_MEMORIA");
