@@ -22,6 +22,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         } 
         else if (strncmp(instruccion, "EXIT", 4) == 0) {
             terminar = true;
+            printf("pedi %d traducciones\n", contador_traducciones);
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
             eliminar_entradas_tlb_de_pid(pid);
         } 

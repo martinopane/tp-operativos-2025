@@ -18,12 +18,12 @@ int tam_pagina;
 char* algoritmo_cache;
 int retardo_cache;
 int puntero_cache;
-
+int contador_traducciones;
 int main(int argc, char *argv[]) {
 
     char* identificador = argv[1];
     char* configNombre = argv[2];
-
+    contador_traducciones = 0;
     char *nombreLog= string_from_format("%s.log",argv[1]); //para que sea un .log
     loggerCpu = log_create(nombreLog, argv[1] ,1,LOG_LEVEL_TRACE);
     t_config* configCpu;

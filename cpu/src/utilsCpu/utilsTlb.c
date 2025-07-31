@@ -41,7 +41,8 @@ int obtener_frame(int pid, int pagina) {
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
     send(conexionMemoria, &pid, sizeof(int), 0);
     send(conexionMemoria, &pagina, sizeof(int), 0);
-
+    log_trace(loggerCpu,"pedi traduccion a memoria");
+    contador_traducciones++;
     int frame;
     if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
         log_error(loggerCpu, "Fallo al recibir frame desde Memoria");
@@ -62,7 +63,8 @@ int obtener_frame_sin_tlb(int pid, int pagina) {
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
     send(conexionMemoria, &pid, sizeof(int), 0);
     send(conexionMemoria, &pagina, sizeof(int), 0);
-
+    log_trace(loggerCpu,"pedi traduccion a memoria");
+    contador_traducciones++;
     int frame;
     if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
         log_error(loggerCpu, "Fallo al recibir frame desde Memoria");

@@ -205,12 +205,12 @@ void* atender_cpu(void* args) {
                 // ✔️ Escribís en memoria real
                 memcpy(memoria + direccion_fisica, contenido, tamanio);
 
-                // ✔️ Logs de depuración
-                printf("Leído en Memoria (PID %d): ", pid);
-                for (int i = 0; i < tamanio; i++) {
-                    printf("%02X ", ((unsigned char*)contenido)[i]);
-                }
-                puts("");
+                char* clave = string_itoa(pid);
+                ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+                free(clave);
+
+                proceso->metricas->escrituras_memoria++;
+
 
                 log_info(loggerMemoria, "PID %d - Página completa recibida en dirección física %d - Tamaño: %u",
                         pid, direccion_fisica, tamanio);
@@ -220,6 +220,9 @@ void* atender_cpu(void* args) {
                 break;
             }
             case PEDIR_PAGINA_COMPLETA: {
+                int pid = 0;
+                if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
+
                 uint32_t size;
                 if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
 
@@ -235,6 +238,11 @@ void* atender_cpu(void* args) {
                     log_error(loggerMemoria, "Dirección física inválida: %d", direccion_fisica_base);
                     break;
                 }
+                char* clave = string_itoa(pid);
+                ProcesoEnMemoria* proceso = dictionary_get(tablaProcesos, clave);
+                free(clave);
+
+                proceso->metricas->lecturas_memoria++;
 
                 // Enviar tamaño de la página
                 send(cliente_fd, &tam_pagina, sizeof(uint32_t), 0);
@@ -596,7 +604,7 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     char* clave = string_itoa(pid);
     dictionary_put(tablaProcesos, clave, proceso);
     free(clave);
-
+    proceso->metricas->subidas_a_memoria++;
     log_trace(loggerMemoria, "Pid: %d - Proceso Creado - Tamaño %d", pid, tamanio);
 }
 
@@ -723,14 +731,17 @@ int buscar_frame_en_tablas(int pid, int pagina) {
         log_error(loggerMemoria, "PID %d no encontrado", pid);
         return -1;
     }
-
+    int contador_entradas = 0;
     int entradas_por_tabla = ENTRADAS_POR_TABLA;  // cantidad de entradas por tabla   
-
     int nro_pagina = pagina;
 
     t_list* nivel_actual = proceso->tabla_1er_nivel;
 
     for (int nivel = 0; nivel < cantidad_niveles; nivel++) {
+        // Contabilizar acceso a tabla de páginas
+        proceso->metricas->accesos_tabla_paginas++;
+        contador_entradas++;
+        printf("sume %d entradas \n", contador_entradas);
         int exp = cantidad_niveles - nivel - 1;
         int divisor = 1;
         for (int i = 0; i < exp; i++)
@@ -740,17 +751,19 @@ int buscar_frame_en_tablas(int pid, int pagina) {
 
         void* entrada = list_get(nivel_actual, indice);
         if (!entrada) {
-            log_error(loggerMemoria, "No se encontró entrada en nivel %d, indice %d", nivel, indice);
+            log_error(loggerMemoria, "No se encontró entrada en nivel %d, índice %d", nivel, indice);
             return -1;
         }
 
         if (nivel == cantidad_niveles - 1) {
             // Último nivel: EntradaFinal
+            //proceso->metricas->accesos_tabla_paginas++;
             EntradaFinal* entradaFinal = (EntradaFinal*) entrada;
             if (!entradaFinal->presente) {
-                log_error(loggerMemoria, "Página %d del PID %d no está presente", pagina, pid);
-                return -1;
+                log_info(loggerMemoria, "PAGE FAULT - Página %d del PID %d no está presente", pagina, pid);
+                return -1;  // Se debe manejar como Page Fault afuera
             }
+            
             return entradaFinal->nro_frame;
         } else {
             // Nivel intermedio: EntradaNivel
@@ -760,9 +773,10 @@ int buscar_frame_en_tablas(int pid, int pagina) {
     }
 
     // Nunca debería llegar acá
-    log_error(loggerMemoria, "Error inesperado buscando frame de pagina %d", pagina);
+    log_error(loggerMemoria, "Error inesperado buscando frame de página %d", pagina);
     return -1;
 }
+
 void* serializar_para_swap(ProcesoEnMemoria* aSerializar, size_t* tamanioBuffer) {
     uint32_t cantPaginas = contar_paginas_presentes(aSerializar);
 
@@ -836,7 +850,7 @@ uint32_t cantidad_de_paginas_presentes(t_list* nivel_actual, int nivel, int nive
     return cantidad;
 }
 
-void suspension_de_proceso(ProcesoEnMemoria* proceso) {
+void suspension_de_proceso(ProcesoEnMemoria* proceso) { 
     FILE* archivoSwap = fopen("swapfile.bin", "rb+");
     if (!archivoSwap) return;
     fseek(archivoSwap, 0, SEEK_END);
@@ -851,6 +865,7 @@ void suspension_de_proceso(ProcesoEnMemoria* proceso) {
 
     int paginas_guardadas = 0;
     suspender_paginas(proceso->tabla_1er_nivel, 0, 0, archivoSwap, &paginas_guardadas);
+    proceso->metricas->bajadas_a_swap++;
 
     // Volvemos y escribimos cantidad real
     fseek(archivoSwap, pos_cant, SEEK_SET);
@@ -892,6 +907,7 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
     long* offset_ptr = dictionary_get(offsetSwap, key);
     free(key);
 
+    proceso->metricas->subidas_a_memoria++;
     if (!offset_ptr) return;
 
     FILE* archivoSwap = fopen("swapfile.bin", "rb");

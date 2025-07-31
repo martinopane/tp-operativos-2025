@@ -22,7 +22,7 @@
 #include <utilsCpu/utilsConexiones.h>
 #include <utilsCpu/utilsTlb.h>
 
-
+extern int contador_traducciones;
 extern int conexionMemoria;
 extern int conexionKernelDispatch;
 extern int conexionKernelInterrupt;

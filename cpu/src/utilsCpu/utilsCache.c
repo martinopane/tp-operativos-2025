@@ -169,7 +169,7 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
         // MISS: hay que pedir la página
         int direccion_fisica = traducir_direccion_logica_cpu(pid, direccion_logica);  
         int direccion_fisica_base = direccion_fisica - (direccion_fisica % tam_pagina);
-        char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base);
+        char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base, pid);
         if (!contenido) {
             log_error(loggerCpu, "No se pudo obtener la página de Memoria");
             return;
@@ -201,7 +201,7 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
         int direccion_fisica_base = direccion_fisica - (direccion_fisica % tam_pagina);
 
         log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: Dirección Física Base %d", direccion_fisica_base);
-        char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base);
+        char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base, pid);
 
         if (!contenido) {
             log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
@@ -272,12 +272,14 @@ void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
 }
 
 
-char* pedir_pagina_completa_a_memoria(int direccion_fisica_base) {
+char* pedir_pagina_completa_a_memoria(int direccion_fisica_base, int pid) {
     uint32_t op_code = PEDIR_PAGINA_COMPLETA;
     uint32_t size = sizeof(int);  // Solo le pasás la dirección física base
 
+    //send(conexionMemoria, &pid, sizeof(int), 0);
     // Enviar código de operación
     send(conexionMemoria, &op_code, sizeof(uint32_t), 0);
+    send(conexionMemoria, &pid, sizeof(int), 0);
     // Enviar tamaño del pedido (tamaño de la dirección física)
     send(conexionMemoria, &size, sizeof(uint32_t), 0);
     // Enviar la dirección física base
