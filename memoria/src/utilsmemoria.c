@@ -12,13 +12,13 @@ void* atender_cpu(void* args) {
     free(cliente);  // liberás la estructura auxiliar
 
     if (loggerMemoria == NULL) {
-        printf("❌ loggerMemoria es NULL en atender_cpu\n");
+        //printf("❌ loggerMemoria es NULL en atender_cpu\n");
         close(cliente_fd);
         return NULL;
     }
 
     if (saludo == NULL) {
-        log_error(loggerMemoria, "Handshake fallido con CPU");
+        //log_error(loggerMemoria, "Handshake fallido con CPU");
         close(cliente_fd);
         return NULL;
     }
@@ -31,20 +31,20 @@ void* atender_cpu(void* args) {
         uint32_t cod_op;
         ssize_t bytes_recibidos = recv(cliente_fd, &cod_op, sizeof(uint32_t), 0);
         if (bytes_recibidos == 0) {
-            log_info(loggerMemoria, "CPU cerró la conexión (FD %d)", cliente_fd);
+            //log_info(loggerMemoria, "CPU cerró la conexión (FD %d)", cliente_fd);
             break;
         } else if (bytes_recibidos < 0) {
-            log_error(loggerMemoria, "Error al recibir código de operación (FD %d)", cliente_fd);
+            //log_error(loggerMemoria, "Error al recibir código de operación (FD %d)", cliente_fd);
             break;
         }
 
         switch (cod_op) {
             case ESPERAR_PROCESO:
-                log_info(loggerMemoria, "CPU listo y esperando proceso.");
+                //log_info(loggerMemoria, "CPU listo y esperando proceso.");
                 break;
             case PEDIR_TAMANIO_PAGINA: {
                 send(cliente_fd, &tam_pagina, sizeof(uint32_t), 0);
-                log_info(loggerMemoria, "Se envió a CPU el tamaño de página: %d", tam_pagina);
+                //log_info(loggerMemoria, "Se envió a CPU el tamaño de página: %d", tam_pagina);
                 break;
             }
 
@@ -62,10 +62,10 @@ void* atender_cpu(void* args) {
                 memcpy(&pedido, buffer, sizeof(t_pedido_instruccion));
                 free(buffer);
 
-                log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
+                //log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
-                log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
+                //log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 uint32_t tam = strlen(instruccion) + 1;
             
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
@@ -93,24 +93,22 @@ void* atender_cpu(void* args) {
                 free(clave);
 
                 if (!proceso) {
-                    log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
+                    //log_error(loggerMemoria, "PID %d no encontrado", pedido.pid);
                     break;
                 }
 
                 proceso->metricas->lecturas_memoria++;
 
-                log_info(loggerMemoria, "READ recibido - PID: %d, Dirección física: %d, Cantidad: %d",
-                        pedido.pid, pedido.direccion_fisica, pedido.cantidad);
+                //log_info(loggerMemoria, "READ recibido - PID: %d, Dirección física: %d, Cantidad: %d", pedido.pid, pedido.direccion_fisica, pedido.cantidad);
 
                 char* datos = malloc(pedido.cantidad);
                 memcpy(datos, memoria + pedido.direccion_fisica, pedido.cantidad);
 
                 send(cliente_fd, &pedido.cantidad, sizeof(uint32_t), 0);
                 send(cliente_fd, datos, pedido.cantidad, 0);
-                printf("Contenido leído (PID %d, Dirección %d, Cantidad %d):\n", 
-                pedido.pid, pedido.direccion_fisica, pedido.cantidad);
-                printf("%.*s\n", pedido.cantidad, datos);
-                log_trace(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pedido.pid, pedido.direccion_fisica, pedido.cantidad);
+                //printf("Contenido leído (PID %d, Dirección %d, Cantidad %d):\n", pedido.pid, pedido.direccion_fisica, pedido.cantidad);
+                //printf("%.*s\n", pedido.cantidad, datos);
+                log_info(loggerMemoria, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pedido.pid, pedido.direccion_fisica, pedido.cantidad);
                 free(datos);
                 break;
             }
@@ -146,7 +144,7 @@ void* atender_cpu(void* args) {
                 free(clave);
 
                 if (!proceso) {
-                    log_error(loggerMemoria, "PID %d no encontrado", pid);
+                    //log_error(loggerMemoria, "PID %d no encontrado", pid);
                     free(valor);
                     break;
                 }
@@ -154,9 +152,9 @@ void* atender_cpu(void* args) {
                 proceso->metricas->escrituras_memoria++;
 
                 memcpy(memoria + direccion_fisica, valor, longitud);
-                printf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Valor: %.*s\n",
+                //printf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Valor: %.*s\n",
                 pid, direccion_fisica, longitud, longitud, valor);
-                log_trace(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
+                //log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
 
                 free(valor);
                 break;
@@ -167,11 +165,11 @@ void* atender_cpu(void* args) {
                 if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
                 if (recv(cliente_fd, &pagina, sizeof(int), 0) <= 0) break;
 
-                log_info(loggerMemoria, "CPU pidió traducción: PID %d - Pagina %d", pid, pagina);
+                //log_info(loggerMemoria, "CPU pidió traducción: PID %d - Pagina %d", pid, pagina);
 
 
                 int marco = buscar_frame_en_tablas(pid, pagina);
-                log_info(loggerMemoria, "el marco de la pagina es:%d", marco);
+                //log_info(loggerMemoria, "el marco de la pagina es:%d", marco);
                 send(cliente_fd, &marco, sizeof(int), 0);
                 
                 break;
@@ -212,8 +210,7 @@ void* atender_cpu(void* args) {
                 proceso->metricas->escrituras_memoria++;
 
 
-                log_info(loggerMemoria, "PID %d - Página completa recibida en dirección física %d - Tamaño: %u",
-                        pid, direccion_fisica, tamanio);
+                //log_info(loggerMemoria, "PID %d - Página completa recibida en dirección física %d - Tamaño: %u", pid, direccion_fisica, tamanio);
 
                 free(buffer);
                 free(contenido);
@@ -227,7 +224,7 @@ void* atender_cpu(void* args) {
                 if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) break;
 
                 if (size != sizeof(int)) {
-                    log_error(loggerMemoria, "Tamaño inválido recibido para PEDIR_PAGINA_COMPLETA");
+                    //log_error(loggerMemoria, "Tamaño inválido recibido para PEDIR_PAGINA_COMPLETA");
                     break;
                 }
 
@@ -235,7 +232,7 @@ void* atender_cpu(void* args) {
                 if (recv(cliente_fd, &direccion_fisica_base, sizeof(int), 0) <= 0) break;
 
                 if (direccion_fisica_base < 0 || direccion_fisica_base + tam_pagina > tam_memoria) {
-                    log_error(loggerMemoria, "Dirección física inválida: %d", direccion_fisica_base);
+                    //log_error(loggerMemoria, "Dirección física inválida: %d", direccion_fisica_base);
                     break;
                 }
                 char* clave = string_itoa(pid);
@@ -250,12 +247,12 @@ void* atender_cpu(void* args) {
                 // Enviar contenido de la página completa desde la dirección física base
                 send(cliente_fd, memoria + direccion_fisica_base, tam_pagina, 0);
 
-                log_info(loggerMemoria, "Página completa enviada a CPU: Dirección Física Base %d", direccion_fisica_base);
+                //log_info(loggerMemoria, "Página completa enviada a CPU: Dirección Física Base %d", direccion_fisica_base);
                 break;
             }
 
             default:
-                log_warning(loggerMemoria, "Código desconocido: %d", cod_op);
+                //log_warning(loggerMemoria, "Código desconocido: %d", cod_op);
                 break;
         }
     }
@@ -274,36 +271,36 @@ void* atender_kernel(void* args) {
     free(cliente);
 
     if (loggerMemoria == NULL) {
-        printf("❌ loggerMemoria es NULL en atender_kernel\n");
+        //printf("❌ loggerMemoria es NULL en atender_kernel\n");
         close(cliente_fd);
         return NULL;
     }
 
-    log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
+    //log_info(loggerMemoria, "Atendiendo Kernel en hilo (FD: %d)", cliente_fd);
 
     // Handshake
     
     if (saludo == NULL) {
-        log_info(loggerMemoria, "Error en handshake de Kernel");
+        //log_info(loggerMemoria, "Error en handshake de Kernel");
         close(cliente_fd);
         return NULL;
     }
 
-    log_trace(loggerMemoria, "## Kernel Conectado - FD del socket: %d", cliente_fd);
+    log_info(loggerMemoria, "## Kernel Conectado - FD del socket: %d", cliente_fd);
 
     // ------------------------------
     // CASO 1: Proceso nuevo (bidireccional)
     if (strcmp(saludo->conexionType, "Bidireccional") == 0) {
         uint32_t size;
         if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
-            log_error(loggerMemoria, "Error al recibir size del Proceso");
+            //log_error(loggerMemoria, "Error al recibir size del Proceso");
             close(cliente_fd);
             return NULL;
         }
 
         void* buffer = malloc(size + sizeof(int) + sizeof(long));
         if (recv(cliente_fd, buffer, size + sizeof(int) + sizeof(long), 0) <= 0) {
-            log_error(loggerMemoria, "Error al recibir el Proceso serializado");
+            //log_error(loggerMemoria, "Error al recibir el Proceso serializado");
             free(buffer);
             close(cliente_fd);
             return NULL;
@@ -311,13 +308,13 @@ void* atender_kernel(void* args) {
 
         Proceso* proceso = deserializar_proceso(buffer,size);
         free(buffer);
-        log_info(loggerMemoria, "Proceso creado - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
+        //log_info(loggerMemoria, "Proceso creado - Path: %s, Tamaño: %ld", proceso->path, proceso->tamanio);
 
         // Calcular páginas necesarias
         int paginas_necesarias = (proceso->tamanio + tam_pagina - 1) / tam_pagina;
 
 
-        log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, proceso->PID);
+        //log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, proceso->PID);
 
        
 
@@ -331,7 +328,7 @@ void* atender_kernel(void* args) {
             send(cliente_fd, &confirmacion, sizeof(bool), 0);
                     
         } else {
-            log_warning(loggerMemoria, "No hay espacio para el proceso.");
+            //log_warning(loggerMemoria, "No hay espacio para el proceso.");
 
             bool confirmacion =  false;
 
@@ -346,12 +343,12 @@ void* atender_kernel(void* args) {
     else if (strcmp(saludo->conexionType, "Emisor") == 0) {
         int pid;
         if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
-            log_error(loggerMemoria, "Error al recibir PID a liberar");
+            //log_error(loggerMemoria, "Error al recibir PID a liberar");
             close(cliente_fd);
             return NULL;
         }
 
-        log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
+        //log_info(loggerMemoria, "Liberar proceso solicitado - PID: %d", pid);
 
         liberar_memoria(pid);
         bool ok = true;
@@ -364,7 +361,7 @@ void* atender_kernel(void* args) {
     else if (strcmp(saludo->conexionType, "Dump_Memory") == 0) {
         int pid;
         if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
-            log_error(loggerMemoria, "Error al recibir PID para DUMP_MEMORY");
+            //log_error(loggerMemoria, "Error al recibir PID para DUMP_MEMORY");
             close(cliente_fd);
             return NULL;
         }
@@ -382,7 +379,7 @@ void* atender_kernel(void* args) {
 
         int pid;
         if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) {
-            log_error(loggerMemoria, "Error al recibir PID para Suspender");
+            //log_error(loggerMemoria, "Error al recibir PID para Suspender");
             close(cliente_fd);
             return NULL;
         }
@@ -397,7 +394,7 @@ void* atender_kernel(void* args) {
     // ------------------------------
     // CASO 5: Des Suspender Proceso
     else if(strcmp(saludo->conexionType, "DeSuspenderProceso") == 0){
-        log_trace(loggerMemoria, "ENtra al if");
+        //log_trace(loggerMemoria, "ENtra al if");
         uint32_t size;
         if (recv(cliente_fd, &size, sizeof(uint32_t), 0) <= 0) {
             close(cliente_fd);
@@ -410,19 +407,19 @@ void* atender_kernel(void* args) {
             close(cliente_fd);
             return NULL;
         }
-        log_trace(loggerMemoria, "Justo antes de deserializar proceso");
+        //log_trace(loggerMemoria, "Justo antes de deserializar proceso");
         Proceso* p = deserializar_proceso(buffer, size);
         free(buffer);
 
         // Calcular páginas necesarias
         int paginas_necesarias = (p->tamanio + tam_pagina - 1) / tam_pagina;
-        log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, p->PID);
+        //log_info(loggerMemoria, "Se requieren %d páginas para el proceso: %d", paginas_necesarias, p->PID);
 
-       printf("Estado de paginas_ocupadas antes de guardar el proceso:\n");
-        for (int i = 0; i < cant_paginas; i++) {
-            printf("%d ", paginas_ocupadas[i]);
-        }
-        printf("\n");
+       //printf("Estado de paginas_ocupadas antes de guardar el proceso:\n");
+        //for (int i = 0; i < cant_paginas; i++) {
+        //    printf("%d ", paginas_ocupadas[i]);
+        //}
+        //printf("\n");
 
         if (hay_espacio_para(paginas_necesarias,cant_paginas)) {
             
@@ -437,7 +434,7 @@ void* atender_kernel(void* args) {
             
                     
         } else {
-            log_warning(loggerMemoria, "No hay espacio para el proceso.");
+            //log_warning(loggerMemoria, "No hay espacio para el proceso.");
 
             bool confirmacion =  false;
 
@@ -449,7 +446,7 @@ void* atender_kernel(void* args) {
     }
     // ------------------------------
     else {
-        log_warning(loggerMemoria, "Tipo de conexión no reconocida: %s", saludo->conexionType);
+        //log_warning(loggerMemoria, "Tipo de conexión no reconocida: %s", saludo->conexionType);
     }
 
     close(cliente_fd);
@@ -472,7 +469,7 @@ void aceptar_conexiones(int server_fd, char* version) {
             continue;
         }
 
-        log_info(loggerMemoria, "Conexión recibida: %s (%s)", hs->identificador, hs->conexionType);
+        //log_info(loggerMemoria, "Conexión recibida: %s (%s)", hs->identificador, hs->conexionType);
 
         datos_atender_cliente* datos = malloc(sizeof(datos_atender_cliente));
         datos->cliente_fd = cliente_fd;
@@ -486,7 +483,7 @@ void aceptar_conexiones(int server_fd, char* version) {
         } else if (strcmp(hs->identificador, "KERNEL") == 0) {
             pthread_create(&hilo, NULL, atender_kernel, datos);
         } else {
-            log_warning(loggerMemoria, "Tipo de conexión desconocido: %s", hs->identificador);
+            //log_warning(loggerMemoria, "Tipo de conexión desconocido: %s", hs->identificador);
             close(cliente_fd);
             free(datos);
             free(hs);
@@ -500,7 +497,7 @@ void aceptar_conexiones(int server_fd, char* version) {
 void* aceptar_conexiones_wrapper(void* args) {
     datos_escucha_servidor* datos = (datos_escucha_servidor*) args;
 
-    log_info(loggerMemoria, "Esperando conexiones entrantes desde %s...", datos->tipo_modulo);
+    //log_info(loggerMemoria, "Esperando conexiones entrantes desde %s...", datos->tipo_modulo);
 
     aceptar_conexiones(datos->server_fd, datos->version);
     
@@ -517,13 +514,13 @@ char* obtener_instruccion_mock(int pid, int pc) {
     free(pid_key);
 
     if (proceso == NULL) {
-        log_warning(loggerMemoria, "PID %d no encontrado en la tabla de procesos", pid);
+        //log_warning(loggerMemoria, "PID %d no encontrado en la tabla de procesos", pid);
         return strdup("EXIT");
     }
 
     FILE* archivo = fopen(proceso->path, "r");
     if (archivo == NULL) {
-        log_error(loggerMemoria, "No se pudo abrir el archivo: %s", proceso->path);
+        //log_error(loggerMemoria, "No se pudo abrir el archivo: %s", proceso->path);
         return strdup("EXIT");
     }
 
@@ -546,7 +543,7 @@ char* obtener_instruccion_mock(int pid, int pc) {
     fclose(archivo);
     if (linea != NULL) free(linea);
 
-    log_warning(loggerMemoria, "No hay línea %d en el archivo %s", pc, proceso->path);
+    //log_warning(loggerMemoria, "No hay línea %d en el archivo %s", pc, proceso->path);
     return strdup("EXIT");
 }
 
@@ -556,9 +553,9 @@ void liberar_memoria(int pid) {
 
     if (proceso != NULL) {
         destruir_procesoEnMemoria(proceso);
-        log_info(loggerMemoria, "Proceso con PID %d eliminado de memoria", pid);
+        //log_info(loggerMemoria, "Proceso con PID %d eliminado de memoria", pid);
     } else {
-        log_warning(loggerMemoria, "PID %d no encontrado en memoria", pid);
+        //log_warning(loggerMemoria, "PID %d no encontrado en memoria", pid);
     }
 
     free(pid_key);
@@ -573,7 +570,7 @@ bool hay_espacio_para(int paginas_necesarias, int cant_paginas) {
         }
     }
 
-    log_info(loggerMemoria, "Hay %d páginas libres", libres);
+    //log_info(loggerMemoria, "Hay %d páginas libres", libres);
 
     return libres >= paginas_necesarias;
 }
@@ -594,8 +591,8 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     proceso->tabla_1er_nivel = crear_tabla_nivel(1, cantidad_niveles, &paginas_restantes);
 
     if (paginas_restantes > 0) {
-        log_error(loggerMemoria, "Faltan asignar %d", paginas_restantes);
-        log_error(loggerMemoria, "Error al asignar todas las páginas para PID %d", pid);
+        //log_error(loggerMemoria, "Faltan asignar %d", paginas_restantes);
+        //log_error(loggerMemoria, "Error al asignar todas las páginas para PID %d", pid);
         destruir_procesoEnMemoria(proceso);  // Asegurate de liberar memoria correctamente
         return;
     }
@@ -605,11 +602,11 @@ void guardar_proceso(int pid, char* path_archivo, int tamanio, int paginas_neces
     dictionary_put(tablaProcesos, clave, proceso);
     free(clave);
     proceso->metricas->subidas_a_memoria++;
-    log_trace(loggerMemoria, "Pid: %d - Proceso Creado - Tamaño %d", pid, tamanio);
+    log_info(loggerMemoria, "Pid: %d - Proceso Creado - Tamaño %d", pid, tamanio);
 }
 
 void debug_estructura_paginas(ProcesoEnMemoria* p) {
-    log_info(loggerMemoria, "Proceso PID %d", p->pid);
+    //log_info(loggerMemoria, "Proceso PID %d", p->pid);
 
     for (int i = 0; i < list_size(p->tabla_1er_nivel); i++) {
         EntradaNivel* nivel1 = list_get(p->tabla_1er_nivel, i);
@@ -622,7 +619,7 @@ void debug_estructura_paginas(ProcesoEnMemoria* p) {
             for (int k = 0; k < list_size(nivel2->siguiente_nivel); k++) {
                 EntradaFinal* final = list_get(nivel2->siguiente_nivel, k);
                 if (final && final->presente) {
-                    log_info(loggerMemoria, "Página Virtual → Frame %d", final->nro_frame);
+                    //log_info(loggerMemoria, "Página Virtual → Frame %d", final->nro_frame);
                 }
             }
         }
@@ -652,13 +649,13 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
                 if (!paginas_ocupadas[j]) {
                     paginas_ocupadas[j] = true;
                     final->nro_frame = j;
-                    log_info(loggerMemoria, "Asignado frame %d a página %d", j, *paginas_restantes);
+                    //log_info(loggerMemoria, "Asignado frame %d a página %d", j, *paginas_restantes);
                     break;
                 }
             }
 
             if (final->nro_frame == -1) {
-                log_error(loggerMemoria, "No hay marcos disponibles");
+                //log_error(loggerMemoria, "No hay marcos disponibles");
                 free(final);
                 list_add(tabla, NULL);
                 continue;
@@ -666,7 +663,7 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
 
             final->presente = true;
             memset(memoria + final->nro_frame * tam_pagina, 0, tam_pagina);
-            log_info(loggerMemoria, "Nivel %d - Entrada %d - Presente: %d - Frame: %d", 
+            //log_info(loggerMemoria, "Nivel %d - Entrada %d - Presente: %d - Frame: %d", 
     nivel_actual, i, final->presente, final->nro_frame);
             list_add(tabla, final);
             (*paginas_restantes)--;
@@ -685,7 +682,7 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
 
 void destruir_procesoEnMemoria(ProcesoEnMemoria* proceso) {
     Metricas* m = proceso->metricas;
-    log_trace(loggerMemoria,
+    log_info(loggerMemoria,
         "## PID: %d - Proceso Destruido - Métricas - Acc.T.Pag: %d; Inst.Sol.: %d; SWAP: %d; Mem.Prin.: %d; Lec.Mem.: %d; Esc.Mem.: %d",
         proceso->pid,
         m->accesos_tabla_paginas,
@@ -728,7 +725,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
     free(clave);
 
     if (!proceso) {
-        log_error(loggerMemoria, "PID %d no encontrado", pid);
+        //log_error(loggerMemoria, "PID %d no encontrado", pid);
         return -1;
     }
     int contador_entradas = 0;
@@ -741,7 +738,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
         // Contabilizar acceso a tabla de páginas
         proceso->metricas->accesos_tabla_paginas++;
         contador_entradas++;
-        printf("sume %d entradas \n", contador_entradas);
+        //printf("sume %d entradas \n", contador_entradas);
         int exp = cantidad_niveles - nivel - 1;
         int divisor = 1;
         for (int i = 0; i < exp; i++)
@@ -751,7 +748,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
 
         void* entrada = list_get(nivel_actual, indice);
         if (!entrada) {
-            log_error(loggerMemoria, "No se encontró entrada en nivel %d, índice %d", nivel, indice);
+            //log_error(loggerMemoria, "No se encontró entrada en nivel %d, índice %d", nivel, indice);
             return -1;
         }
 
@@ -760,7 +757,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
             //proceso->metricas->accesos_tabla_paginas++;
             EntradaFinal* entradaFinal = (EntradaFinal*) entrada;
             if (!entradaFinal->presente) {
-                log_info(loggerMemoria, "PAGE FAULT - Página %d del PID %d no está presente", pagina, pid);
+                //log_info(loggerMemoria, "PAGE FAULT - Página %d del PID %d no está presente", pagina, pid);
                 return -1;  // Se debe manejar como Page Fault afuera
             }
             
@@ -773,7 +770,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
     }
 
     // Nunca debería llegar acá
-    log_error(loggerMemoria, "Error inesperado buscando frame de página %d", pagina);
+    //log_error(loggerMemoria, "Error inesperado buscando frame de página %d", pagina);
     return -1;
 }
 
@@ -858,7 +855,7 @@ void suspension_de_proceso(ProcesoEnMemoria* proceso) {
     long* offset_ptr = malloc(sizeof(long));
     *offset_ptr = offset;
     dictionary_put(offsetSwap, string_itoa(proceso->pid), offset_ptr);
-    printf("offset: %ld",offset );
+    //printf("offset: %ld",offset );
     int placeholder = 0;
     long pos_cant = ftell(archivoSwap);
     fwrite(&placeholder, sizeof(int), 1, archivoSwap);
@@ -869,7 +866,7 @@ void suspension_de_proceso(ProcesoEnMemoria* proceso) {
 
     // Volvemos y escribimos cantidad real
     fseek(archivoSwap, pos_cant, SEEK_SET);
-    printf("las paginas a guardar son en el fwrite: %d", paginas_guardadas);
+    //printf("las paginas a guardar son en el fwrite: %d", paginas_guardadas);
     fwrite(&paginas_guardadas, sizeof(int), 1, archivoSwap);
     //fputc('\n', archivoSwap);
     fclose(archivoSwap);
@@ -916,7 +913,7 @@ void des_suspension_de_proceso(ProcesoEnMemoria* proceso) {
     fseek(archivoSwap, *offset_ptr, SEEK_SET);
     int cantidad_paginas;
     fread(&cantidad_paginas, sizeof(int), 1, archivoSwap);
-    printf("la cantidad de paginas es:%d \n", cantidad_paginas);
+    //printf("la cantidad de paginas es:%d \n", cantidad_paginas);
     desuspender_paginas(proceso, archivoSwap, cantidad_paginas);
     liberar_espacio_swap(archivoSwap,proceso->pid);
 
@@ -942,7 +939,7 @@ void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int pagin
         }
 
         if (frame == -1) {
-            log_error(loggerMemoria, "❌ No hay marcos libres para página %d", pagina_logica);
+            //log_error(loggerMemoria, "❌ No hay marcos libres para página %d", pagina_logica);
             free(contenido);
             continue;
         }
@@ -953,14 +950,14 @@ void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int pagin
             int indice = (pagina_logica / (int)pow(ENTRADAS_POR_TABLA, cantidad_niveles - nivel_actual - 1)) % ENTRADAS_POR_TABLA;
 
             if (indice >= list_size(nivel)) {
-                log_error(loggerMemoria, "❌ Índice fuera de rango (nivel intermedio) al recuperar página %d", pagina_logica);
+                //log_error(loggerMemoria, "❌ Índice fuera de rango (nivel intermedio) al recuperar página %d", pagina_logica);
                 free(contenido);
                 continue;
             }
 
             EntradaNivel* entrada = list_get(nivel, indice);
             if (!entrada) {
-                log_error(loggerMemoria, "❌ Entrada NULL en nivel intermedio al recuperar página %d", pagina_logica);
+                //log_error(loggerMemoria, "❌ Entrada NULL en nivel intermedio al recuperar página %d", pagina_logica);
                 free(contenido);
                 continue;
             }
@@ -971,7 +968,7 @@ void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int pagin
         int final_idx = pagina_logica % ENTRADAS_POR_TABLA;
 
         if (final_idx >= list_size(nivel)) {
-            log_error(loggerMemoria, "❌ Índice fuera de rango en nivel final para página %d", pagina_logica);
+            //log_error(loggerMemoria, "❌ Índice fuera de rango en nivel final para página %d", pagina_logica);
             free(contenido);
             continue;
         }
@@ -979,7 +976,7 @@ void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int pagin
         EntradaFinal* final = list_get(nivel, final_idx);
 
         if (!final) {
-            log_error(loggerMemoria, "❌ EntradaFinal NULL para página %d", pagina_logica);
+            //log_error(loggerMemoria, "❌ EntradaFinal NULL para página %d", pagina_logica);
             free(contenido);
             continue;
         }
@@ -989,7 +986,7 @@ void desuspender_paginas(ProcesoEnMemoria* proceso, FILE* archivoSwap, int pagin
         final->nro_frame = frame;
         memcpy(memoria + frame * tam_pagina, contenido, tam_pagina);
 
-        printf("✅ Página %d restaurada en Frame %d | EntradaFinal en %p\n", pagina_logica, frame, (void*)final);
+        //printf("✅ Página %d restaurada en Frame %d | EntradaFinal en %p\n", pagina_logica, frame, (void*)final);
         free(contenido);
     }
 }
@@ -1014,7 +1011,7 @@ void realizar_dump_memory(int pid) {
     free(clave);
 
     if (!proceso) {
-        log_warning(loggerMemoria, "DUMP - Proceso %d no encontrado", pid);
+        //log_warning(loggerMemoria, "DUMP - Proceso %d no encontrado", pid);
         return;
     }
 
@@ -1024,7 +1021,7 @@ void realizar_dump_memory(int pid) {
 
     FILE* archivo = fopen(nombre_archivo, "wb");
     if (!archivo) {
-        log_error(loggerMemoria, "No se pudo crear archivo de dump: %s", nombre_archivo);
+        //log_error(loggerMemoria, "No se pudo crear archivo de dump: %s", nombre_archivo);
         return;
     }
 
@@ -1034,8 +1031,8 @@ void realizar_dump_memory(int pid) {
     recorrer_niveles_para_dump(proceso->tabla_1er_nivel, 1, archivo, &paginas_escritas, paginas_total);
 
     fclose(archivo);
-    log_info(loggerMemoria, "Dump de memoria escrito: %s", nombre_archivo);
-    log_trace(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid);
+    //log_info(loggerMemoria, "Dump de memoria escrito: %s", nombre_archivo);
+    log_info(loggerMemoria, "## PID: %d - Memory Dump solicitado", pid);
 }
 
 void recorrer_niveles_para_dump(t_list* nivel_actual, int nivel, FILE* archivo, int* paginas_escritas, int paginas_total) {

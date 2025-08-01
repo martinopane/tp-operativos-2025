@@ -12,17 +12,17 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             break;
         }
 
-        log_trace(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
+        log_info(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
 
         char* instruccion = pedir_instruccion_a_memoria(pid, pc);
-        log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pid, instruccion);
+        //log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pid, instruccion);
 
         if (strncmp(instruccion, "NOOP", 4) == 0) {
             usleep(1000 * 1000);
         } 
         else if (strncmp(instruccion, "EXIT", 4) == 0) {
             terminar = true;
-            printf("pedi %d traducciones\n", contador_traducciones);
+            //printf("pedi %d traducciones\n", contador_traducciones);
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
             eliminar_entradas_tlb_de_pid(pid);
         } 
@@ -59,7 +59,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
             sscanf(instruccion + 6, "%d %s", &direccion_logica, valor);
             
             if (direccion_logica == -1) {
-                log_error(loggerCpu, "Error al traducir dirección en WRITE");
+                //log_error(loggerCpu, "Error al traducir dirección en WRITE");
                 terminar = true;
                 break;
             }
@@ -78,8 +78,8 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
 void enviar_pid_pc_motivo(int socket, int pid, int pc, const char* motivo) {
     char buffer[28];
     int offset = 0;
-    printf("Valor de recvPID: %d\n", pid);
-fflush(stdout);
+    //printf("Valor de recvPID: %d\n", pid);
+    //fflush(stdout);
 
 
     memcpy(buffer + offset, &pid, sizeof(int));
@@ -156,17 +156,17 @@ void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
         // Ahora recibimos primero el tamaño que nos manda Memoria
         uint32_t cantidad_recibida;
         if (recv(conexionMemoria, &cantidad_recibida, sizeof(uint32_t), MSG_WAITALL) <= 0) {
-            log_error(loggerCpu, "Error al recibir tamaño de READ de Memoria");
+            //log_error(loggerCpu, "Error al recibir tamaño de READ de Memoria");
             return;
         }
 
         if (cantidad_recibida != cantidad) {
-            log_warning(loggerCpu, "Memoria devolvió una cantidad distinta: esperada %d, recibida %d", cantidad, cantidad_recibida);
+            //log_warning(loggerCpu, "Memoria devolvió una cantidad distinta: esperada %d, recibida %d", cantidad, cantidad_recibida);
         }
 
         char* resultado = malloc(cantidad_recibida + 1);
         if (recv(conexionMemoria, resultado, cantidad_recibida, MSG_WAITALL) <= 0) {
-            log_error(loggerCpu, "Error al recibir datos del READ desde Memoria");
+            //log_error(loggerCpu, "Error al recibir datos del READ desde Memoria");
             free(resultado);
             return;
         }
@@ -182,9 +182,9 @@ void realizar_read_en_memoria(int pid, int direccion_logica, int cantidad) {
         }
 
         if (esta_vacio) {
-            log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad_recibida);
+            //log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica, cantidad_recibida);
         } else {
-            log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+            log_info(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
                       pid, direccion_fisica, cantidad_recibida, resultado);
         }
 
@@ -199,7 +199,7 @@ bool check_interrupt() {
     bool aviso = false;
     recv(conexionKernelInterrupt, &aviso, sizeof(bool), MSG_DONTWAIT);
     if(aviso){
-        log_trace(loggerCpu, "se interrumpio el proceso");
+        //log_trace(loggerCpu, "se interrumpio el proceso");
         return true;
     }
 
@@ -210,7 +210,7 @@ void manejar_syscall_io(int socket_kernel_dispatch, int pid, int pc, const char*
     int tiempo;
 
     if (sscanf(instruccion, "IO %s %d", dispositivo, &tiempo) != 2) {
-        log_error(loggerCpu, "Instrucción IO inválida: %s", instruccion);
+        //log_error(loggerCpu, "Instrucción IO inválida: %s", instruccion);
         return;
     }
 
@@ -227,7 +227,7 @@ void manejar_syscall_init_proc(int socket_kernel_dispatch, int pid, int pc, cons
     long tamanio;
 
     if (sscanf(instruccion, "INIT_PROC %s %ld", archivo, &tamanio) != 2) {
-        log_error(loggerCpu, "Instrucción INIT_PROC inválida: %s", instruccion);
+        //log_error(loggerCpu, "Instrucción INIT_PROC inválida: %s", instruccion);
         return;
     }
 
@@ -265,7 +265,7 @@ char* pedir_instruccion_a_memoria(int pid, int program_counter) {
     char* instruccion = malloc(tamanio_instr);
     recv(conexionMemoria, instruccion, tamanio_instr, 0);
 
-    log_info(loggerCpu, "PID: %d - FETCH - Instrucción recibida: %s", pid, instruccion);
+    //log_info(loggerCpu, "PID: %d - FETCH - Instrucción recibida: %s", pid, instruccion);
 
     return instruccion;
 }

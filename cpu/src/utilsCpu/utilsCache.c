@@ -10,10 +10,10 @@ void inicializar_cache(t_config* config) {
     if (entradas_cache > 0) {
         cache = list_create();
         puntero_cache = 0;
-        log_info(   loggerCpu, "Caché habilitada - Entradas: %d - Algoritmo: %s", entradas_cache, algoritmo_cache);
+        //log_info(   loggerCpu, "Caché habilitada - Entradas: %d - Algoritmo: %s", entradas_cache, algoritmo_cache);
     } else {
         cache = NULL;
-        log_info(loggerCpu, "Caché deshabilitada.");
+        //log_info(loggerCpu, "Caché deshabilitada.");
     }
 }
 
@@ -47,23 +47,14 @@ void reemplazar_entrada_cache(entrada_cache* nueva) {
 
         while (!reemplazo_realizado) {
 
-            // LOG ESTADO COMPLETO DE LA CACHÉ
-            printf("\n[ESTADO ACTUAL DE LA CACHÉ]\n");
-            for (int i = 0; i < total; i++) {
-                entrada_cache* e = list_get(cache, i);
-                printf("Entrada %d: PID=%d, Página=%d, uso=%d, modificado=%d%s\n",
-                    i, e->pid, e->pagina, e->bit_uso, e->bit_modificado,
-                    (i == puntero_cache) ? "  <-- puntero" : "");
-            }
-
             // FASE 1
-            printf("\n[FASE 1: uso = 0, modificado = 0]\n");
+            //printf("\n[FASE 1: uso = 0, modificado = 0]\n");
             for (int i = 0; i < total; i++) {
                 entrada_cache* e = list_get(cache, puntero_cache);
 
                 if (!e->bit_uso && !e->bit_modificado) {
-                    printf("→ Reemplazo en entrada %d (PID=%d, Página=%d) [FASE 1]\n",
-                        puntero_cache, e->pid, e->pagina);
+                    //printf("→ Reemplazo en entrada %d (PID=%d, Página=%d) [FASE 1]\n",
+                        //puntero_cache, e->pid, e->pagina);
                     liberar_entrada_cache(e);
                     list_replace(cache, puntero_cache, nueva);
                     puntero_cache = (puntero_cache + 1) % total;
@@ -75,13 +66,13 @@ void reemplazar_entrada_cache(entrada_cache* nueva) {
             }
 
             // FASE 2
-            printf("\n[FASE 2: uso = 0, modificado = 1]\n");
+            //printf("\n[FASE 2: uso = 0, modificado = 1]\n");
             for (int i = 0; i < total; i++) {
                 entrada_cache* e = list_get(cache, puntero_cache);
 
                 if (!e->bit_uso && e->bit_modificado) {
-                    printf("→ Reemplazo en entrada %d (PID=%d, Página=%d) [FASE 2]\n",
-                        puntero_cache, e->pid, e->pagina);
+                    //printf("→ Reemplazo en entrada %d (PID=%d, Página=%d) [FASE 2]\n",
+                        //puntero_cache, e->pid, e->pagina);
                     liberar_entrada_cache(e);
                     list_replace(cache, puntero_cache, nueva);
                     puntero_cache = (puntero_cache + 1) % total;
@@ -94,22 +85,22 @@ void reemplazar_entrada_cache(entrada_cache* nueva) {
                 puntero_cache = (puntero_cache + 1) % total;
             }
 
-            printf("→ Ninguna entrada reemplazada, reiniciando ciclo...\n");
+            //printf("→ Ninguna entrada reemplazada, reiniciando ciclo...\n");
         }
     }
 
     if (!reemplazo_realizado) {
-        log_error(loggerCpu, "No se pudo realizar reemplazo en caché");
+        //log_error(loggerCpu, "No se pudo realizar reemplazo en caché");
     }
 }
 
 void liberar_entrada_cache(entrada_cache* e) {
     if (e->bit_modificado) {
-    log_info(loggerCpu, "CACHE EVICT - Página modificada. Enviando a Memoria: PID %d - Página %d", e->pid, e->pagina);
+    //log_info(loggerCpu, "CACHE EVICT - Página modificada. Enviando a Memoria: PID %d - Página %d", e->pid, e->pagina);
     enviar_pagina_a_memoria(e->pid, e->pagina, e->contenido); // ✴️ tenés que implementar esta función
     }
     else{
-        printf("Pagina eliminada de cache: PID %d - Página %d", e->pid, e->pagina);
+        //printf("Pagina eliminada de cache: PID %d - Página %d", e->pid, e->pagina);
     }
     free(e->contenido);
     free(e);
@@ -132,7 +123,7 @@ void agregar_a_cache(int pid, int pagina, int direccion_fisica_base, bool modifi
         reemplazar_entrada_cache(nueva);  
     }
 
-    log_trace(loggerCpu, "CACHE ADD - PID: %d - Página: %d - Dirección Física Base: %d", pid, pagina, direccion_fisica_base);
+    log_info(loggerCpu, "CACHE ADD - PID: %d - Página: %d - Dirección Física Base: %d", pid, pagina, direccion_fisica_base);
 }
 
 entrada_cache* consultar_cache(int pid, int pagina) {
@@ -142,12 +133,12 @@ entrada_cache* consultar_cache(int pid, int pagina) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
             entrada->bit_uso = true;
-            log_trace(loggerCpu, "CACHE HIT - PID: %d - Página: %d", pid, pagina);
+            log_info(loggerCpu, "CACHE HIT - PID: %d - Página: %d", pid, pagina);
             return entrada;
         }
     }
 
-    log_trace(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
+    log_info(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
     return NULL;
 }
 
@@ -159,7 +150,7 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
     int longitud = strlen(valor); // ✅ Sin +1 para no incluir el '\0'
 
     if (offset + longitud > tam_pagina) {
-        log_error(loggerCpu, "WRITE inválido: el valor excede los límites de la página");
+        //log_error(loggerCpu, "WRITE inválido: el valor excede los límites de la página");
         return;
     }
 
@@ -171,7 +162,7 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
         int direccion_fisica_base = direccion_fisica - (direccion_fisica % tam_pagina);
         char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base, pid);
         if (!contenido) {
-            log_error(loggerCpu, "No se pudo obtener la página de Memoria");
+            //log_error(loggerCpu, "No se pudo obtener la página de Memoria");
             return;
         }
 
@@ -186,7 +177,7 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
     entrada->bit_uso = true;
 
     int direccion_fisica_real = entrada->direccion_fisica + offset;  // ✅ Dirección física real
-    log_trace(loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", 
+    log_info(loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", 
               pid, direccion_fisica_real, longitud, valor);
 }
 
@@ -200,11 +191,11 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
     if (!entrada) {
         int direccion_fisica_base = direccion_fisica - (direccion_fisica % tam_pagina);
 
-        log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: Dirección Física Base %d", direccion_fisica_base);
+        //log_info(loggerCpu, "CACHE MISS - Solicitando a Memoria: Dirección Física Base %d", direccion_fisica_base);
         char* contenido = pedir_pagina_completa_a_memoria(direccion_fisica_base, pid);
 
         if (!contenido) {
-            log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
+            //log_error(loggerCpu, "No se pudo obtener la página desde Memoria");
             return;
         }
 
@@ -229,9 +220,9 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
     int direccion_fisica_real = entrada->direccion_fisica + offset;
 
     if (esta_vacio) {
-        log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica_real, cantidad);
+        //log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica_real, cantidad);
     } else {
-        log_trace(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+        log_info(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
                   pid, direccion_fisica_real, cantidad, resultado);
     }
 
@@ -267,8 +258,8 @@ void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
 
     free(buffer);
 
-    log_info(loggerCpu, "PID: %d - Página reemplazada - Página: %d - Frame: %d - Dirección física: %d - Tamaño: %u",
-             pid, pagina, frame, direccion_fisica, size);
+    //log_info(loggerCpu, "PID: %d - Página reemplazada - Página: %d - Frame: %d - Dirección física: %d - Tamaño: %u",
+             //pid, pagina, frame, direccion_fisica, size);
 }
 
 
@@ -288,19 +279,19 @@ char* pedir_pagina_completa_a_memoria(int direccion_fisica_base, int pid) {
     // Recibir tamaño de la página
     uint32_t tamanio_recibido;
     if (recv(conexionMemoria, &tamanio_recibido, sizeof(uint32_t), 0) <= 0) {
-        log_error(loggerCpu, "Fallo al recibir tamaño de página desde Memoria");
+        //log_error(loggerCpu, "Fallo al recibir tamaño de página desde Memoria");
         return NULL;
     }
 
     // Reservar buffer y recibir la página completa
     char* contenido = malloc(tamanio_recibido);
     if (recv(conexionMemoria, contenido, tamanio_recibido, 0) <= 0) {
-        log_error(loggerCpu, "Fallo al recibir contenido de página desde Memoria");
+        //log_error(loggerCpu, "Fallo al recibir contenido de página desde Memoria");
         free(contenido);
         return NULL;
     }
 
-    log_info(loggerCpu, "CACHE FETCH - Página completa traída desde Memoria: Dirección Física Base %d", direccion_fisica_base);
+    //log_info(loggerCpu, "CACHE FETCH - Página completa traída desde Memoria: Dirección Física Base %d", direccion_fisica_base);
 
     return contenido;
 }

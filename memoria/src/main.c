@@ -39,7 +39,7 @@ int main(int argc, char *argv[]) {
     memset(memoria, 0, tam_memoria);
     paginas_ocupadas = calloc(cant_paginas, sizeof(bool)); 
     path_base = config_get_string_value(configDatos, "DUMP_PATH");
-    printf("dump_path es: %s", path_base);
+    
 
 
     pthread_t hilo_escucha;
