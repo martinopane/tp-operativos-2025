@@ -164,11 +164,11 @@ void* atender_cpu(void* args) {
                 if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
                 if (recv(cliente_fd, &pagina, sizeof(int), 0) <= 0) break;
 
-                //log_info(loggerMemoria, "CPU pidió traducción: PID %d - Pagina %d", pid, pagina);
+                log_warning(loggerMemoria, "CPU pidió traducción: PID %d - Pagina %d", pid, pagina);
 
 
                 int marco = buscar_frame_en_tablas(pid, pagina);
-                //log_info(loggerMemoria, "el marco de la pagina es:%d", marco);
+                log_warning(loggerMemoria, "el marco de la pagina es:%d", marco);
                 send(cliente_fd, &marco, sizeof(int), 0);
                 
                 break;
@@ -726,7 +726,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
     free(clave);
 
     if (!proceso) {
-        //log_error(loggerMemoria, "PID %d no encontrado", pid);
+        log_error(loggerMemoria, "PID %d no encontrado", pid);
         return -1;
     }
     int contador_entradas = 0;
@@ -749,7 +749,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
 
         void* entrada = list_get(nivel_actual, indice);
         if (!entrada) {
-            //log_error(loggerMemoria, "No se encontró entrada en nivel %d, índice %d", nivel, indice);
+            log_error(loggerMemoria, "No se encontró entrada en nivel %d, índice %d", nivel, indice);
             return -1;
         }
 
@@ -758,7 +758,7 @@ int buscar_frame_en_tablas(int pid, int pagina) {
             //proceso->metricas->accesos_tabla_paginas++;
             EntradaFinal* entradaFinal = (EntradaFinal*) entrada;
             if (!entradaFinal->presente) {
-                //log_info(loggerMemoria, "PAGE FAULT - Página %d del PID %d no está presente", pagina, pid);
+                log_warning(loggerMemoria, "PAGE FAULT - Página %d del PID %d no está presente", pagina, pid);
                 return -1;  // Se debe manejar como Page Fault afuera
             }
             

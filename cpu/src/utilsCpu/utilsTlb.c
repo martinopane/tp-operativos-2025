@@ -67,7 +67,7 @@ int obtener_frame_sin_tlb(int pid, int pagina) {
     contador_traducciones++;
     int frame;
     if (recv(conexionMemoria, &frame, sizeof(int), 0) <= 0) {
-        //log_error(loggerCpu, "Fallo al recibir frame desde Memoria");
+        log_error(loggerCpu, "Fallo al recibir frame desde Memoria");
         return -1;
     }
 
