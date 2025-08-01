@@ -222,7 +222,7 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
     if (esta_vacio) {
         //log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica_real, cantidad);
     } else {
-        log_info(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+        log_error(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
                   pid, direccion_fisica_real, cantidad, resultado);
     }
 
@@ -231,7 +231,10 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
 
 void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
     int frame = obtener_frame_sin_tlb(pid, pagina);
+    log_error(loggerCpu,"Frame: %d", frame);
     int direccion_fisica = frame * tam_pagina;
+
+    log_error(loggerCpu,"Direccion fisica: %d", direccion_fisica);
 
     uint32_t longitud = tam_pagina;
     uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;

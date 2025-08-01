@@ -152,8 +152,7 @@ void* atender_cpu(void* args) {
                 proceso->metricas->escrituras_memoria++;
 
                 memcpy(memoria + direccion_fisica, valor, longitud);
-                //printf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Valor: %.*s\n",
-                pid, direccion_fisica, longitud, longitud, valor);
+                //printf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Valor: %.*s\n",pid, direccion_fisica, longitud, longitud, valor);
                 //log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
 
                 free(valor);
@@ -201,6 +200,7 @@ void* atender_cpu(void* args) {
                 memcpy(contenido, buffer + offset, tamanio);
 
                 // ✔️ Escribís en memoria real
+                log_error(loggerMemoria,"direccion fisica: %d", direccion_fisica);
                 memcpy(memoria + direccion_fisica, contenido, tamanio);
 
                 char* clave = string_itoa(pid);
@@ -663,8 +663,7 @@ void* crear_tabla_nivel(int nivel_actual, int niveles_totales, int* paginas_rest
 
             final->presente = true;
             memset(memoria + final->nro_frame * tam_pagina, 0, tam_pagina);
-            //log_info(loggerMemoria, "Nivel %d - Entrada %d - Presente: %d - Frame: %d", 
-    nivel_actual, i, final->presente, final->nro_frame);
+            //log_info(loggerMemoria, "Nivel %d - Entrada %d - Presente: %d - Frame: %d", nivel_actual, i, final->presente, final->nro_frame);
             list_add(tabla, final);
             (*paginas_restantes)--;
 
@@ -706,7 +705,9 @@ void destruir_nivel(t_list* nivel, int nivel_actual, int niveles_totales) {
 
         if (nivel_actual == niveles_totales - 1) {
             EntradaFinal* entradaFinal = (EntradaFinal*) entrada;
-            paginas_ocupadas[entradaFinal->nro_frame] = false;
+            if(entradaFinal->presente){
+                paginas_ocupadas[entradaFinal->nro_frame] = false;
+            }
             free(entradaFinal);
         } else {
             EntradaNivel* entradaIntermedia = (EntradaNivel*) entrada;
