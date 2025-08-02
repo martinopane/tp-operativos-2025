@@ -20,7 +20,6 @@ void *atenderIO(void *arg)
         
         signal(SIGPIPE, SIG_IGN);
         if((send(datos->socket, &(peticionActual->pcb->PID), sizeof(int), 0)) <=0 || (send(datos->socket, &(peticionActual->tiempo_uso_IO), sizeof(uint32_t), 0)) <=0){
-            log_error(loggerIO,"Se cerro conexion");
 
            muerteIO(argumentos,loggerIO, peticionActual);
 
@@ -71,23 +70,21 @@ void *atenderIO(void *arg)
 void muerteIO(nodoIO* argumentos, t_log* loggerIO, t_info_IO* peticionActual){
 
      if(argumentos->cantidadIOs == 1){ //Si ya no hay IO con ese nombre
+
                 dictionary_remove (dispositivoIO, argumentos->nombreDispositivo);
                 sem_wait(&(argumentos->mutex));
                 cambioDeEstado(peticionActual->pcb, EXIT);
                 sem_wait(&mutexExit);
                 colaExitEnqueue(colaExit, peticionActual->pcb); 
                 sem_post(&semaforoColaExit);
-            
-                log_error(loggerIO,"Se cerro conexion10");
 
                 while(!queue_is_empty(argumentos->peticiones))
                 {
-                    argumentos->peticionActual = queue_pop(argumentos->peticiones);
-                    cambioDeEstado(peticionActual->pcb, EXIT);
-                    colaExitEnqueue(colaExit, peticionActual->pcb);
+                    t_info_IO* peti  = queue_pop(argumentos->peticiones);
+                    cambioDeEstado(peti->pcb, EXIT);
+                    colaExitEnqueue(colaExit, peti->pcb);
                     sem_post(&semaforoColaExit);
                 }
-                log_error(loggerIO,"Se cerro conexion20");
                 sem_post(&mutexExit);
                 sem_post(&(argumentos->mutex));
             }

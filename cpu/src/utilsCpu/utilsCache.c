@@ -106,6 +106,23 @@ void liberar_entrada_cache(entrada_cache* e) {
     free(e);
 }
 
+void liberar_cache() {
+    if (!cache){
+     return;  // Si la cache no está inicializada, salgo.
+    }
+    int cantidad = list_size(cache);
+
+    for (int i = 0; i < cantidad; i++) {
+        entrada_cache* e = list_get(cache, i);
+        liberar_entrada_cache(e); 
+    }
+
+    list_clean(cache);
+
+    //list_destroy(cache);
+    //cache = NULL;
+}
+
 void agregar_a_cache(int pid, int pagina, int direccion_fisica_base, bool modificado) {
     if (cache == NULL) return;
 
@@ -222,8 +239,8 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
     if (esta_vacio) {
         //log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica_real, cantidad);
     } else {
-        log_error(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
-                  pid, direccion_fisica_real, cantidad, resultado);
+        // log_error(loggerCpu, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s",
+        //           pid, direccion_fisica_real, cantidad, resultado);
     }
 
     free(resultado);
@@ -231,10 +248,7 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
 
 void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
     int frame = obtener_frame_sin_tlb(pid, pagina);
-    log_error(loggerCpu,"Frame: %d", frame);
     int direccion_fisica = frame * tam_pagina;
-
-    log_error(loggerCpu,"Direccion fisica: %d", direccion_fisica);
 
     uint32_t longitud = tam_pagina;
     uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;

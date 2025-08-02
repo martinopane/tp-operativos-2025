@@ -164,11 +164,7 @@ void* atender_cpu(void* args) {
                 if (recv(cliente_fd, &pid, sizeof(int), 0) <= 0) break;
                 if (recv(cliente_fd, &pagina, sizeof(int), 0) <= 0) break;
 
-                log_warning(loggerMemoria, "CPU pidió traducción: PID %d - Pagina %d", pid, pagina);
-
-
                 int marco = buscar_frame_en_tablas(pid, pagina);
-                log_warning(loggerMemoria, "el marco de la pagina es:%d", marco);
                 send(cliente_fd, &marco, sizeof(int), 0);
                 
                 break;
@@ -200,7 +196,6 @@ void* atender_cpu(void* args) {
                 memcpy(contenido, buffer + offset, tamanio);
 
                 // ✔️ Escribís en memoria real
-                log_error(loggerMemoria,"direccion fisica: %d", direccion_fisica);
                 memcpy(memoria + direccion_fisica, contenido, tamanio);
 
                 char* clave = string_itoa(pid);

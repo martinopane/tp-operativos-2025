@@ -9,13 +9,14 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         if (check_interrupt()) {
             terminar = true;
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "REPLANIFICAR");
+            eliminar_entradas_tlb_de_pid(pid);
             break;
         }
 
         log_info(loggerCpu, "## PID: %d - FETCH - Program Counter: %d", pid, pc);
 
         char* instruccion = pedir_instruccion_a_memoria(pid, pc);
-        //log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pid, instruccion);
+        log_info(loggerCpu, "## PID: %d - Ejecutando: %s", pid, instruccion);
 
         if (strncmp(instruccion, "NOOP", 4) == 0) {
             usleep(1000 * 1000);
@@ -23,14 +24,14 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         else if (strncmp(instruccion, "EXIT", 4) == 0) {
             terminar = true;
             //printf("pedi %d traducciones\n", contador_traducciones);
-            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
             eliminar_entradas_tlb_de_pid(pid);
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "EXIT");
         } 
         else if (strncmp(instruccion, "IO", 2) == 0) {
-            terminar = true;
             pc++;
-            manejar_syscall_io(socket_kernel_dispatch, pid, pc, instruccion);
             eliminar_entradas_tlb_de_pid(pid);
+            manejar_syscall_io(socket_kernel_dispatch, pid, pc, instruccion);
+            terminar = true;
         } 
         else if (strncmp(instruccion, "GOTO", 4) == 0) {
             sscanf(instruccion + 5, "%d", &pc); // cambia PC directamente
@@ -43,8 +44,8 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
         else if (strncmp(instruccion, "DUMP_MEMORY", 11) == 0) {
             terminar = true;
             pc++;
-            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
             eliminar_entradas_tlb_de_pid(pid);
+            enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "DUMP_MEMORY");
         } 
         else if (strncmp(instruccion, "READ", 4) == 0) {
             int direccion_logica, cantidad;

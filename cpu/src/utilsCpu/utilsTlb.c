@@ -116,25 +116,18 @@ void agregar_a_tlb(int pid, int pagina, int marco) {
 
 void eliminar_entradas_tlb_de_pid(int pid) {
     if (tlb == NULL) return;
-
+    
     for (int i = 0; i < list_size(tlb);) {
         entrada_tlb* entrada = list_get(tlb, i);
         if (entrada->pid == pid) {
             entrada_tlb* victima = list_remove(tlb, i);
-            //log_info(loggerCpu, "TLB LIMPIAR - Entrada eliminada para PID: %d - VICTIMA: %d", pid, victima->pagina);
+            log_info(loggerCpu, "TLB LIMPIAR - Entrada eliminada para PID: %d - VICTIMA: %d", pid, victima->pagina);
             free(victima);
         } else {
             i++; // solo incrementamos si no eliminamos
         }
     }
-}
-
-void vaciar_tlb() {
-    if (tlb == NULL) return;
-
-    list_destroy_and_destroy_elements(tlb, free);
-    tlb = list_create();
-    //log_info(loggerCpu, "TLB vaciada completamente");
+    liberar_cache();
 }
 
 int traducir_direccion_logica_cpu(int pid, int direccion_logica) {

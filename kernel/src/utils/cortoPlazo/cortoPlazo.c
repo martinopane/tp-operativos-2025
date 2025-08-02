@@ -60,8 +60,6 @@ void* planificaionCortoPlazo(void* arg){
 
             syscallRecibida(mandarCPU.pcb, "IO");
             calculoEstimadoRafaga(mandarCPU.pcb);
-            printf("rafaga de pid: %d es %f", mandarCPU.pcb->PID, mandarCPU.pcb->rafagaEstimada);
-            fflush(stdout);
             datosSyscallIO datosIO=recibirParametrosIO(socketDispatch, mandarCPU.pcb);
             INTERRUPCION_IO(datosIO);
             //Ejecutar IO
@@ -100,16 +98,15 @@ void* hiloInterrupt(void* arg){
 
     while(1){
         sem_wait(&esperaInterrupt);
-        printf("Hilo interrupt"); fflush(stdout);
 
         sem_wait(&semaforoColaReady);
             sem_wait(&mutexInterrupt);
             if(aInterrumpir->datosInterrupt->inProcess){
-                printf("cpu en proceso \n");
+               
                 sem_wait(&mutexReady);
                 if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
                     bool aviso = true;
-                    printf("va a interrumpir \n");
+                    
                     int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&aviso,sizeof(bool),0);
                     if(bytes <= 0){
                         printf("Cerro send we"); fflush(stdout);
@@ -130,7 +127,7 @@ void* hiloInterrupt(void* arg){
                 sem_wait(&mutexReady);
                 if(colaReady->primero->datoPCB->rafagaEstimada < aInterrumpir->datosInterrupt->pcbEjecutandose->rafagaEstimada){
                     bool aviso = true;
-                    printf("va a interrumpir \n");
+                    
                     int bytes = send(aInterrumpir->datosInterrupt->socketInterrupt,&aviso,sizeof(bool),0);
                     if(bytes <= 0){
                         printf("Cerro send we"); fflush(stdout);
