@@ -10,5 +10,6 @@ void* planificacionMedianoPlazo(void* arg){
             cambioDeEstado(pcb,SUSP_BLOCKED);
         }
     }
+    return NULL;
 }       
 

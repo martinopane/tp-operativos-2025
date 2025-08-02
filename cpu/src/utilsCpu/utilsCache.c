@@ -140,7 +140,7 @@ void agregar_a_cache(int pid, int pagina, int direccion_fisica_base, bool modifi
         reemplazar_entrada_cache(nueva);  
     }
 
-    log_info(loggerCpu, "CACHE ADD - PID: %d - Página: %d - Dirección Física Base: %d", pid, pagina, direccion_fisica_base);
+    log_info(loggerCpu, "PID: %d - CACHE ADD - Página: %d", pid, pagina);
 }
 
 entrada_cache* consultar_cache(int pid, int pagina) {
@@ -150,12 +150,12 @@ entrada_cache* consultar_cache(int pid, int pagina) {
         entrada_cache* entrada = list_get(cache, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
             entrada->bit_uso = true;
-            log_info(loggerCpu, "CACHE HIT - PID: %d - Página: %d", pid, pagina);
+            log_info(loggerCpu, "PID: %d - CACHE HIT - Página: %d", pid, pagina);
             return entrada;
         }
     }
 
-    log_info(loggerCpu, "CACHE MISS - PID: %d - Página: %d", pid, pagina);
+    log_info(loggerCpu, "PID: %d - CACHE MISS - Página: %d", pid, pagina);
     return NULL;
 }
 
@@ -193,9 +193,9 @@ void escribir_en_cache(int pid, int direccion_logica, const char* valor) {
     entrada->bit_modificado = true;
     entrada->bit_uso = true;
 
-    int direccion_fisica_real = entrada->direccion_fisica + offset;  // ✅ Dirección física real
-    log_info(loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", 
-              pid, direccion_fisica_real, longitud, valor);
+    //int direccion_fisica_real = entrada->direccion_fisica + offset;  // ✅ Dirección física real
+    // log_info(loggerCpu, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", 
+    //           pid, direccion_fisica_real, longitud, valor);
 }
 
 void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
@@ -234,7 +234,7 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
         }
     }
 
-    int direccion_fisica_real = entrada->direccion_fisica + offset;
+    //int direccion_fisica_real = entrada->direccion_fisica + offset;
 
     if (esta_vacio) {
         //log_warning(loggerCpu, "READ vacío - PID %d - Dirección Física: %d - Cantidad: %d", pid, direccion_fisica_real, cantidad);
@@ -249,6 +249,7 @@ void leer_desde_cache(int pid, int cantidad, int direccion_logica) {
 void enviar_pagina_a_memoria(int pid, int pagina, char* contenido) {
     int frame = obtener_frame_sin_tlb(pid, pagina);
     int direccion_fisica = frame * tam_pagina;
+    log_info(loggerCpu, "PID: %d - Memory Update - Página: %d - Frame: %d", pid, pagina, frame);
 
     uint32_t longitud = tam_pagina;
     uint32_t size = sizeof(int) * 2 + sizeof(uint32_t) + longitud;

@@ -6,7 +6,7 @@ void* atender_cpu(void* args) {
 
     datos_atender_cliente* cliente = (datos_atender_cliente*) args;
     int cliente_fd = cliente->cliente_fd;
-    char* version = cliente->version;
+    //char* version = cliente->version;
     handshake* saludo = cliente->saludo;
 
     free(cliente);  // liberás la estructura auxiliar
@@ -65,7 +65,7 @@ void* atender_cpu(void* args) {
                 //log_info(loggerMemoria, "PEDIDO: PID=%d PC=%d", pedido.pid, pedido.program_counter);
 
                 char* instruccion = obtener_instruccion_mock(pedido.pid, pedido.program_counter);
-                //log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
+                log_info(loggerMemoria, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pedido.pid, pedido.program_counter, instruccion);
                 uint32_t tam = strlen(instruccion) + 1;
             
                 send(cliente_fd, &tam, sizeof(uint32_t), 0);
@@ -153,7 +153,7 @@ void* atender_cpu(void* args) {
 
                 memcpy(memoria + direccion_fisica, valor, longitud);
                 //printf("## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d - Valor: %.*s\n",pid, direccion_fisica, longitud, longitud, valor);
-                //log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
+                log_info(loggerMemoria, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, direccion_fisica, longitud);
 
                 free(valor);
                 break;

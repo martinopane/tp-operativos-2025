@@ -4,7 +4,7 @@
 void *atenderIO(void *arg)
 {
 
-    bool flagMurio = false;
+    //bool flagMurio = false;
     datosIO *datos = (datosIO *)arg;
     nodoIO* argumentos = datos->nodo;
     t_log *loggerIO = log_create("KernelIO.log","KernelIO" ,1,LOG_LEVEL_INFO);

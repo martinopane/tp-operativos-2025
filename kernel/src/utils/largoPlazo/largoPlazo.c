@@ -1,7 +1,6 @@
 #include "largoPlazo.h"
 
 void* planificacionLargoPlazoMemoria(void* arg){
-    t_log* loggerWarning = log_create("kernel.log","logwarnign",1,LOG_LEVEL_WARNING);
 
     void (*estrategiaDeEncolado)(ColaReady*, PCB*);
     if(strcmp(protocoloReady, "FIFO") == 0){

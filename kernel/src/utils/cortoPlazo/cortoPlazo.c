@@ -5,7 +5,7 @@ void* planificaionCortoPlazo(void* arg){
     Interrupt* datosInterrupt = cortoPlazo.datosInterrupt;
     int socketDispatch = cortoPlazo.socketDispatch;
 
-    handshake* saludo = recibirHandshake(socketDispatch,ver);
+    recibirHandshake(socketDispatch,ver);
     bool iniciarProceso = false;
     PCB* pcbDeque;
     

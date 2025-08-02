@@ -138,7 +138,7 @@ void recivir_proceso(int socket, Proceso* proceso){
 	uint32_t largoPath;
     recv(socket,&largoPath,sizeof(uint32_t),0);
     void* buffer = malloc(largoPath + sizeof(int) + sizeof(long));
-    int bytesrecibidos = recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
+    recv(socket,buffer,largoPath + sizeof(int) + sizeof(long),0);
     proceso = deserializar_proceso(buffer, largoPath);
 	free(buffer);
 }

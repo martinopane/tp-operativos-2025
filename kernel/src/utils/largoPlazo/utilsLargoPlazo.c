@@ -123,6 +123,7 @@ void* recienIngresados(void* arg){
                 log_destroy(loggerWarning);
             }
         }
+        return NULL;
 }
 
 void insertarEnReady(void (*estrategia)(ColaReady*, PCB*), Proceso* proceso){

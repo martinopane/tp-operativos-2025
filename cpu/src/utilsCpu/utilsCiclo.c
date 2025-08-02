@@ -8,6 +8,7 @@ void ejecutar_ciclo_instruccion(int pid, int pc, int socket_kernel_dispatch) {
     while (!terminar) {
         if (check_interrupt()) {
             terminar = true;
+            log_info(loggerCpu, "## Llega interrupción al puerto Interrupt");
             enviar_pid_pc_motivo(socket_kernel_dispatch, pid, pc, "REPLANIFICAR");
             eliminar_entradas_tlb_de_pid(pid);
             break;

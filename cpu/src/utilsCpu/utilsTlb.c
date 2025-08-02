@@ -21,7 +21,7 @@ int consultar_tlb(int pid, int pagina) {
     for (int i = 0; i < list_size(tlb); i++) {
         entrada_tlb* entrada = list_get(tlb, i);
         if (entrada->pid == pid && entrada->pagina == pagina) {
-            log_info(loggerCpu, "TLB HIT - PID: %d - Página: %d", pid, pagina);
+            log_info(loggerCpu, "- PID: %d - TLB HIT - Página: %d", pid, pagina);
 
             if (strcmp(algoritmo_reemplazo, "LRU") == 0) {
                 entrada->timestamp = obtener_timestamp(); // ✅ actualiza timestamp real
@@ -31,7 +31,7 @@ int consultar_tlb(int pid, int pagina) {
         }
     }
 
-    log_info(loggerCpu, "TLB MISS - PID: %d - Página: %d", pid, pagina);
+    log_info(loggerCpu, "PID: %d - TLB MISS - Página: %d", pid, pagina);
     return -1;  // MISS
 }
 
